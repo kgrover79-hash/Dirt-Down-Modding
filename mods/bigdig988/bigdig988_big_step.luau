@@ -79,54 +79,7 @@ local held: number? = nil      -- the tilt cylinder's length the Z bar holds
 local lastErr = 0
 local wasHolding = false
 
--- Bucket weigher (tools/weigher.py): the boom ram's push less the empty arm's need at this pose, over
--- the bucket's reach, as a loader's payload scale weighs. Shown as a toast once it settles.
-local WEIGH_JOINT, WEIGH_RELIEF = "boom_joint", 2071269.1
-local WEIGH_PIN, WEIGH_ARM, WEIGH_BUCKET = "boom", { "boom", "rock_bucket" }, "rock_bucket"
-local WEIGH_G = 9.81
-local w_pin: any, w_arm: any, w_bk: any = nil, nil, nil
-local w_kg, w_still, w_shown, w_since = 0.0, 0.0, -1000.0, 10.0
-local function weigh(dt: number)
-    if w_pin == nil then
-        local ok = pcall(function()
-            w_pin = machine.body(WEIGH_PIN)
-            w_bk = machine.body(WEIGH_BUCKET)
-            w_arm = {}
-            for _, n in WEIGH_ARM do table.insert(w_arm, machine.body(n)) end
-        end)
-        if not ok then print("Big Dig weigher: a body is missing") w_pin = false end
-    end
-    if not w_pin then return end
-    w_since += dt
-    local pin = w_pin:position()
-    local axis = w_pin:right()
-    local down = vector.create(0, -1, 0)
-    local function moment(p: vector): number return vector.dot(axis, vector.cross(p - pin, down)) end
-    local reach = moment(w_bk:com())
-    local side = if reach < 0 then -1 else 1
-    reach *= side
-    local empty = 0
-    for _, b in w_arm do empty += b:mass() * WEIGH_G * moment(b:com()) * side end
-    local share = machine.joint_load(WEIGH_JOINT)
-    local still = math.abs(machine.joint_speed(WEIGH_JOINT)) < 12
-    local clear = machine.cut_force() < 3000
-    if not (machine.running() and still and clear and share > 0.005 and share < 0.97 and reach > 0.5) then
-        w_still = 0
-        return
-    end
-    local kg = (share * WEIGH_RELIEF - empty) / (WEIGH_G * reach)
-    w_kg += (kg - w_kg) * (1 - math.exp(-dt / 0.4))
-    w_still += dt
-    if w_still > 0.8 and w_since > 1.5 and math.abs(w_kg - w_shown) >= 250 then
-        local t = math.max(0, w_kg / 1000)
-        machine.toast(if t < 0.3 then "Bucket empty" else string.format("Bucket load %.1f t", t))
-        w_shown = if t < 0.3 then 0 else w_kg
-        w_since = 0
-    end
-end
-
 function step(dt: number)
-    weigh(dt)
     local lift = keyed(machine.lever("lift"), liftKey, dt)
     local tilt = keyed(machine.lever("tilt"), tiltKey, dt)
     local floating = machine.lever("float") > 0

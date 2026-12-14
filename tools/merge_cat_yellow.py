@@ -29,7 +29,7 @@ YELLOW = os.path.join(ROOT, "reference", "cat_yellow")
 BUILT = os.path.join(ROOT, "mods")
 OUT = os.path.join(ROOT, "mods_yellow")
 LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
-VERSIONS = {"bigdig395": 16, "bigdig_d11": 17, "bigdig988": 20}     # above the yellow packages' 12, 14, 16
+VERSIONS = {"bigdig395": 17, "bigdig_d11": 17, "bigdig988": 21}     # above the yellow packages' 12, 14, 16
 # The Mods page's author line (at most 64 bytes). The 395's and D11's models are Roughneck Modding
 # Crew's, used with their permission (the user, 2026-12-14). The 988's model is from the user's
 # "CAT 988 V19" zip, a personal conversion of unknown origin: left as it was.
@@ -88,6 +88,8 @@ def add_inside(path, entries):
     write(path, t)
 
 
+# Not called since 2026-12-14: in game a full 988 rock bucket read only about 4 t, and the user asked
+# for it to come out for now. Kept for a later try.
 def add_weigher(dst, item):
     """The bucket weigher (tools/weigher.py, the user's 2026-12-14 ask: a load readout like the dump
     truck's) into the item's step script, its boom ram and arm read off the item file."""
@@ -150,7 +152,6 @@ def merge_395():
         tomllib.loads(t)
         write(p, t)
         shutil.copyfile(os.path.join(BUILT, m, item + "_step.luau"), os.path.join(dst, item + "_step.luau"))
-        add_weigher(dst, item)
         swing = sum(float(v) for k, v in rates.items() if k.startswith("slew"))
         print("  %s: arm %s/%s/%s deg/s, swing %.1f deg/s, top speed %s m/s" % (
             item, rates["boom_ram"], rates["stick_ram"], rates["bucket_ram"], swing, top))
@@ -213,7 +214,6 @@ def merge_988():
     for f in ("bigdig988_step.luau", "bigdig988_big_step.luau"):
         # the build's step scripts (the yellow ones were the v10 build's, with the timing prints)
         shutil.copyfile(os.path.join(BUILT, m, f), os.path.join(dst, f))
-        add_weigher(dst, f[:-len("_step.luau")])
     # the Rock's model is 16.36 MB even welded, over the game's 16 MB: its bucket (22 872 triangles, the
     # only difference from the Big Bucket's model, which fits) is simplified on an 8 mm grid (the user's
     # choice, 2026-12-14), about 12 000 triangles left and no visible change; 15.95 MB welded
