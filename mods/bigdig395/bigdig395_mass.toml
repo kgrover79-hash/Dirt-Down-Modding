@@ -6,6 +6,7 @@ cab = "bigdig395_cab.luau"
 step = "bigdig395_mass_step.luau"
 
 [model]
+leave_out = ["bd_ladder"]
 lit = ["cab_scr", "cab_scr_rpm", "cab_scr_spd", "cab_scr_fuel", "cab_scr_temp", "cab_scr_hyd", "cab_scr_gear", "cab_scr_gnum", "cab_scr_att", "cab_scr_t1", "cab_scr_t2", "beacon_rot_1", "beacon_rot_2", "lit_ext", "cab_lit", "lamp_brake_l", "lamp_ind_l", "lamp_rev_l", "lamp_brake_r", "lamp_ind_r", "lamp_rev_r", "cab_scr2", "cab_scr2_boom", "cab_scr2_stick", "cab_scr2_bkt", "cab_scr3", "cab_scr3_house", "cab_scr3_tl", "cab_scr3_tr"]
 file = "bigdig395_mass.mesh"
 axes = ["left", "up", "forward"]
@@ -363,12 +364,6 @@ key = ["J / L", "LMB / RMB"]
 pad = "-RS x"
 stick = "-right x"
 
-[[control]]
-name = "horn"
-kind = "hold"
-label = "Horn"
-key = "M"
-
 [[engine_voice]]
 name = "moteur"
 engine = "engine"
@@ -414,10 +409,8 @@ gain = 1.5
 pitch = 0.2
 
 [[horn]]
-control = "horn"
-file = "horn_2.wav"
-release_s = 3.71
-pitch = 0.972
+file = "LockChime.wav"
+release_s = 2.0
 
 [[joint]]
 name = "rocker_joint"

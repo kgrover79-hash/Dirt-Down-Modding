@@ -123,7 +123,8 @@ local function bd_extra(dt)
 	setl(L.ind_l, left and blink)
 	setl(L.ind_r, right and blink)
 	local effort = math.clamp(bdn(machine.drive_load) + 0.5 * math.clamp(math.abs(bdn(machine.cut_force)) / 200000, 0, 1), 0, 1)
-	local want = 10 + 45 * effort + 6 * math.sin(BD.t * (17 + 20 * effort))
+	local ok_run, run_now = pcall(machine.running)
+	local want = if ok_run and run_now then 10 + 45 * effort + 6 * math.sin(BD.t * (17 + 20 * effort)) else 0
 	BD.flap += (want - BD.flap) * (1 - math.exp(-dt / 0.06))
 	for _, f in flaps do bdturn(f, BD.flap) end
 	BD.fan = (BD.fan + dt * (900 + 1300 * effort)) % 360

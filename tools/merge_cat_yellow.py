@@ -29,7 +29,7 @@ YELLOW = os.path.join(ROOT, "reference", "cat_yellow")
 BUILT = os.path.join(ROOT, "mods")
 OUT = os.path.join(ROOT, "mods_yellow")
 LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
-VERSIONS = {"bigdig395": 17, "bigdig_d11": 17, "bigdig988": 21}     # above the yellow packages' 12, 14, 16
+VERSIONS = {"bigdig395": 18, "bigdig_d11": 18, "bigdig988": 22}     # above the yellow packages' 12, 14, 16
 # The Mods page's author line (at most 64 bytes). The 395's and D11's models are Roughneck Modding
 # Crew's, used with their permission (the user, 2026-12-14). The 988's model is from the user's
 # "CAT 988 V19" zip, a personal conversion of unknown origin: left as it was.
@@ -155,7 +155,63 @@ def merge_395():
         swing = sum(float(v) for k, v in rates.items() if k.startswith("slew"))
         print("  %s: arm %s/%s/%s deg/s, swing %.1f deg/s, top speed %s m/s" % (
             item, rates["boom_ram"], rates["stick_ram"], rates["bucket_ram"], swing, top))
+        excavator_tweaks(dst, item)
+    os.remove(os.path.join(dst, "horn_2.wav"))
+    write_mono(os.path.join(ROOT, "LockChime.wav"), os.path.join(dst, "LockChime.wav"))
     set_version(os.path.join(dst, "mod.toml"), VERSIONS[m])
+
+
+def write_mono(src, dst):
+    """The game takes mono 16-bit PCM only; LockChime.wav is stereo: the channels are averaged."""
+    import array
+    import wave
+    with wave.open(src) as w:
+        ch, sw, rate, n = w.getnchannels(), w.getsampwidth(), w.getframerate(), w.getnframes()
+        assert sw == 2, src
+        s = array.array("h", w.readframes(n))
+    mono = array.array("h", (sum(s[k:k + ch]) // ch for k in range(0, len(s), ch)))
+    with wave.open(dst, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(mono.tobytes())
+
+
+def excavator_tweaks(dst, item):
+    """The user's 2026-12-14 asks for the 395:
+    - horn: LockChime.wav, on the game's own Horn binding (no `control`), so it sounds from the pad too;
+      the M-only "horn" control had no pad button, and the user plays on a gamepad
+    - the stairs (bd_ladder and its axis) left out of the model
+    - the exhaust flap turned 180 deg about the stack, so it hinges on the other edge"""
+    p = os.path.join(dst, item + ".toml")
+    t = read(p)
+    t = replace_once(t, '[[control]]\nname = "horn"\nkind = "hold"\nlabel = "Horn"\nkey = "M"\n\n', "", p)
+    t = replace_once(t, '[[horn]]\ncontrol = "horn"\nfile = "horn_2.wav"\nrelease_s = 3.71\npitch = 0.972\n',
+                     '[[horn]]\nfile = "LockChime.wav"\nrelease_s = 2.0\n', p)
+    assert "leave_out" not in t, p
+    t = replace_once(t, "[model]\n", '[model]\nleave_out = ["bd_ladder"]\n', p)
+    tomllib.loads(t)
+    write(p, t)
+    import yaw_part
+    mesh = os.path.join(dst, item + ".mesh")
+    c, o, o2 = yaw_part.yaw(mesh, mesh, "bd_flap_1", 180)
+    print("  %s: exhaust flap turned about x %.3f z %.3f, hinge %s -> %s" % (item, c[0], c[2], o.round(3), o2.round(3)))
+
+
+# The render scripts' exhaust flap chattered with the engine off too: it now rests shut unless it runs.
+FLAP_OLD = "local want = 10 + 45 * effort + 6 * math.sin(BD.t * (17 + 20 * effort))"
+FLAP_NEW = ("local ok_run, run_now = pcall(machine.running)\n"
+            "\tlocal want = if ok_run and run_now then 10 + 45 * effort + 6 * math.sin(BD.t * (17 + 20 * effort)) else 0")
+
+
+def flap_only_running(dst):
+    n = 0
+    for f in os.listdir(dst):
+        if f.endswith("_render.luau"):
+            p = os.path.join(dst, f)
+            write(p, replace_once(read(p), FLAP_OLD, FLAP_NEW, p))
+            n += 1
+    assert n, dst
 
 
 def merge_d11():
@@ -249,6 +305,7 @@ def main():
     for name, f in (("bigdig395", merge_395), ("bigdig_d11", merge_d11), ("bigdig988", merge_988)):
         print(name)
         f()
+        flap_only_running(os.path.join(OUT, name))
         for item in os.listdir(os.path.join(OUT, name)):
             if item.endswith(".toml") and item != "mod.toml" and not item.endswith(("_rig.toml", ".walk.toml")):
                 add_inside(os.path.join(OUT, name, item), INSIDE[name])
