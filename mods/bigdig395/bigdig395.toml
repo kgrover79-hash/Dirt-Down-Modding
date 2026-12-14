@@ -6,8 +6,8 @@ cab = "bigdig395_cab.luau"
 step = "bigdig395_step.luau"
 
 [model]
-leave_out = ["bd_ladder"]
-lit = ["cab_scr", "cab_scr_rpm", "cab_scr_spd", "cab_scr_fuel", "cab_scr_temp", "cab_scr_hyd", "cab_scr_gear", "cab_scr_gnum", "cab_scr_att", "cab_scr_t1", "cab_scr_t2", "beacon_rot_1", "beacon_rot_2", "lit_ext", "cab_lit", "lamp_brake_l", "lamp_ind_l", "lamp_rev_l", "lamp_brake_r", "lamp_ind_r", "lamp_rev_r", "cab_scr2", "cab_scr2_boom", "cab_scr2_stick", "cab_scr2_bkt", "cab_scr3", "cab_scr3_house", "cab_scr3_tl", "cab_scr3_tr"]
+leave_out = ["bd_ladder", "cab_scr3_house", "cab_scr3_tl", "cab_scr3_tr"]
+lit = ["cab_scr", "cab_scr_rpm", "cab_scr_spd", "cab_scr_fuel", "cab_scr_temp", "cab_scr_hyd", "cab_scr_gear", "cab_scr_gnum", "cab_scr_att", "cab_scr_t1", "cab_scr_t2", "beacon_rot_1", "beacon_rot_2", "lit_ext", "cab_lit", "lamp_brake_l", "lamp_ind_l", "lamp_rev_l", "lamp_brake_r", "lamp_ind_r", "lamp_rev_r", "cab_scr2", "cab_scr2_boom", "cab_scr2_stick", "cab_scr2_bkt", "cab_scr3"]
 file = "bigdig395.mesh"
 axes = ["left", "up", "forward"]
 rig = "bigdig395_rig.toml"
@@ -445,3 +445,34 @@ edge = { body = "bucket", across = [1.0, 0.0, 0.0], width = 1.587 }
 engine = "engine"
 step = 0.02
 offset_max = 3.0
+
+[[screen]]
+name = "grade_screen"
+anchor = "cab_scr3"
+needle = "cab_grade_needle"
+from_needle = [-0.0765, 0.0524, 0.0035]
+half = [0.1063, 0.0699]
+hold = "hold"
+rev = "engine.rpm"
+rev_full = 2200
+gauge_s = 0.15
+
+[[light_bar]]
+screen = "grade_screen"
+hold = "hold"
+end = "left"
+at = [-0.1243, 0.0, 0.004]
+turn_deg = 0
+height = 0.1398
+width = 0.02
+step = 0.03
+
+[[light_bar]]
+screen = "grade_screen"
+hold = "hold"
+end = "right"
+at = [0.1243, 0.0, 0.004]
+turn_deg = 0
+height = 0.1398
+width = 0.02
+step = 0.03

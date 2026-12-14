@@ -219,9 +219,15 @@ STEP = r'''-- Big Dig 395 step script.
 -- Speeds are fractions of full swing speed (set per arm in the build, about 28-34 deg/s at the house).
 -- Simulated at 60 Hz: 90 % of full speed after about 1.8 s, full speed to a standstill in
 -- about 2.1 s (most of it a gentle creep), the last step into the hold under 0.01 of full accel.
-local ACCEL_UP = 0.55    -- most speed gained per s while speeding up
+local ACCEL_UP = 0.45    -- most speed gained per s while speeding up
 local ACCEL_DOWN = 1.0   -- most speed shed per s while slowing down
-local JERK = 1.6         -- how fast the acceleration itself may change, per s
+local JERK = 1.2         -- how fast the acceleration itself may change, per s
+-- An operator's feedback (2026-12-14): "a bit too fast and a bit twitchy". The top swing is 80 % of the
+-- stock-matched rate, and the lever is read through a small dead band and a progressive curve, so small
+-- stick movements give a fine, slow swing and only a full stick the top speed.
+local SWING_MAX = 0.8
+local SWING_DEADBAND = 0.04
+local SWING_CURVE = 1.8
 local FOLLOW = 3.0       -- how hard speed is pulled toward the lever
 local LIMIT = 175.0      -- each hinge's stop
 local SOFT = 12.0        -- slow down over the last 12 deg of a hinge
@@ -242,7 +248,9 @@ local function tourelle(dt: number)
     end
     if not rings then return end
 
-    local want = math.clamp(machine.lever("slew"), -1, 1)
+    local raw = math.clamp(machine.lever("slew"), -1, 1)
+    local mag = math.max(0, (math.abs(raw) - SWING_DEADBAND) / (1 - SWING_DEADBAND))
+    local want = math.sign(raw) * mag ^ SWING_CURVE * SWING_MAX
     local slowing = math.abs(want) < math.abs(swing) or want * swing < 0
     local amax = if slowing then ACCEL_DOWN else ACCEL_UP
     local wanted_accel = math.clamp((want - swing) * FOLLOW, -amax, amax)

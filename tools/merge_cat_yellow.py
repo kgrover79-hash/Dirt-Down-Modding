@@ -29,7 +29,7 @@ YELLOW = os.path.join(ROOT, "reference", "cat_yellow")
 BUILT = os.path.join(ROOT, "mods")
 OUT = os.path.join(ROOT, "mods_yellow")
 LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
-VERSIONS = {"bigdig395": 21, "bigdig_d11": 18, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
+VERSIONS = {"bigdig395": 22, "bigdig_d11": 18, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
 # The Mods page's author line (at most 64 bytes). The 395's and D11's models are Roughneck Modding
 # Crew's, used with their permission (the user, 2026-12-14). The 988's model is from the user's
 # "CAT 988 V19" zip, a personal conversion of unknown origin: left as it was.
@@ -205,6 +205,22 @@ def excavator_tweaks(dst, item):
     t = t.rstrip("\n") + ('\n\n[[grade_hold]]\nname = "hold"\nbody = "house"\n'
                           'edge = { body = "bucket", across = [1.0, 0.0, 0.0], width = %.3f }\n'
                           'engine = "engine"\nstep = 0.02\noffset_max = 3.0\n' % width)
+    # the game's grade screen on the third cab screen (tools/grade_screen395.py), light bars either side
+    import grade_screen395
+    g = grade_screen395.edit(os.path.join(dst, item + ".mesh"), os.path.join(dst, item + ".mesh"))
+    hw, hh = g["half"]
+    fn = g["from_needle"]
+    t += ('\n[[screen]]\nname = "grade_screen"\nanchor = "cab_scr3"\nneedle = "cab_grade_needle"\n'
+          'from_needle = [%.4f, %.4f, %.4f]\nhalf = [%.4f, %.4f]\nhold = "hold"\nrev = "engine.rpm"\n'
+          'rev_full = 2200\ngauge_s = 0.15\n' % (fn[0], fn[1], fn[2], hw, hh))
+    for end, sx in (("left", -1), ("right", 1)):
+        t += ('\n[[light_bar]]\nscreen = "grade_screen"\nhold = "hold"\nend = "%s"\nat = [%.4f, 0.0, 0.004]\n'
+              'turn_deg = 0\nheight = %.4f\nwidth = 0.02\nstep = 0.03\n' % (end, sx * (hw + 0.018), 2 * hh))
+    # the third screen's own moving pieces (the swing arrow, the track marks) out
+    t = replace_once(t, 'leave_out = ["bd_ladder"]', 'leave_out = ["bd_ladder", "cab_scr3_house", "cab_scr3_tl", "cab_scr3_tr"]', p)
+    t = replace_once(t, '"cab_scr3", "cab_scr3_house", "cab_scr3_tl", "cab_scr3_tr"]', '"cab_scr3"]', p)   # out of lit too
+    print("  %s: grade screen %.0f x %.0f mm on cab_scr3 (%d graphics triangles painted out)" % (
+        item, 2000 * hw, 2000 * hh, g["painted"]))
     tomllib.loads(t)
     write(p, t)
     turn_stack(os.path.join(dst, item + ".mesh"), item)
