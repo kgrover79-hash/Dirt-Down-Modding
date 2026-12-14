@@ -29,7 +29,7 @@ YELLOW = os.path.join(ROOT, "reference", "cat_yellow")
 BUILT = os.path.join(ROOT, "mods")
 OUT = os.path.join(ROOT, "mods_yellow")
 LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
-VERSIONS = {"bigdig395": 20, "bigdig_d11": 18, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
+VERSIONS = {"bigdig395": 21, "bigdig_d11": 18, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
 # The Mods page's author line (at most 64 bytes). The 395's and D11's models are Roughneck Modding
 # Crew's, used with their permission (the user, 2026-12-14). The 988's model is from the user's
 # "CAT 988 V19" zip, a personal conversion of unknown origin: left as it was.
@@ -197,6 +197,14 @@ def excavator_tweaks(dst, item):
                      '[[horn]]\nfile = "LockChime.wav"\nrelease_s = 2.0\n', p)
     assert "leave_out" not in t, p
     t = replace_once(t, "[model]\n", '[model]\nleave_out = ["bd_ladder"]\n', p)
+    # grade control (the user, 2026-12-14): the game's grade hold on the bucket's teeth (the lowest corner
+    # of the bucket's boxes, as wide as its cut face); the step script's grade assist drives the boom
+    width = tomllib.loads(t)["body"]
+    width = next(b for b in width if b["name"] == "bucket")["cut"]["face"]["width"]
+    assert "[[grade_hold]]" not in t, p
+    t = t.rstrip("\n") + ('\n\n[[grade_hold]]\nname = "hold"\nbody = "house"\n'
+                          'edge = { body = "bucket", across = [1.0, 0.0, 0.0], width = %.3f }\n'
+                          'engine = "engine"\nstep = 0.02\noffset_max = 3.0\n' % width)
     tomllib.loads(t)
     write(p, t)
     turn_stack(os.path.join(dst, item + ".mesh"), item)

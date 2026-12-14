@@ -79,6 +79,16 @@ local ram = nil
 -- with a 0.15 s lag, so a stick flick doesn't snap the arm.
 local EASE_S = 0.15
 local arm: any = nil
+
+-- Grade assist (the item's [[grade_hold]] "hold", the game's Hold grade): while the hold is on, the boom
+-- keeps the bucket's teeth on the held surface plus its offset, the operator working the stick and the
+-- bucket, as Cat's Grade Assist does. A boom lever past GRADE_RELEASE takes the boom back and lets go.
+local GRADE_GAIN = 1.5      -- boom ask per metre the teeth stand off grade
+local GRADE_D = 0.12        -- damping: seconds of the error's rate added to it
+local GRADE_RELEASE = 0.15
+local hold: any = nil
+local lastErr: number? = nil
+
 local function arm_step(dt: number)
     if arm == nil then
         arm = {}
@@ -87,14 +97,27 @@ local function arm_step(dt: number)
             if not ok then print("Big Dig 395: no " .. p[1] .. ": " .. tostring(r)) arm = false return end
             table.insert(arm, { ram = r, lever = p[2], v = 0.0 })
         end
+        local ok, h = pcall(machine.grade, "hold")
+        hold = if ok then h else false
     end
     if not arm then return end
+    if hold and math.abs(machine.lever("lift")) > GRADE_RELEASE then hold:let_go() end
+    local grading = hold and hold:engaged()
+    if not grading then lastErr = nil end
     local k = math.min(1, dt / EASE_S)
-    for _, c in arm do
+    for i, c in arm do
         local want = math.clamp(machine.lever(c.lever), -1, 1)
-        c.v += (want - c.v) * k
-        if want == 0 and math.abs(c.v) < 0.01 then c.v = 0 end
-        c.ram:ask(c.v)
+        if i == 1 and grading then
+            local err = hold:error()
+            local rate = if lastErr then (err - lastErr) / math.max(dt, 0.001) else 0
+            lastErr = err
+            c.v = math.clamp(GRADE_GAIN * (err + GRADE_D * rate), -1, 1)
+            c.ram:ask(c.v, 1)
+        else
+            c.v += (want - c.v) * k
+            if want == 0 and math.abs(c.v) < 0.01 then c.v = 0 end
+            c.ram:ask(c.v)
+        end
     end
 end
 

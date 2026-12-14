@@ -437,3 +437,11 @@ through = [1.0, 0.0, 0.0]
 face = [0.0, 1.0, 0.0]
 drawn = false
 name = "hook"
+
+[[grade_hold]]
+name = "hold"
+body = "house"
+edge = { body = "bucket", across = [1.0, 0.0, 0.0], width = 1.587 }
+engine = "engine"
+step = 0.02
+offset_max = 3.0

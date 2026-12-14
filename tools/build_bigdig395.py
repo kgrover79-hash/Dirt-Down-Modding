@@ -286,6 +286,16 @@ local ram = nil
 -- with a 0.15 s lag, so a stick flick doesn't snap the arm.
 local EASE_S = 0.15
 local arm: any = nil
+
+-- Grade assist (the item's [[grade_hold]] "hold", the game's Hold grade): while the hold is on, the boom
+-- keeps the bucket's teeth on the held surface plus its offset, the operator working the stick and the
+-- bucket, as Cat's Grade Assist does. A boom lever past GRADE_RELEASE takes the boom back and lets go.
+local GRADE_GAIN = 1.5      -- boom ask per metre the teeth stand off grade
+local GRADE_D = 0.12        -- damping: seconds of the error's rate added to it
+local GRADE_RELEASE = 0.15
+local hold: any = nil
+local lastErr: number? = nil
+
 local function arm_step(dt: number)
     if arm == nil then
         arm = {}
@@ -294,14 +304,27 @@ local function arm_step(dt: number)
             if not ok then print("Big Dig 395: no " .. p[1] .. ": " .. tostring(r)) arm = false return end
             table.insert(arm, { ram = r, lever = p[2], v = 0.0 })
         end
+        local ok, h = pcall(machine.grade, "hold")
+        hold = if ok then h else false
     end
     if not arm then return end
+    if hold and math.abs(machine.lever("lift")) > GRADE_RELEASE then hold:let_go() end
+    local grading = hold and hold:engaged()
+    if not grading then lastErr = nil end
     local k = math.min(1, dt / EASE_S)
-    for _, c in arm do
+    for i, c in arm do
         local want = math.clamp(machine.lever(c.lever), -1, 1)
-        c.v += (want - c.v) * k
-        if want == 0 and math.abs(c.v) < 0.01 then c.v = 0 end
-        c.ram:ask(c.v)
+        if i == 1 and grading then
+            local err = hold:error()
+            local rate = if lastErr then (err - lastErr) / math.max(dt, 0.001) else 0
+            lastErr = err
+            c.v = math.clamp(GRADE_GAIN * (err + GRADE_D * rate), -1, 1)
+            c.ram:ask(c.v, 1)
+        else
+            c.v += (want - c.v) * k
+            if want == 0 and math.abs(c.v) < 0.01 then c.v = 0 end
+            c.ram:ask(c.v)
+        end
     end
 end
 
@@ -376,7 +399,29 @@ def build_item(src_id, ID, shop_name, arm, bucket_kg, bucket_n, stick_n, wavs):
     print("  %s: %s, from %s" % (ID, shop_name, src_id))
 
 
+def steps_only(from_dir):
+    """Write only the items' step scripts into OUT, from STEP with the linkage constants of the step
+    scripts in `from_dir` (an installed or built package). For when the source (publish\\mod-cat395,
+    gone since 2026-12-14) is missing: the item files in OUT are then kept as they are."""
+    for src_id, ID, *_ in VARIANTS:
+        step = open(os.path.join(from_dir, ID + "_step.luau"), encoding="utf-8").read()
+        lines = re.findall(r"^local (?:SZ|JZ|BZ|KZ),.*$", step, re.M)
+        assert len(lines) == 4, "%s: linkage constants not found" % ID
+        open(os.path.join(OUT, ID + "_step.luau"), "w", encoding="utf-8", newline="\n").write(
+            STEP.replace("@LINKAGE@", "\n".join(lines)))
+        print("wrote %s_step.luau (linkage from %s)" % (ID, from_dir))
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--steps-only":
+        steps_only(sys.argv[2])
+        return
+    # check the source before OUT is cleared (2026-12-14: it had gone, and a run emptied OUT)
+    for src_id, *_ in VARIANTS:
+        if not os.path.isfile(os.path.join(SRC, src_id + ".toml")):
+            sys.exit("the source %s is missing (%s): nothing changed; to update only the step scripts:\n"
+                     "  python tools\\build_bigdig395.py --steps-only <a bigdig395 package folder>"
+                     % (src_id, SRC))
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
     os.makedirs(OUT)
