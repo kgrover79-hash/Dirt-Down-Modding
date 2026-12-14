@@ -29,7 +29,7 @@ YELLOW = os.path.join(ROOT, "reference", "cat_yellow")
 BUILT = os.path.join(ROOT, "mods")
 OUT = os.path.join(ROOT, "mods_yellow")
 LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
-VERSIONS = {"bigdig395": 19, "bigdig_d11": 18, "bigdig988": 25}     # above the yellow packages' 12, 14, 16
+VERSIONS = {"bigdig395": 20, "bigdig_d11": 18, "bigdig988": 25}     # above the yellow packages' 12, 14, 16
 # The Mods page's author line (at most 64 bytes). The 395's and D11's models are Roughneck Modding
 # Crew's, used with their permission (the user, 2026-12-14). The 988's model is from the user's
 # "CAT 988 V19" zip, a personal conversion of unknown origin: left as it was.
@@ -200,6 +200,40 @@ def excavator_tweaks(dst, item):
     tomllib.loads(t)
     write(p, t)
     turn_stack(os.path.join(dst, item + ".mesh"), item)
+    n = remove_guard(os.path.join(dst, item + ".mesh"))
+    print("  %s: windshield guard removed (%d triangles)" % (item, n))
+
+
+# The bars in front of the 395's windshield (a guard of 8 bars, 2 posts and 2 rails, colour 22 in the
+# house's range), out per the user (2026-12-14). Box in world metres; the lamp tabs above it stay.
+GUARD_BOX = ((0.76, 2.38, 1.89), (1.66, 3.51, 2.13))
+
+
+def remove_guard(mesh):
+    import numpy as np
+    import repaint as rp
+    parts, ranges, verts, idx = rp.load(mesh)
+    names = [p["name"] for p in parts]
+    house = names.index("house")
+    R, O = rp.placements(parts)
+    lo, hi = np.array(GUARD_BOX[0]) - O[house], np.array(GUARD_BOX[1]) - O[house]
+    removed, new_idx, new_ranges, pos = 0, [], [], 0
+    for (pi, mat, i0, ic, v0) in ranges:
+        t = idx[i0:i0 + ic].reshape(-1, 3)
+        if pi == house and ic:
+            g = t.astype(np.int64) + v0
+            p = verts["p"][g]
+            drop = (((p > lo) & (p < hi)).all(2).all(1) & (verts["c"][g, :3] == 22).all(2).all(1))
+            removed += int(drop.sum())
+            t = t[~drop]
+        if len(t) == 0:
+            continue
+        new_idx.append(t.reshape(-1))
+        new_ranges.append([pi, mat, pos, t.size, v0])
+        pos += t.size
+    assert 300 <= removed <= 450, "guard: %d triangles" % removed
+    rp.save(mesh, parts, new_ranges, verts, np.concatenate(new_idx))
+    return removed
 
 
 # The exhaust stacks' angled outlets faced forward, blowing at the cab: each stack turns 180 degrees with its
