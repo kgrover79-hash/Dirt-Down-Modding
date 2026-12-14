@@ -29,7 +29,7 @@ YELLOW = os.path.join(ROOT, "reference", "cat_yellow")
 BUILT = os.path.join(ROOT, "mods")
 OUT = os.path.join(ROOT, "mods_yellow")
 LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
-VERSIONS = {"bigdig395": 18, "bigdig_d11": 18, "bigdig988": 23}     # above the yellow packages' 12, 14, 16
+VERSIONS = {"bigdig395": 19, "bigdig_d11": 18, "bigdig988": 24}     # above the yellow packages' 12, 14, 16
 # The Mods page's author line (at most 64 bytes). The 395's and D11's models are Roughneck Modding
 # Crew's, used with their permission (the user, 2026-12-14). The 988's model is from the user's
 # "CAT 988 V19" zip, a personal conversion of unknown origin: left as it was.
@@ -199,10 +199,21 @@ def excavator_tweaks(dst, item):
     t = replace_once(t, "[model]\n", '[model]\nleave_out = ["bd_ladder"]\n', p)
     tomllib.loads(t)
     write(p, t)
-    import yaw_part
-    mesh = os.path.join(dst, item + ".mesh")
-    c, o, o2 = yaw_part.yaw(mesh, mesh, "bd_flap_1", 180)
-    print("  %s: exhaust flap turned about x %.3f z %.3f, hinge %s -> %s" % (item, c[0], c[2], o.round(3), o2.round(3)))
+    turn_stack(os.path.join(dst, item + ".mesh"), item)
+
+
+# The exhaust stacks' angled outlets faced forward, blowing at the cab: each stack turns 180 degrees with its
+# flap, so the outlet faces back (the user's 2026-12-14 ask, for the 395 and then the 988). The cylinders
+# (x0,y0,z0 .. x1,y1,z1, world) hold the stack; turn_stack.py picks its dark triangles out of them.
+STACKS = {"bigdig395": ((1.214, 3.5, -3.032), (1.554, 4.1, -2.692)),
+          "bigdig988": ((0.2085, 2.5, -3.8145), (0.6485, 3.6, -3.3745))}
+
+
+def turn_stack(mesh, item):
+    import turn_stack as ts
+    lo, hi = STACKS["bigdig395" if item.startswith("bigdig395") else "bigdig988"]
+    c, n, a, b = ts.turn(mesh, mesh, "bd_flap_1", lo, hi)
+    print("  %s: exhaust stack (%d vertices) and flap turned 180 about x %.3f z %.3f" % (item, n, c[0], c[2]))
 
 
 # The 988's dash gauges (tools/dash988.py draws them): appended to its cab script, which already works out
@@ -306,6 +317,7 @@ def merge_988():
     sweep = None
     for item in ("bigdig988", "bigdig988_big"):
         mesh = os.path.join(dst, item + ".mesh")
+        turn_stack(mesh, item)
         info = dash988.edit(mesh, mesh)
         sweep = info["sweep"]
         print("  %s: dash gauges (%d face triangles), front wiper sweep %.1f deg" % (item, info["face_tris"], sweep))
@@ -327,8 +339,11 @@ def merge_988():
     os.remove(os.path.join(dst, "horn_2.wav"))
     for item in ("bigdig988", "bigdig988_big"):
         p = os.path.join(dst, item + ".toml")
+        # on the game's own Horn key (no `control`), so it sounds from the pad too (the user, 2026-12-14)
         t, n = re.subn(r'\[\[horn\]\]\ncontrol = "horn"\nfile = "horn_2.wav"\nrelease_s = [\d.]+\npitch = [\d.]+\n',
-                       '[[horn]]\ncontrol = "horn"\nfile = "LaBambaHorn.wav"\nrelease_s = %.2f\n' % (length - 0.1), read(p))
+                       '[[horn]]\nfile = "LaBambaHorn.wav"\nrelease_s = %.2f\n' % (length - 0.1), read(p))
+        assert n == 1, p
+        t, n = re.subn(r'\[\[control\]\]\nname = "horn"\n(?:[a-z_]+ = .*\n)+\n', "", t)
         assert n == 1, p
         tomllib.loads(t)
         write(p, t)

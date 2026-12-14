@@ -183,12 +183,6 @@ part = "cab_seat_sprung"
 fov_deg = 80
 
 [[control]]
-name = "horn"
-label = "Horn"
-kind = "hold"
-key = "M"
-
-[[control]]
 name = "wipers"
 label = "Wipers"
 kind = "toggle"
@@ -327,6 +321,5 @@ positions = [0.187, 0.334, 0.588, 1.000]
 start = 3
 
 [[horn]]
-control = "horn"
 file = "LaBambaHorn.wav"
 release_s = 3.08

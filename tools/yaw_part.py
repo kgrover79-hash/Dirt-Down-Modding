@@ -33,7 +33,8 @@ def mat_quat(m):
     return q / np.linalg.norm(q)
 
 
-def yaw(src, dst, name, deg):
+def yaw(src, dst, name, deg, centre=None):
+    """centre: a world point on the upright to turn about (default: the part's drawn centre)"""
     parts, ranges, verts, idx = rp.load(src)
     i = next(k for k, p in enumerate(parts) if p["name"] == name)
     R, O = rp.placements(parts)
@@ -43,7 +44,7 @@ def yaw(src, dst, name, deg):
         if pi == i and ic:
             pts.append(verts["p"][v0 + idx[i0:i0 + ic].astype(np.int64)])
     pts = np.concatenate(pts) @ R[i].T + O[i]
-    c = (pts.min(0) + pts.max(0)) / 2
+    c = (pts.min(0) + pts.max(0)) / 2 if centre is None else np.asarray(centre, float)
     a = math.radians(deg)
     Ry = np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]])
     Rw, Ow = Ry @ R[i], c + Ry @ (O[i] - c)
