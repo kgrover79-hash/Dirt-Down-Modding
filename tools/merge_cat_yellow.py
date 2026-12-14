@@ -29,7 +29,7 @@ YELLOW = os.path.join(ROOT, "reference", "cat_yellow")
 BUILT = os.path.join(ROOT, "mods")
 OUT = os.path.join(ROOT, "mods_yellow")
 LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
-VERSIONS = {"bigdig395": 19, "bigdig_d11": 18, "bigdig988": 24}     # above the yellow packages' 12, 14, 16
+VERSIONS = {"bigdig395": 19, "bigdig_d11": 18, "bigdig988": 25}     # above the yellow packages' 12, 14, 16
 # The Mods page's author line (at most 64 bytes). The 395's and D11's models are Roughneck Modding
 # Crew's, used with their permission (the user, 2026-12-14). The 988's model is from the user's
 # "CAT 988 V19" zip, a personal conversion of unknown origin: left as it was.

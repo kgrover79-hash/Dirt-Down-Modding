@@ -16,6 +16,9 @@ local lo, hi = machine.joint_range("curl_joint")
 local function clamp(x: number, a: number, b: number): number return math.max(a, math.min(b, x)) end
 
 local RACKBACK_SHARE = 0.489
+-- the boom comes down faster than it goes up, its own weight helping: Cat 988K raise 8.0 s, lower 3.5 s,
+-- so a lowering lever asks the ram at 8.0 / 3.5 of its rate (the user, 2026-12-14: boom down was slow)
+local LOWER_GAIN = 8.0 / 3.5
 local KEY_RAMP_S = 0.3
 local liftKey, tiltKey = { t = 0 }, { t = 0 }
 local function keyed(v: number, st, dt: number): number
@@ -99,7 +102,7 @@ function step(dt: number)
         liftRam:ask(clamp(3.0 * (err + 0.08 * derivative), -1, 1), 1)
         lastErr = err
     else
-        liftRam:ask(lift, 1)
+        liftRam:ask(lift, if lift < 0 then LOWER_GAIN else 1)
     end
     wasHolding = holding
     local boom = machine.joint("boom_joint")
