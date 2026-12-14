@@ -1,0 +1,517 @@
+[path]
+points = [[2.5498891378658333, 0.23858687413942126], [2.598984064697722, 0.24063496224128167], [2.6477002617358907, 0.24705669500119887], [2.6956488841053914, 0.25780081517776654], [2.7424472135892284, 0.272781564926151], [2.7877217134238137, 0.29187937030346034], [2.831111009809532, 0.3149417956887878], [2.8722687763384736, 0.3417847604999003], [2.910866498316304, 0.37219400849493534], [2.946596094913891, 0.40592681793137597], [2.979172378219088, 0.4427139389320877], [3.0083353295609356, 0.48226174259467447], [3.0338521749370058, 0.5242545646903043], [3.055519242978173, 0.5683572252449796], [3.0731635906208323, 0.6142177038923561], [3.086644383510707, 0.6614699496438732], [3.095854020120089, 0.7097368026490632], [3.100718990605981, 0.7586330046250132], [3.1012004635538792, 0.8077682739262179], [3.0972945959238998, 0.8567504207101081], [3.0890325637253064, 0.9051884773334996], [3.076480313174602, 0.9526958189936454], [3.059738034323401, 0.9988932497054297], [3.0389393613574986, 1.0434120289829316], [3.0142503059502244, 1.0858968150668702], [2.985867932183877, 1.126008501205561], [2.9540187836158136, 1.1634269223506453], [2.9189570750440907, 1.1978534106631797], [2.880962663405702, 1.2290131794324466], [2.8403388140033705, 1.256657516379426], [2.7974097798905184, 1.2805657688383376], [2.752518213735378, 1.300547104970843], [-1.1870576824959718, 2.455823982088398], [-1.2358773592019892, 2.4677203305057565], [-1.2855790143980346, 2.475111501598395], [-1.335747802097452, 2.477935803302892], [-1.3859649772876173, 2.476169661953088], [-1.4358113910788874, 2.469827819042962], [-1.484870989224599, 2.4589632081834543], [-1.5327342848109375, 2.44366651328024], [-1.5790017761310926, 2.424065411620215], [-1.6232872812156487, 2.400323508184454], [-1.6652211611868075, 2.3726389700826243], [-1.7044534055319955, 2.341242872506863], [-2.8069265473269693, 1.181857298659356], [-2.8391483789199556, 1.144676291285886], [-2.867918582634419, 1.1047645246156284], [-2.8930069327624564, 1.0624413816750826], [-2.9142126666252315, 1.0180455418716285], [-2.931366091121555, 0.9719322708039441], [-2.9443299406506394, 0.9244705773459555], [-2.9530004755426305, 0.8760402607539738], [-2.9573083122070183, 0.8270288714267391], [-2.957218978355896, 0.7778286096390631], [-2.95273318885904, 0.7288331870661051], [-2.9438868400233607, 0.6804346762130807], [-2.930750722342499, 0.6330203729619798], [-2.9134299540152053, 0.5869696973419083], [-2.89206313976563, 0.5426511573237967], [-2.8668212616968223, 0.5004193999358749], [-2.8379063110530875, 0.46061237329756394], [-2.80554967184015, 0.4235486222818262], [-2.770010269237758, 0.3895247394467072], [-2.7315724976215585, 0.3588129916342868], [-2.6905439447746757, 0.3316591412295399], [-2.6472529305003754, 0.3082804795138829], [-2.6020458793323886, 0.28886408785096374], [-2.5552845483670743, 0.2735653406190762], [-2.5073431324009263, 0.26250666187007854], [-2.4586052695387766, 0.25577654566430885]]
+length = 14.019886006799776
+
+[[track]]
+node = "track_left_00"
+side = 1
+phase_m = 0.19472063898333022
+
+[[track]]
+node = "track_left_01"
+side = 1
+phase_m = 0.5841619169499906
+
+[[track]]
+node = "track_left_02"
+side = 1
+phase_m = 0.9736031949166511
+
+[[track]]
+node = "track_left_03"
+side = 1
+phase_m = 1.3630444728833115
+
+[[track]]
+node = "track_left_04"
+side = 1
+phase_m = 1.752485750849972
+
+[[track]]
+node = "track_left_05"
+side = 1
+phase_m = 2.1419270288166325
+
+[[track]]
+node = "track_left_06"
+side = 1
+phase_m = 2.531368306783293
+
+[[track]]
+node = "track_left_07"
+side = 1
+phase_m = 2.9208095847499536
+
+[[track]]
+node = "track_left_08"
+side = 1
+phase_m = 3.3102508627166136
+
+[[track]]
+node = "track_left_09"
+side = 1
+phase_m = 3.6996921406832746
+
+[[track]]
+node = "track_left_10"
+side = 1
+phase_m = 4.089133418649935
+
+[[track]]
+node = "track_left_11"
+side = 1
+phase_m = 4.478574696616595
+
+[[track]]
+node = "track_left_12"
+side = 1
+phase_m = 4.868015974583256
+
+[[track]]
+node = "track_left_13"
+side = 1
+phase_m = 5.257457252549916
+
+[[track]]
+node = "track_left_14"
+side = 1
+phase_m = 5.646898530516577
+
+[[track]]
+node = "track_left_15"
+side = 1
+phase_m = 6.036339808483238
+
+[[track]]
+node = "track_left_16"
+side = 1
+phase_m = 6.425781086449898
+
+[[track]]
+node = "track_left_17"
+side = 1
+phase_m = 6.815222364416559
+
+[[track]]
+node = "track_left_18"
+side = 1
+phase_m = 7.204663642383218
+
+[[track]]
+node = "track_left_19"
+side = 1
+phase_m = 7.59410492034988
+
+[[track]]
+node = "track_left_20"
+side = 1
+phase_m = 7.98354619831654
+
+[[track]]
+node = "track_left_21"
+side = 1
+phase_m = 8.3729874762832
+
+[[track]]
+node = "track_left_22"
+side = 1
+phase_m = 8.76242875424986
+
+[[track]]
+node = "track_left_23"
+side = 1
+phase_m = 9.15187003221652
+
+[[track]]
+node = "track_left_24"
+side = 1
+phase_m = 9.541311310183183
+
+[[track]]
+node = "track_left_25"
+side = 1
+phase_m = 9.930752588149842
+
+[[track]]
+node = "track_left_26"
+side = 1
+phase_m = 10.320193866116503
+
+[[track]]
+node = "track_left_27"
+side = 1
+phase_m = 10.709635144083162
+
+[[track]]
+node = "track_left_28"
+side = 1
+phase_m = 11.099076422049823
+
+[[track]]
+node = "track_left_29"
+side = 1
+phase_m = 11.488517700016484
+
+[[track]]
+node = "track_left_30"
+side = 1
+phase_m = 11.877958977983145
+
+[[track]]
+node = "track_left_31"
+side = 1
+phase_m = 12.267400255949804
+
+[[track]]
+node = "track_left_32"
+side = 1
+phase_m = 12.656841533916465
+
+[[track]]
+node = "track_left_33"
+side = 1
+phase_m = 13.046282811883124
+
+[[track]]
+node = "track_left_34"
+side = 1
+phase_m = 13.435724089849785
+
+[[track]]
+node = "track_left_35"
+side = 1
+phase_m = 13.825165367816446
+
+[[track]]
+node = "track_right_00"
+side = -1
+phase_m = 0.19472063898333022
+
+[[track]]
+node = "track_right_01"
+side = -1
+phase_m = 0.5841619169499906
+
+[[track]]
+node = "track_right_02"
+side = -1
+phase_m = 0.9736031949166511
+
+[[track]]
+node = "track_right_03"
+side = -1
+phase_m = 1.3630444728833115
+
+[[track]]
+node = "track_right_04"
+side = -1
+phase_m = 1.752485750849972
+
+[[track]]
+node = "track_right_05"
+side = -1
+phase_m = 2.1419270288166325
+
+[[track]]
+node = "track_right_06"
+side = -1
+phase_m = 2.531368306783293
+
+[[track]]
+node = "track_right_07"
+side = -1
+phase_m = 2.9208095847499536
+
+[[track]]
+node = "track_right_08"
+side = -1
+phase_m = 3.3102508627166136
+
+[[track]]
+node = "track_right_09"
+side = -1
+phase_m = 3.6996921406832746
+
+[[track]]
+node = "track_right_10"
+side = -1
+phase_m = 4.089133418649935
+
+[[track]]
+node = "track_right_11"
+side = -1
+phase_m = 4.478574696616595
+
+[[track]]
+node = "track_right_12"
+side = -1
+phase_m = 4.868015974583256
+
+[[track]]
+node = "track_right_13"
+side = -1
+phase_m = 5.257457252549916
+
+[[track]]
+node = "track_right_14"
+side = -1
+phase_m = 5.646898530516577
+
+[[track]]
+node = "track_right_15"
+side = -1
+phase_m = 6.036339808483238
+
+[[track]]
+node = "track_right_16"
+side = -1
+phase_m = 6.425781086449898
+
+[[track]]
+node = "track_right_17"
+side = -1
+phase_m = 6.815222364416559
+
+[[track]]
+node = "track_right_18"
+side = -1
+phase_m = 7.204663642383218
+
+[[track]]
+node = "track_right_19"
+side = -1
+phase_m = 7.59410492034988
+
+[[track]]
+node = "track_right_20"
+side = -1
+phase_m = 7.98354619831654
+
+[[track]]
+node = "track_right_21"
+side = -1
+phase_m = 8.3729874762832
+
+[[track]]
+node = "track_right_22"
+side = -1
+phase_m = 8.76242875424986
+
+[[track]]
+node = "track_right_23"
+side = -1
+phase_m = 9.15187003221652
+
+[[track]]
+node = "track_right_24"
+side = -1
+phase_m = 9.541311310183183
+
+[[track]]
+node = "track_right_25"
+side = -1
+phase_m = 9.930752588149842
+
+[[track]]
+node = "track_right_26"
+side = -1
+phase_m = 10.320193866116503
+
+[[track]]
+node = "track_right_27"
+side = -1
+phase_m = 10.709635144083162
+
+[[track]]
+node = "track_right_28"
+side = -1
+phase_m = 11.099076422049823
+
+[[track]]
+node = "track_right_29"
+side = -1
+phase_m = 11.488517700016484
+
+[[track]]
+node = "track_right_30"
+side = -1
+phase_m = 11.877958977983145
+
+[[track]]
+node = "track_right_31"
+side = -1
+phase_m = 12.267400255949804
+
+[[track]]
+node = "track_right_32"
+side = -1
+phase_m = 12.656841533916465
+
+[[track]]
+node = "track_right_33"
+side = -1
+phase_m = 13.046282811883124
+
+[[track]]
+node = "track_right_34"
+side = -1
+phase_m = 13.435724089849785
+
+[[track]]
+node = "track_right_35"
+side = -1
+phase_m = 13.825165367816446
+
+[[wheel]]
+node = "wheel_left_00"
+side = 1
+radius_m = 0.55
+
+[[wheel]]
+node = "wheel_left_01"
+side = 1
+radius_m = 0.55
+
+[[wheel]]
+node = "wheel_left_02"
+side = 1
+radius_m = 0.55
+
+[[wheel]]
+node = "wheel_left_03"
+side = 1
+radius_m = 0.24
+
+[[wheel]]
+node = "wheel_left_04"
+side = 1
+radius_m = 0.24
+
+[[wheel]]
+node = "wheel_left_05"
+side = 1
+radius_m = 0.24
+
+[[wheel]]
+node = "wheel_left_06"
+side = 1
+radius_m = 0.24
+
+[[wheel]]
+node = "wheel_left_07"
+side = 1
+radius_m = 0.24
+
+[[wheel]]
+node = "wheel_left_08"
+side = 1
+radius_m = 0.24
+
+[[wheel]]
+node = "wheel_left_09"
+side = 1
+radius_m = 0.24
+
+[[wheel]]
+node = "wheel_left_10"
+side = 1
+radius_m = 0.24
+
+[[wheel]]
+node = "wheel_left_11"
+side = 1
+radius_m = 0.24
+carrier = true
+
+[[wheel]]
+node = "wheel_right_00"
+side = -1
+radius_m = 0.55
+
+[[wheel]]
+node = "wheel_right_01"
+side = -1
+radius_m = 0.55
+
+[[wheel]]
+node = "wheel_right_02"
+side = -1
+radius_m = 0.55
+
+[[wheel]]
+node = "wheel_right_03"
+side = -1
+radius_m = 0.24
+
+[[wheel]]
+node = "wheel_right_04"
+side = -1
+radius_m = 0.24
+
+[[wheel]]
+node = "wheel_right_05"
+side = -1
+radius_m = 0.24
+
+[[wheel]]
+node = "wheel_right_06"
+side = -1
+radius_m = 0.24
+
+[[wheel]]
+node = "wheel_right_07"
+side = -1
+radius_m = 0.24
+
+[[wheel]]
+node = "wheel_right_08"
+side = -1
+radius_m = 0.24
+
+[[wheel]]
+node = "wheel_right_09"
+side = -1
+radius_m = 0.24
+
+[[wheel]]
+node = "wheel_right_10"
+side = -1
+radius_m = 0.24
+
+[[wheel]]
+node = "wheel_right_11"
+side = -1
+radius_m = 0.24
+carrier = true
+
+[[cylinder]]
+base = "lift_left_base"
+end = "lift_left_end"
+barrel = "lift_left_barrel"
+shaft = "lift_left_shaft"
+barrel_length_m = 1.08
+pin_axis = [0, 1, 0]
+
+[[cylinder]]
+base = "angle_left_base"
+end = "angle_left_end"
+barrel = "angle_left_barrel"
+shaft = "angle_left_shaft"
+barrel_length_m = 1.65
+pin_axis = [0, 1, 0]
+
+[[cylinder]]
+base = "lift_right_base"
+end = "lift_right_end"
+barrel = "lift_right_barrel"
+shaft = "lift_right_shaft"
+barrel_length_m = 1.08
+pin_axis = [0, 1, 0]
+
+[[cylinder]]
+base = "angle_right_base"
+end = "angle_right_end"
+barrel = "angle_right_barrel"
+shaft = "angle_right_shaft"
+barrel_length_m = 1.65
+pin_axis = [0, 1, 0]

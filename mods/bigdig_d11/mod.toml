@@ -1,0 +1,17 @@
+format = 2
+id = "bigdig_d11"
+name = "Big Dig D11 (CAT Yellow)"
+author = "Model by PeteyJ / Roughneck Modding Crew, with permission"
+version = 16
+
+[[item]]
+id = "bigdig_d11"
+file = "bigdig_d11.toml"
+
+[[item]]
+id = "bigdig_d11_u915"
+file = "bigdig_d11_u915.toml"
+
+[[item]]
+id = "bigdig_d11_cd"
+file = "bigdig_d11_cd.toml"

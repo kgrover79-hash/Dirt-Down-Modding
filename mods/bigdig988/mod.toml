@@ -1,0 +1,13 @@
+format = 2
+id = "bigdig988"
+name = "Big Dig 988 (CAT Yellow)"
+author = "CAT 988 V19 personal conversion (model); Big Dig 988 setup"
+version = 17
+
+[[item]]
+id = "bigdig988"
+file = "bigdig988.toml"
+
+[[item]]
+id = "bigdig988_big"
+file = "bigdig988_big.toml"

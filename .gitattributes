@@ -1,0 +1,2 @@
+# keep every file byte-for-byte as built (the game reads them; a .walk.toml carries its .mesh's hash)
+* -text

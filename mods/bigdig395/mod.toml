@@ -1,0 +1,13 @@
+format = 2
+id = "bigdig395"
+name = "Big Dig 395 (CAT Yellow)"
+author = "Model by Roughneck Modding Crew, with permission; Big Dig rig"
+version = 14
+
+[[item]]
+id = "bigdig395"
+file = "bigdig395.toml"
+
+[[item]]
+id = "bigdig395_mass"
+file = "bigdig395_mass.toml"
