@@ -5,6 +5,7 @@ step = "bigdig988_big_step.luau"
 render = "cat988_bigbucket_render.luau"
 
 [model]
+inside = ["cab_scr", "cab_stic", "cab_lever", "cab_pedal", "bd_wiper"]
 lit = ["cab_scr", "cab_scr_rpm", "cab_scr_spd", "cab_scr_fuel", "cab_scr_temp", "cab_scr_hyd", "cab_scr_gear", "cab_scr_gnum", "cab_scr_att", "cab_scr_t1", "cab_scr_t2", "beacon_rot_1", "lit_ext", "cab_lit", "lamp_ind_fl", "lamp_ind_fr", "lamp_brake_l", "lamp_ind_l", "lamp_rev_l", "lamp_brake_r", "lamp_ind_r", "lamp_rev_r", "lit_ext_front", "cab_scr2", "cab_scr2_boom", "cab_scr2_bkt", "cab_scr2_lvl"]
 file = "bigdig988_big.mesh"
 rig = "bigdig988_big_rig.toml"

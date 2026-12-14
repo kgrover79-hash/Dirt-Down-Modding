@@ -11,7 +11,7 @@ file = "bigdig395_mass.mesh"
 axes = ["left", "up", "forward"]
 rig = "bigdig395_mass_rig.toml"
 walk = "bigdig395_mass.walk.toml"
-inside = ["cab_"]
+inside = ["cab_", "bd_wiper"]
 
 [[body]]
 name = "frame"

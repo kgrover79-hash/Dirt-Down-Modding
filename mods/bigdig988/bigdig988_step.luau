@@ -78,11 +78,6 @@ end
 local held: number? = nil      -- the tilt cylinder's length the Z bar holds
 local lastErr = 0
 local wasHolding = false
--- timing lines in the game log (`mod bigdig988: print: ...`): a full raise, a full dump, and twice a
--- second while lifting, the tilt cylinder's held and actual length
-local raiseT, raiseFrom, raiseLoad = nil, 0, 0
-local dumpT, dumpFrom = nil, 0
-local sampleT = 0
 
 function step(dt: number)
     local lift = keyed(machine.lever("lift"), liftKey, dt)
@@ -109,44 +104,7 @@ function step(dt: number)
     wasHolding = holding
     local boom = machine.joint("boom_joint")
     local bucket = machine.joint("curl_joint")
-    do
-        local blo, bhi = machine.joint_range("boom_joint")
-        if lift > 0.9 then
-            if raiseT == nil and boom < 1 then raiseT, raiseFrom, raiseLoad = 0, boom, 0 end
-            if raiseT ~= nil then
-                raiseT += dt
-                raiseLoad = math.max(raiseLoad, machine.joint_load("boom_joint"))
-                if boom >= bhi - 1 then
-                    print(string.format("raise %.0f to %.0f deg in %.1f s, the lift ram at up to %.0f%% of its relief",
-                        raiseFrom, boom, raiseT, raiseLoad * 100))
-                    raiseT = nil
-                end
-            end
-        else
-            raiseT = nil
-        end
-        if tilt < -0.9 then
-            if dumpT == nil and bucket > hi - 3 then dumpT, dumpFrom = 0, bucket end
-            if dumpT ~= nil then
-                dumpT += dt
-                if bucket <= lo + 1 then
-                    print(string.format("dump %.0f to %.0f deg (bucket %.0f deg down at boom %.0f) in %.1f s",
-                        dumpFrom, bucket, -(boom + bucket), boom, dumpT))
-                    dumpT = nil
-                end
-            end
-        else
-            dumpT = nil
-        end
-        if math.abs(lift) > 0.05 and math.abs(tilt) <= 0.08 then
-            sampleT += dt
-            if sampleT >= 0.5 then
-                print(string.format("lift %.2f: boom %.1f deg, bucket attitude %.1f deg, tilt cylinder %.3f m held %s",
-                    lift, boom, boom + bucket, cylLength(bucket, boom), if held then string.format("%.3f", held) else "-"))
-                sampleT = 0
-            end
-        end
-    end
+
     if math.abs(tilt) > 0.08 then
         curl:ask(if tilt > 0 then tilt * RACKBACK_SHARE else tilt, 1)
         held = nil              -- the cylinder's new length is held once the lever is let go

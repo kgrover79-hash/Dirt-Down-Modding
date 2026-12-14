@@ -29,7 +29,7 @@ YELLOW = os.path.join(ROOT, "reference", "cat_yellow")
 BUILT = os.path.join(ROOT, "mods")
 OUT = os.path.join(ROOT, "mods_yellow")
 LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
-VERSIONS = {"bigdig395": 14, "bigdig_d11": 16, "bigdig988": 18}     # above the yellow packages' 12, 14, 16
+VERSIONS = {"bigdig395": 15, "bigdig_d11": 17, "bigdig988": 19}     # above the yellow packages' 12, 14, 16
 # The Mods page's author line (at most 64 bytes). The 395's and D11's models are Roughneck Modding
 # Crew's, used with their permission (the user, 2026-12-14). The 988's model is from the user's
 # "CAT 988 V19" zip, a personal conversion of unknown origin: left as it was.
@@ -62,6 +62,30 @@ def set_author(path, a):
     t2, n = re.subn(r'(?m)^author = ".*"$', 'author = "%s"' % a, t)
     assert n == 1, path
     write(path, t2)
+
+
+# [model] inside: the game lets a cab script turn only the parts `inside` names (and draws those only
+# in the cab view); a turn on any other part is an error, which the yellow cab scripts' pcalls hide.
+# The 988 had no `inside`, so its screens, levers and pedals never moved (the user, 2026-12-14), and
+# on all three the cab scripts' wipers (bd_wiper_*) were refused too.
+INSIDE = {
+    "bigdig395": ["bd_wiper"],
+    "bigdig_d11": ["bd_wiper"],
+    "bigdig988": ["cab_scr", "cab_stic", "cab_lever", "cab_pedal", "bd_wiper"],   # the seat and cab light stay seen outside
+}
+
+
+def add_inside(path, entries):
+    t = read(path)
+    m = re.search(r'(?m)^inside = \[(.*)\]$', t)
+    if m:
+        have = re.findall(r'"([^"]+)"', m.group(1))
+        new = have + [e for e in entries if e not in have]
+        t = t[:m.start()] + "inside = [%s]" % ", ".join('"%s"' % e for e in new) + t[m.end():]
+    else:
+        t = replace_once(t, "[model]\n", "[model]\ninside = [%s]\n" % ", ".join('"%s"' % e for e in entries), path)
+    tomllib.loads(t)
+    write(path, t)
 
 
 def set_version(path, v):
@@ -178,7 +202,8 @@ def merge_988():
     src, dst = os.path.join(YELLOW, m), os.path.join(OUT, m)
     shutil.copytree(src, dst)
     for f in ("bigdig988_step.luau", "bigdig988_big_step.luau"):
-        assert read(os.path.join(src, f)) == read(os.path.join(BUILT, m, f)), "%s differs from the build" % f
+        # the build's step scripts (the yellow ones were the v10 build's, with the timing prints)
+        shutil.copyfile(os.path.join(BUILT, m, f), os.path.join(dst, f))
     # the Rock's model is 16.36 MB even welded, over the game's 16 MB: its bucket (22 872 triangles, the
     # only difference from the Big Bucket's model, which fits) is simplified on an 8 mm grid (the user's
     # choice, 2026-12-14), about 12 000 triangles left and no visible change; 15.95 MB welded
@@ -214,6 +239,9 @@ def main():
     for name, f in (("bigdig395", merge_395), ("bigdig_d11", merge_d11), ("bigdig988", merge_988)):
         print(name)
         f()
+        for item in os.listdir(os.path.join(OUT, name)):
+            if item.endswith(".toml") and item != "mod.toml" and not item.endswith(("_rig.toml", ".walk.toml")):
+                add_inside(os.path.join(OUT, name, item), INSIDE[name])
         if name in AUTHORS:
             set_author(os.path.join(OUT, name, "mod.toml"), AUTHORS[name])
         weld_all(os.path.join(OUT, name))

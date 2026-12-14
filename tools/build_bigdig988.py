@@ -53,7 +53,7 @@ RACKBACK_SHARE = DUMP_S / RACKBACK_S
 LIFT_CYL_FORCE = 2 * 3.141592653589793 / 4 * 0.210 ** 2 * 32.8e6
 # timing lines in the game log (`mod bigdig988: print: ...`) for every full raise and dump, to see
 # what the machine really does in a player's game; set False for a release
-TIMING_LOG = True
+TIMING_LOG = False          # the lift-sample prints were for tuning the Z-bar; off since 2026-12-14
 # the cycle times are at working revs: a working ram lifts the engine off idle (wheel drives only).
 # Game guide: rise = the share of idle-to-rated revs held at a full lever, plus strain more at relief
 RAM_REVS = "{ rise = 0.9, strain = 0.1 }"

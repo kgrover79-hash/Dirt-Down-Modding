@@ -32,7 +32,7 @@ walk = "bigdig_d11_u915.walk.toml"
 rig = "bigdig_d11_u915_rig.toml"
 axes = ["forward", "left", "up"]
 offset = [0.0, -1.15, 0.0]
-inside = ["cab_"]
+inside = ["cab_", "bd_wiper"]
 lit = ["cab_needle_rev", "cab_scr", "cab_scr_rpm", "cab_scr_spd", "cab_scr_fuel", "cab_scr_temp", "cab_scr_hyd", "cab_scr_gear", "cab_scr_gnum", "cab_scr_att", "cab_scr_t1", "cab_scr_t2", "beacon_rot_1", "lit_ext", "cab_lit", "lamp_brake_l", "lamp_ind_l", "lamp_rev_l", "lamp_brake_r", "lamp_ind_r", "lamp_rev_r"]
 # the hose template the conversion's private loader needed, a 2 m by 1 m cylinder at the origin: the
 # rig draws hoses with it only off [[hose]] rows, which this rig has none of, so never draw it
