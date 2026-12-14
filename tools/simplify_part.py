@@ -62,6 +62,7 @@ def simplify(src, dst, part, cell):
             ranges2[k] = [pi, mat, pos, ic, v0]
         pos += ranges2[k][3]
     after = sum(ranges2[k][3] for k in mine) // 3
+    ranges2 = [r for r in ranges2 if r[3] > 0]       # the game refuses an empty primitive
     rp.save(dst, parts, ranges2, verts2, np.concatenate(pieces))
     return before, after
 

@@ -54,9 +54,15 @@ def weld(src, dst, pos_tol=0.0, nrm_tol=0.0):
         canon = np.stack([np.roll(r, -k) for r, k in zip(t, rot)]) if len(t) else t
         _, keep = np.unique(canon, axis=0, return_index=True)
         t = t[np.sort(keep)].reshape(-1)
+        if len(t) == 0:
+            # a piece smaller than the weld (the 988's sub-mm bits): the game refuses an empty
+            # primitive ("primitive N has 0 indices"), so the range goes
+            continue
         new_idx.append(t.astype("<u4"))
         new_ranges.append([pi, mat, ipos, len(t), bases[v0]])
         ipos += len(t)
+    lost = {r[0] for r in ranges if r[3]} - {r[0] for r in new_ranges}
+    assert not lost, "welding would leave parts with nothing drawn: %s" % [parts[i]["name"] for i in lost]
     verts2 = np.concatenate(new_verts)
     idx2 = np.concatenate(new_idx)
     rp.save(dst, parts, new_ranges, verts2, idx2)
