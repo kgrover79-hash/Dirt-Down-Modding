@@ -29,7 +29,7 @@ YELLOW = os.path.join(ROOT, "reference", "cat_yellow")
 BUILT = os.path.join(ROOT, "mods")
 OUT = os.path.join(ROOT, "mods_yellow")
 LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
-VERSIONS = {"bigdig395": 20, "bigdig_d11": 18, "bigdig988": 25}     # above the yellow packages' 12, 14, 16
+VERSIONS = {"bigdig395": 20, "bigdig_d11": 18, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
 # The Mods page's author line (at most 64 bytes). The 395's and D11's models are Roughneck Modding
 # Crew's, used with their permission (the user, 2026-12-14). The 988's model is from the user's
 # "CAT 988 V19" zip, a personal conversion of unknown origin: left as it was.
@@ -209,6 +209,34 @@ def excavator_tweaks(dst, item):
 GUARD_BOX = ((0.76, 2.38, 1.89), (1.66, 3.51, 2.13))
 
 
+def remove_side_blocks(mesh):
+    """The Big Bucket's grey blocks (and their bolts) standing off both side plates near the cutting edge
+    (bucket x 2.0..2.42, the shell ends at 2.195): placed for some other bucket, out per the user
+    (2026-12-14). The bucket's grey wear strips (|x| < 1.8) stay."""
+    import numpy as np
+    import repaint as rp
+    parts, ranges, verts, idx = rp.load(mesh)
+    bucket = [p["name"] for p in parts].index("bucket")
+    removed, new_idx, new_ranges, pos = 0, [], [], 0
+    for (pi, mat, i0, ic, v0) in ranges:
+        t = idx[i0:i0 + ic].reshape(-1, 3)
+        if pi == bucket and ic:
+            g = t.astype(np.int64) + v0
+            col = verts["c"][g[:, 0], :3].astype(int)
+            grey = (abs(col[:, 0] - 120) <= 2) & (abs(col[:, 1] - 120) <= 3) & (abs(col[:, 2] - 119) <= 8)
+            drop = grey & (np.abs(verts["p"][g][:, :, 0]) > 1.95).all(1)
+            removed += int(drop.sum())
+            t = t[~drop]
+        if len(t) == 0:
+            continue
+        new_idx.append(t.reshape(-1))
+        new_ranges.append([pi, mat, pos, t.size, v0])
+        pos += t.size
+    assert 500 <= removed <= 700, "side blocks: %d triangles" % removed
+    rp.save(mesh, parts, new_ranges, verts, np.concatenate(new_idx))
+    return removed
+
+
 def remove_guard(mesh):
     import numpy as np
     import repaint as rp
@@ -349,6 +377,8 @@ def merge_988():
     # dash gauges and the model's own front wiper (tools/dash988.py, the user's 2026-12-14 asks)
     import dash988
     sweep = None
+    n = remove_side_blocks(os.path.join(dst, "bigdig988_big.mesh"))
+    print("  bigdig988_big: bucket side blocks removed (%d triangles)" % n)
     for item in ("bigdig988", "bigdig988_big"):
         mesh = os.path.join(dst, item + ".mesh")
         turn_stack(mesh, item)
