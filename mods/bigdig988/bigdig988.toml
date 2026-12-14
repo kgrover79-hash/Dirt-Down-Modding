@@ -328,6 +328,5 @@ start = 3
 
 [[horn]]
 control = "horn"
-file = "horn_2.wav"
-release_s = 3.71
-pitch = 0.92
+file = "LaBambaHorn.wav"
+release_s = 3.08

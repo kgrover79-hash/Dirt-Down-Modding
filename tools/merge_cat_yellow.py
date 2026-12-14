@@ -29,7 +29,7 @@ YELLOW = os.path.join(ROOT, "reference", "cat_yellow")
 BUILT = os.path.join(ROOT, "mods")
 OUT = os.path.join(ROOT, "mods_yellow")
 LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
-VERSIONS = {"bigdig395": 18, "bigdig_d11": 18, "bigdig988": 22}     # above the yellow packages' 12, 14, 16
+VERSIONS = {"bigdig395": 18, "bigdig_d11": 18, "bigdig988": 23}     # above the yellow packages' 12, 14, 16
 # The Mods page's author line (at most 64 bytes). The 395's and D11's models are Roughneck Modding
 # Crew's, used with their permission (the user, 2026-12-14). The 988's model is from the user's
 # "CAT 988 V19" zip, a personal conversion of unknown origin: left as it was.
@@ -161,8 +161,9 @@ def merge_395():
     set_version(os.path.join(dst, "mod.toml"), VERSIONS[m])
 
 
-def write_mono(src, dst):
-    """The game takes mono 16-bit PCM only; LockChime.wav is stereo: the channels are averaged."""
+def write_mono(src, dst, trim=False):
+    """The game takes mono 16-bit PCM only; the user's sounds are stereo: the channels are averaged.
+    trim: the silence before and after (an MP3's padding) cut, 10 ms kept each side."""
     import array
     import wave
     with wave.open(src) as w:
@@ -170,6 +171,12 @@ def write_mono(src, dst):
         assert sw == 2, src
         s = array.array("h", w.readframes(n))
     mono = array.array("h", (sum(s[k:k + ch]) // ch for k in range(0, len(s), ch)))
+    if trim:
+        floor = max(abs(x) for x in mono) * 0.01
+        loud = [k for k, x in enumerate(mono) if abs(x) > floor]
+        pad = rate // 100
+        mono = mono[max(0, loud[0] - pad):min(len(mono), loud[-1] + pad)]
+    assert 0.05 <= len(mono) / rate <= 30 and len(mono) * 2 <= 4 * 2 ** 20, dst
     with wave.open(dst, "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
@@ -196,6 +203,30 @@ def excavator_tweaks(dst, item):
     mesh = os.path.join(dst, item + ".mesh")
     c, o, o2 = yaw_part.yaw(mesh, mesh, "bd_flap_1", 180)
     print("  %s: exhaust flap turned about x %.3f z %.3f, hinge %s -> %s" % (item, c[0], c[2], o.round(3), o2.round(3)))
+
+
+# The 988's dash gauges (tools/dash988.py draws them): appended to its cab script, which already works out
+# the screen's rpm, speed, fuel, coolant and hydraulic values (`shown`). The game has no transmission or
+# hydraulic oil temperature: both follow the coolant, slower, the hydraulic oil warmer with work.
+GAUGES_988 = """
+-- dash gauges: centre RPM x100 (0-25, needle at 2200 rpm = 22) and KM/H (0-40); pods COOLANT, TRANS, HYD, FUEL
+local G = { tach = part("cab_scr_g_tach"), spd = part("cab_scr_g_spd"), cool = part("cab_scr_g_cool"),
+            trans = part("cab_scr_g_trans"), hyd = part("cab_scr_g_hyd"), fuel = part("cab_scr_g_fuel") }
+local oil = { trans = 0.15, hyd = 0.15 }
+local _cab_page2 = cab
+function cab(dt, fresh)
+	_cab_page2(dt, fresh)
+	local kt = if fresh then 1 else 1 - math.exp(-dt / 120)
+	oil.trans = ease(oil.trans, shown.temp * 0.92, kt)
+	oil.hyd = ease(oil.hyd, math.clamp(shown.temp * 0.85 + 0.12 * shown.hyd, 0, 1), kt)
+	turn(G.tach, math.clamp(shown.rpm * 22 / 25, 0, 1) * 160)
+	turn(G.spd, math.clamp(shown.spd * TOP * 3.6 / 40, 0, 1) * 160)
+	turn(G.cool, shown.temp * 100)
+	turn(G.trans, oil.trans * 100)
+	turn(G.hyd, oil.hyd * 100)
+	turn(G.fuel, shown.fuel * 100)
+end
+"""
 
 
 # The render scripts' exhaust flap chattered with the engine off too: it now rests shut unless it runs.
@@ -270,6 +301,38 @@ def merge_988():
     for f in ("bigdig988_step.luau", "bigdig988_big_step.luau"):
         # the build's step scripts (the yellow ones were the v10 build's, with the timing prints)
         shutil.copyfile(os.path.join(BUILT, m, f), os.path.join(dst, f))
+    # dash gauges and the model's own front wiper (tools/dash988.py, the user's 2026-12-14 asks)
+    import dash988
+    sweep = None
+    for item in ("bigdig988", "bigdig988_big"):
+        mesh = os.path.join(dst, item + ".mesh")
+        info = dash988.edit(mesh, mesh)
+        sweep = info["sweep"]
+        print("  %s: dash gauges (%d face triangles), front wiper sweep %.1f deg" % (item, info["face_tris"], sweep))
+    cab = os.path.join(dst, "bigdig988_cab.luau")
+    t = read(cab)
+    t = replace_once(t, "local SWEEP = { 105, 160 }", "local SWEEP = { %.1f, 160 }" % sweep, cab)
+    t = replace_once(t, "\tfor i, w in wipers do turn(w, s * SWEEP[i]) end\n",
+                     "\tfor i, w in wipers do turn(w, s * SWEEP[i]) end\n"
+                     "\tturn(wblade, -s * SWEEP[1])          -- the blade stays upright, a pantograph\n", cab)
+    t = replace_once(t, "local hornb = part(\"cab_horn_btn\")\n",
+                     "local hornb = part(\"cab_horn_btn\")\nlocal wblade = part(\"bd_wiper_fb\")\n", cab)
+    write(cab, t + GAUGES_988)
+    # horn: the user's La Bamba horn (their MP3, decoded by Windows' media transcoder to
+    # La-Bamba-Musical-Car-Horn.wav), at its own pitch
+    write_mono(os.path.join(ROOT, "La-Bamba-Musical-Car-Horn.wav"), os.path.join(dst, "LaBambaHorn.wav"), trim=True)
+    import wave
+    with wave.open(os.path.join(dst, "LaBambaHorn.wav")) as w:
+        length = w.getnframes() / w.getframerate()
+    os.remove(os.path.join(dst, "horn_2.wav"))
+    for item in ("bigdig988", "bigdig988_big"):
+        p = os.path.join(dst, item + ".toml")
+        t, n = re.subn(r'\[\[horn\]\]\ncontrol = "horn"\nfile = "horn_2.wav"\nrelease_s = [\d.]+\npitch = [\d.]+\n',
+                       '[[horn]]\ncontrol = "horn"\nfile = "LaBambaHorn.wav"\nrelease_s = %.2f\n' % (length - 0.1), read(p))
+        assert n == 1, p
+        tomllib.loads(t)
+        write(p, t)
+    print("  horn: LaBambaHorn.wav, %.2f s" % length)
     # the Rock's model is 16.36 MB even welded, over the game's 16 MB: its bucket (22 872 triangles, the
     # only difference from the Big Bucket's model, which fits) is simplified on an 8 mm grid (the user's
     # choice, 2026-12-14), about 12 000 triangles left and no visible change; 15.95 MB welded

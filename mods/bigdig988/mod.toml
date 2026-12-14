@@ -2,7 +2,7 @@ format = 2
 id = "bigdig988"
 name = "Big Dig 988 (CAT Yellow)"
 author = "CAT 988 V19 personal conversion (model); Big Dig 988 setup"
-version = 22
+version = 23
 
 [[item]]
 id = "bigdig988"

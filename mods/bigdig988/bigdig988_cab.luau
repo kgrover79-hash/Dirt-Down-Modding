@@ -62,9 +62,10 @@ end
 
 -- wipers: a toggle named "wipers"; a stroke always finishes and parks
 local wipers = { part("bd_wiper_f"), part("bd_wiper_r") }
-local SWEEP = { 105, 160 }
+local SWEEP = { 85.3, 160 }
 local phase, running_w = 0, false
 local hornb = part("cab_horn_btn")
+local wblade = part("bd_wiper_fb")
 local function wipe(dt)
 	turn(hornb, if hand("horn") > 0.5 then -14 else 0)
 	local on = hand("wipers") > 0.5
@@ -74,6 +75,7 @@ local function wipe(dt)
 	end
 	local s = (1 - math.cos(phase)) / 2
 	for i, w in wipers do turn(w, s * SWEEP[i]) end
+	turn(wblade, -s * SWEEP[1])          -- the blade stays upright, a pantograph
 end
 
 local levers = {}
@@ -119,4 +121,22 @@ function cab(dt, fresh)
 	turn(S2.boom, s2.boom)
 	turn(S2.bkt, s2.bkt)
 	turn(S2.lvl, s2.lvl)
+end
+
+-- dash gauges: centre RPM x100 (0-25, needle at 2200 rpm = 22) and KM/H (0-40); pods COOLANT, TRANS, HYD, FUEL
+local G = { tach = part("cab_scr_g_tach"), spd = part("cab_scr_g_spd"), cool = part("cab_scr_g_cool"),
+            trans = part("cab_scr_g_trans"), hyd = part("cab_scr_g_hyd"), fuel = part("cab_scr_g_fuel") }
+local oil = { trans = 0.15, hyd = 0.15 }
+local _cab_page2 = cab
+function cab(dt, fresh)
+	_cab_page2(dt, fresh)
+	local kt = if fresh then 1 else 1 - math.exp(-dt / 120)
+	oil.trans = ease(oil.trans, shown.temp * 0.92, kt)
+	oil.hyd = ease(oil.hyd, math.clamp(shown.temp * 0.85 + 0.12 * shown.hyd, 0, 1), kt)
+	turn(G.tach, math.clamp(shown.rpm * 22 / 25, 0, 1) * 160)
+	turn(G.spd, math.clamp(shown.spd * TOP * 3.6 / 40, 0, 1) * 160)
+	turn(G.cool, shown.temp * 100)
+	turn(G.trans, oil.trans * 100)
+	turn(G.hyd, oil.hyd * 100)
+	turn(G.fuel, shown.fuel * 100)
 end
