@@ -30,7 +30,7 @@ YELLOW = os.path.join(ROOT, "reference", "cat_yellow")
 BUILT = os.path.join(ROOT, "mods")
 OUT = os.path.join(ROOT, "mods_yellow")
 LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
-VERSIONS = {"bigdig395": 26, "bigdig_d11": 19, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
+VERSIONS = {"bigdig395": 26, "bigdig_d11": 20, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
 # The Mods page's author line (at most 64 bytes). The 395's and D11's models are Roughneck Modding
 # Crew's, used with their permission (the user, 2026-12-14). The 988's model is from the user's
 # "CAT 988 V19" zip, a personal conversion of unknown origin: left as it was.
@@ -518,6 +518,152 @@ def split_push_arms(mesh):
     return counts
 
 
+def hang_flaps_d11(mesh):
+    """The D11's two stacks end in elbows whose outlets are upright cuts facing straight forward (x 1.878,
+    z 4.484..4.743), but each flap, hinged at the outlet's top, lay back along the elbow's top at 30 deg (the
+    user's "the exhaust flaps need to be rotated", 2026-12-15). Each turns 60 deg about its hinge to hang over
+    its outlet, is shortened to 0.27 m to fit it, stands on the outlet's middle across, and its _axis goes to
+    the hinge's other side, so the render script's positive turn swings it out forward, away from the pipe."""
+    import math
+    import numpy as np
+    import repaint as rp
+    from yaw_part import mat_quat
+    parts, ranges, verts, idx = rp.load(mesh)
+    names = [p["name"] for p in parts]
+    for n, y in (("bd_flap_1", 0.4195), ("bd_flap_2", -0.4485)):
+        f, a = names.index(n), names.index(n + "_axis")
+        assert np.allclose(parts[f]["rot"], np.eye(3)) and np.allclose(parts[a]["pivot"], [0, 0.1, 0]), n + " as drawn"
+        mine, others = set(), set()
+        for (pi, mat, i0, ic, v0) in ranges:
+            if ic:
+                (mine if pi == f else others).update((idx[i0:i0 + ic].astype(np.int64) + v0).tolist())
+        assert not (mine & others), n + " vertices shared"
+        vi = np.array(sorted(mine))
+        p = verts["p"][vi].astype(np.float64)
+        u = np.array([-math.cos(math.radians(30)), 0.0, -math.sin(math.radians(30))])   # down the elbow's top
+        along = p @ u
+        assert 0.36 < along.max() < 0.41, "%s length %.3f" % (n, along.max())
+        k = 0.27 / along.max()
+        verts["p"][vi] = (p + np.outer(np.maximum(along, 0.0) * (k - 1), u)).astype(np.float32)
+        t = math.radians(-60)
+        ry = np.array([[math.cos(t), 0, math.sin(t)], [0, 1, 0], [-math.sin(t), 0, math.cos(t)]])
+        assert np.allclose(ry @ u, [0, 0, -1], atol=1e-6)
+        piv = parts[f]["pivot"].copy()
+        piv[1] = y - (rp.placements(parts)[1][parts[f]["parent"]][1])
+        nm, parent, *_ = rp.PART.unpack(parts[f]["raw"])
+        parts[f]["raw"] = rp.PART.pack(nm, parent, *piv, *mat_quat(ry))
+        nm, parent, *_ = rp.PART.unpack(parts[a]["raw"])
+        parts[a]["raw"] = rp.PART.pack(nm, parent, 0.0, -0.1, 0.0, 0.0, 0.0, 0.0, 1.0)
+    rp.save(mesh, parts, ranges, verts, idx)
+
+
+# The four hydraulic hoses from the hull's nose to the blade's back were drawn in the hull's part, so they stood
+# still while the blade lifted, tilted and pitched ("hoses that attach to the back of the blade that are not
+# connected", the user 2026-12-15). They come out of the hull's part and are drawn again as the rig's [[hose]]
+# rows between d5_body and d5_blade, through their own centrelines, as the game's dozer draws its hoses.
+HOSE_RADIUS = 0.03
+
+
+def rig_hoses(mesh, rig):
+    import numpy as np
+    import repaint as rp
+    parts, ranges, verts, idx = rp.load(mesh)
+    names = [p["name"] for p in parts]
+    R, O = rp.placements(parts)
+    body, blade, geo, seg = (names.index(n) for n in ("d5_body", "d5_blade", "d5_body_geo", "hose_segment"))
+    rk = [k for k, r in enumerate(ranges) if r[0] == geo and r[3] > 300000]
+    assert len(rk) == 1, rk
+    pi, mat, i0, ic, v0 = ranges[rk[0]]
+    t = idx[i0:i0 + ic].astype(np.int64).reshape(-1, 3) + v0
+    p = verts["p"][t].astype(np.float64) @ R[pi].T + O[pi]
+    cen = p.mean(1)
+    col = verts["c"][t[:, 0], :3].astype(int)
+    sel = np.nonzero((col.max(1) < 60) & (cen[:, 0] > 2.0) & (np.abs(cen[:, 1]) < 1.8) & (cen[:, 2] > 0.5) & (cen[:, 2] < 3.6))[0]
+    w = p[sel]
+    _, inv = np.unique(np.round(w.reshape(-1, 3), 4), axis=0, return_inverse=True)
+    inv = inv.reshape(-1, 3)
+    up = np.arange(inv.max() + 1)
+
+    def root(x):
+        while up[x] != x:
+            up[x] = up[up[x]]
+            x = up[x]
+        return x
+    for a, b in np.concatenate([inv[:, :2], inv[:, 1:]]):
+        ra, rb = root(a), root(b)
+        if ra != rb:
+            up[ra] = rb
+    lab = np.array([root(a) for a in inv[:, 0]])
+    hoses = []
+    for L in np.unique(lab):
+        q = w[lab == L].reshape(-1, 3)
+        if q[:, 0].max() > 3.6 and q[:, 0].min() < 3.05 and 500 < (lab == L).sum() < 700:
+            hoses.append(L)
+    assert len(hoses) == 4, "hoses: %d" % len(hoses)
+    drop = np.zeros(len(t), bool)
+    rows, shade = [], []
+    for L in hoses:
+        mine = sel[lab == L]
+        drop[mine] = True
+        shade.append(verts["c"][t[mine].reshape(-1), :3].mean(0))
+        q = w[lab == L].reshape(-1, 3)
+        A, B = q[np.argmin(q[:, 0])], q[np.argmax(q[:, 0])]
+        d = (B - A) / np.linalg.norm(B - A)
+        s = (q - A) @ d
+        edges = np.linspace(s.min(), s.max(), 15)
+        pts = [A] + [q[(s >= e0) & (s <= e1)].mean(0) for e0, e1 in zip(edges[:-1], edges[1:])] + [B]
+        rows.append(np.array(pts))
+
+    def inverse(i):
+        m = np.eye(4)
+        m[:3, :3], m[:3, 3] = R[i].T, -R[i].T @ O[i]
+        return ", ".join("%.9g" % v for v in m.T.reshape(-1))         # column by column
+    text = ""
+    for pts in rows:
+        text += ('\n[[hose]]\nanchors = ["d5_body", "d5_blade"]\npoints = [%s]\nweight_min = %.6f\nweight_max = %.6f\n'
+                 'radius = %.3f\ninverse0 = [%s]\ninverse1 = [%s]\n'
+                 % (", ".join("[%.4f, %.4f, %.4f]" % tuple(x) for x in pts), pts[0][0], pts[-1][0], HOSE_RADIUS,
+                    inverse(body), inverse(blade)))
+    # the segment the rig draws them with: the template's white, made the hoses' own black
+    shade = np.mean(shade, 0).round().astype(np.uint8)
+    for (qi, m, j0, jc, w0) in ranges:
+        if qi == seg and jc:
+            g = np.unique(idx[j0:j0 + jc].astype(np.int64) + w0)
+            verts["c"][g, :3] = shade
+    t_keep = (t[~drop] - v0).reshape(-1)
+    out_idx, out_ranges, pos = [], [], 0
+    for k, (qi, m, j0, jc, w0) in enumerate(ranges):
+        if not jc:
+            continue
+        tri = t_keep if k == rk[0] else idx[j0:j0 + jc]
+        out_idx.append(tri.astype(np.uint32))
+        out_ranges.append([qi, m, pos, tri.size, w0])
+        pos += tri.size
+    rp.save(mesh, parts, out_ranges, verts, np.concatenate(out_idx))
+    r = read(rig)
+    assert "[[hose]]" not in r, rig
+    write(rig, r.rstrip("\n") + "\n" + text)
+    return int(drop.sum()), tuple(int(v) for v in shade)
+
+
+# The blade's rams at a quarter of their speed (the user, 2026-12-15): lift, tilt and pitch.
+BLADE_RAMS = ("lift_ram", "tilt_ram", "pitch_ram")
+BLADE_SPEED = 0.25
+
+
+def d11_item_edits(path):
+    t = read(path)
+    for ram in BLADE_RAMS:
+        m = re.search(r'(\[\[ram\]\]\nname = "%s"\n(?:[^\[\n][^\n]*\n)*?rate_deg = )([0-9.]+)' % ram, t)
+        assert m, "%s: %s rate" % (path, ram)
+        t = t[:m.start(2)] + "%.4f" % (float(m.group(2)) * BLADE_SPEED) + t[m.end(2):]
+    old = re.search(r'# the hose template[^\n]*\n(#[^\n]*\n)*leave_out = \["hose_segment"\]\n', t)
+    assert old, path + " leave_out"
+    t = t[:old.start()] + t[old.end():]
+    tomllib.loads(t)
+    write(path, t)
+
+
 # The render script's half: each tick, the blade's balls as the bodies stand, in the push frame's item frame
 # (+x left, +y up, +z forward, the bodies' origins as the item file has them), and each arm turned to point at its
 # ball, the bar at the right arm's ball as that arm now stands.
@@ -542,16 +688,35 @@ local function bd_world(b, o, p)
 	local q = p - o
 	return b:position() - b:right() * q.x + b:up() * q.y + b:forward() * q.z
 end
+-- diagnostics for the log (temporary): parts found, turn errors, and the arms' angles beside the tilt
+local DIAG = { said = 0, t = 0, last = nil }
+print("bd_arms: parts", ARMS[1].part ~= nil, ARMS[2].part ~= nil, BAR.part ~= nil)
+local function bd_say(...)
+	if DIAG.said < 40 then DIAG.said += 1 print(...) end
+end
 local function bd_arms()
 	local pitch_r = 0
+	local got = {}
 	for i, a in ARMS do
 		local v0 = a.ball - a.pivot
 		local v = bd_item(bd_pf, PF_O, bd_world(bd_bl, BL_O, a.ball)) - a.pivot
 		local pitch = math.deg(math.atan2(v.y, v.z) - math.atan2(v0.y, v0.z))
 		local toe = math.deg(math.atan2(v.x, v.z) - math.atan2(v0.x, v0.z))
 		if pitch ~= pitch or math.abs(pitch) > 30 then pitch, toe = 0, 0 end
-		if a.part then pcall(function() a.part:turn(pitch, toe) end) end
+		if a.part then
+			local ok, err = pcall(function() a.part:turn(pitch, toe) end)
+			if not ok then bd_say("bd_arms: turn error", i, tostring(err)) end
+		end
 		if i == 2 then pitch_r = pitch end
+		got[i] = pitch
+	end
+	DIAG.t += 1
+	if DIAG.t >= 60 and (DIAG.last == nil or math.abs(got[1] - DIAG.last) > 0.5) then
+		DIAG.t, DIAG.last = 0, got[1]
+		local ok, tl = pcall(machine.joint, "blade_mount.tilt")
+		local rel = bd_item(bd_pf, PF_O, bd_world(bd_bl, BL_O, BL_O + vector.create(1, 0, 0))) - BL_O
+		bd_say(string.format("bd_arms: tilt %s  arm L %.2f R %.2f  blade x-axis in frame %.3f %.3f %.3f",
+			if ok then string.format("%.2f", tl) else "?", got[1], got[2], rel.x, rel.y, rel.z))
 	end
 	if BAR.part then
 		local p = math.rad(pitch_r)
@@ -581,6 +746,10 @@ def merge_d11():
     for f in ("bigdig_d11.mesh", "bigdig_d11_cd.mesh"):        # the U 915 is copied from the U below
         c = split_push_arms(os.path.join(dst, f))
         print("  %s: push arms %d + %d triangles, cross bar %d, apart" % (f, c["l"], c["r"], c["bar"]))
+        hang_flaps_d11(os.path.join(dst, f))
+        print("  %s: exhaust flaps hung over the forward-facing outlets" % f)
+        n, shade = rig_hoses(os.path.join(dst, f), os.path.join(dst, f.replace(".mesh", "_rig.toml")))
+        print("  %s: 4 blade hoses (%d triangles) drawn by the rig between hull and blade, colour %s" % (f, n, shade))
     print("  " + run([walk_tool, "rehash", os.path.join(dst, "bigdig_d11.mesh"), os.path.join(dst, "bigdig_d11.walk.toml")]))
     rs = os.path.join(dst, "bigdig_d11_render.luau")
     write(rs, read(rs) + PUSH_ARMS)
@@ -625,6 +794,9 @@ def merge_d11():
                      '[[item]]\nid = "bigdig_d11_cd"', "mod.toml items")
     write(mt, t)
     set_version(mt, VERSIONS[m])
+    for f in ("bigdig_d11.toml", "bigdig_d11_cd.toml", "bigdig_d11_u915.toml"):
+        d11_item_edits(os.path.join(dst, f))
+    print("  blade rams at %d%% speed; hose template drawn" % (BLADE_SPEED * 100))
 
 
 def merge_988():

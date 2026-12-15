@@ -167,16 +167,35 @@ local function bd_world(b, o, p)
 	local q = p - o
 	return b:position() - b:right() * q.x + b:up() * q.y + b:forward() * q.z
 end
+-- diagnostics for the log (temporary): parts found, turn errors, and the arms' angles beside the tilt
+local DIAG = { said = 0, t = 0, last = nil }
+print("bd_arms: parts", ARMS[1].part ~= nil, ARMS[2].part ~= nil, BAR.part ~= nil)
+local function bd_say(...)
+	if DIAG.said < 40 then DIAG.said += 1 print(...) end
+end
 local function bd_arms()
 	local pitch_r = 0
+	local got = {}
 	for i, a in ARMS do
 		local v0 = a.ball - a.pivot
 		local v = bd_item(bd_pf, PF_O, bd_world(bd_bl, BL_O, a.ball)) - a.pivot
 		local pitch = math.deg(math.atan2(v.y, v.z) - math.atan2(v0.y, v0.z))
 		local toe = math.deg(math.atan2(v.x, v.z) - math.atan2(v0.x, v0.z))
 		if pitch ~= pitch or math.abs(pitch) > 30 then pitch, toe = 0, 0 end
-		if a.part then pcall(function() a.part:turn(pitch, toe) end) end
+		if a.part then
+			local ok, err = pcall(function() a.part:turn(pitch, toe) end)
+			if not ok then bd_say("bd_arms: turn error", i, tostring(err)) end
+		end
 		if i == 2 then pitch_r = pitch end
+		got[i] = pitch
+	end
+	DIAG.t += 1
+	if DIAG.t >= 60 and (DIAG.last == nil or math.abs(got[1] - DIAG.last) > 0.5) then
+		DIAG.t, DIAG.last = 0, got[1]
+		local ok, tl = pcall(machine.joint, "blade_mount.tilt")
+		local rel = bd_item(bd_pf, PF_O, bd_world(bd_bl, BL_O, BL_O + vector.create(1, 0, 0))) - BL_O
+		bd_say(string.format("bd_arms: tilt %s  arm L %.2f R %.2f  blade x-axis in frame %.3f %.3f %.3f",
+			if ok then string.format("%.2f", tl) else "?", got[1], got[2], rel.x, rel.y, rel.z))
 	end
 	if BAR.part then
 		local p = math.rad(pitch_r)
