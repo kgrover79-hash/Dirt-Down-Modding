@@ -163,7 +163,7 @@ parent = "boom"
 child = "stick"
 at = [0.0, 2.731, 7.69276]
 axis = [1, 0, 0]
-min_deg = 25
+min_deg = 0
 max_deg = 130
 
 [[joint]]

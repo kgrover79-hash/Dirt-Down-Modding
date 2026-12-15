@@ -29,7 +29,7 @@ YELLOW = os.path.join(ROOT, "reference", "cat_yellow")
 BUILT = os.path.join(ROOT, "mods")
 OUT = os.path.join(ROOT, "mods_yellow")
 LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
-VERSIONS = {"bigdig395": 23, "bigdig_d11": 18, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
+VERSIONS = {"bigdig395": 24, "bigdig_d11": 18, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
 # The Mods page's author line (at most 64 bytes). The 395's and D11's models are Roughneck Modding
 # Crew's, used with their permission (the user, 2026-12-14). The 988's model is from the user's
 # "CAT 988 V19" zip, a personal conversion of unknown origin: left as it was.
@@ -221,10 +221,8 @@ def excavator_tweaks(dst, item):
     t = replace_once(t, '"cab_scr3", "cab_scr3_house", "cab_scr3_tl", "cab_scr3_tr"]', '"cab_scr3"]', p)   # out of lit too
     print("  %s: grade screen %.0f x %.0f mm on cab_scr3 (%d graphics triangles painted out)" % (
         item, 2000 * hw, 2000 * hh, g["painted"]))
-    # the stick's heel (behind its pin) runs through the boom's tip from 0 to ~20 deg out (overlap of the
-    # two models' surfaces, measured); out-stop at 25 (the user, 2026-12-14: "the stick runs into the boom")
-    t, n = re.subn(r'(child = "stick"\n(?:[^\[\n][^\n]*\n)*?)min_deg = 0\n', r'\1min_deg = 25\n', t, count=1)
-    assert n == 1, "stick_joint min_deg"
+    # the stick's heel runs through the boom's tip from 0 to ~20 deg out: its out-stop (25) is the step
+    # script's STICK_OUT, since the installed game refuses min_deg over 0 (v23 was refused so)
     tomllib.loads(t)
     write(p, t)
     mesh = os.path.join(dst, item + ".mesh")

@@ -94,6 +94,7 @@ local arm: any = nil
 local GRADE_GAIN = 1.5      -- boom ask per metre the teeth stand off grade
 local GRADE_D = 0.12        -- damping: seconds of the error's rate added to it
 local GRADE_RELEASE = 0.15
+local STICK_OUT = 25        -- deg: the stick's furthest out (the joint's 0 is straight on along the boom)
 local hold: any = nil
 local lastErr: number? = nil
 
@@ -124,6 +125,12 @@ local function arm_step(dt: number)
         else
             c.v += (want - c.v) * k
             if want == 0 and math.abs(c.v) < 0.01 then c.v = 0 end
+            if i == 2 then
+                -- the stick's out-stop: its heel runs through the boom's tip under ~20 deg, and the game
+                -- (build of 2026-12-13) refuses a min_deg over 0, so the script stops it, easing in over 6 deg
+                local room = (machine.joint("stick_joint") - STICK_OUT) / 6
+                c.v = math.max(c.v, -math.clamp(room, 0, 1))
+            end
             c.ram:ask(c.v)
         end
     end
