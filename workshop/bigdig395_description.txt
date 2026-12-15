@@ -10,7 +10,7 @@ A Cat 395 large hydraulic excavator for Dirt Town, in CAT yellow, with two versi
 [h2]Credits[/h2]
 [b]3D model by Roughneck Modding Crew[/b], used with their permission. All credit for the model goes to them. Please support their work.
 
-Dirt Town's own excavator sounds (start, klonks, tracks, relief valve). Conversion, rigging and scripting: Big Dig.
+Engine and horn sounds: Big Dig. Start, klonk, track and relief valve sounds: Dirt Town's own excavator. Conversion, rigging and scripting: Big Dig.
 
 [h2]Features[/h2]
 [list]
