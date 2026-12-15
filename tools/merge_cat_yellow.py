@@ -29,7 +29,7 @@ YELLOW = os.path.join(ROOT, "reference", "cat_yellow")
 BUILT = os.path.join(ROOT, "mods")
 OUT = os.path.join(ROOT, "mods_yellow")
 LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
-VERSIONS = {"bigdig395": 22, "bigdig_d11": 18, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
+VERSIONS = {"bigdig395": 23, "bigdig_d11": 18, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
 # The Mods page's author line (at most 64 bytes). The 395's and D11's models are Roughneck Modding
 # Crew's, used with their permission (the user, 2026-12-14). The 988's model is from the user's
 # "CAT 988 V19" zip, a personal conversion of unknown origin: left as it was.
@@ -189,7 +189,7 @@ def excavator_tweaks(dst, item):
     - horn: LockChime.wav, on the game's own Horn binding (no `control`), so it sounds from the pad too;
       the M-only "horn" control had no pad button, and the user plays on a gamepad
     - the stairs (bd_ladder and its axis) left out of the model
-    - the exhaust flap turned 180 deg about the stack, so it hinges on the other edge"""
+    - the exhaust flap flaps only with the engine running (FLAP_NEW); stack and flap as the model has them"""
     p = os.path.join(dst, item + ".toml")
     t = read(p)
     t = replace_once(t, '[[control]]\nname = "horn"\nkind = "hold"\nlabel = "Horn"\nkey = "M"\n\n', "", p)
@@ -221,11 +221,58 @@ def excavator_tweaks(dst, item):
     t = replace_once(t, '"cab_scr3", "cab_scr3_house", "cab_scr3_tl", "cab_scr3_tr"]', '"cab_scr3"]', p)   # out of lit too
     print("  %s: grade screen %.0f x %.0f mm on cab_scr3 (%d graphics triangles painted out)" % (
         item, 2000 * hw, 2000 * hh, g["painted"]))
+    # the stick's heel (behind its pin) runs through the boom's tip from 0 to ~20 deg out (overlap of the
+    # two models' surfaces, measured); out-stop at 25 (the user, 2026-12-14: "the stick runs into the boom")
+    t, n = re.subn(r'(child = "stick"\n(?:[^\[\n][^\n]*\n)*?)min_deg = 0\n', r'\1min_deg = 25\n', t, count=1)
+    assert n == 1, "stick_joint min_deg"
     tomllib.loads(t)
     write(p, t)
-    turn_stack(os.path.join(dst, item + ".mesh"), item)
-    n = remove_guard(os.path.join(dst, item + ".mesh"))
+    mesh = os.path.join(dst, item + ".mesh")
+    # the exhaust elbow stays as the model has it, bent toward the back (the user, 2026-12-14: v19-22's
+    # turned stack pointed it at the cab); no turn_stack for the 395
+    n = remove_guard(mesh)
     print("  %s: windshield guard removed (%d triangles)" % (item, n))
+    import move_piece
+    n, _ = move_piece.move(mesh, mesh, "house", *GPS_MOVE)
+    print("  %s: GPS mast behind the exhaust moved %.2f m inboard (%d triangles)" % (item, -GPS_MOVE[2][0], n))
+    n = remove_glands(mesh)
+    print("  %s: oversize gland rings off %d cylinder barrels" % (item, n))
+
+
+# The right GPS mast stood 1 m straight behind the exhaust stack (x 1.17): over toward the middle onto the
+# flat roof (x 0.55), 3 cm up onto that roof's skin, so the exhaust doesn't cook it (the user, 2026-12-14).
+GPS_MOVE = ((0.95, 3.605, -4.0), (1.4, 4.3, -3.65), (-0.62, 0.03, 0.0))
+
+GLAND_BARRELS = ("boom_barrel_l", "boom_barrel_r", "stick_barrel", "bucket_barrel")
+
+
+def remove_glands(mesh):
+    """Each barrel's last range is a 448-triangle dark ring, open and far wider than the rod, standing off
+    the barrel's own bolted head ("weird circular things on the boom cylinders", the user 2026-12-14)."""
+    import numpy as np
+    import repaint as rp
+    parts, ranges, verts, idx = rp.load(mesh)
+    want = {i for i, p in enumerate(parts) if p["name"] in GLAND_BARRELS}
+    last = {}
+    for k, (pi, mat, i0, ic, v0) in enumerate(ranges):
+        if pi in want and ic:
+            last[pi] = k
+    drop = set()
+    for pi, k in last.items():
+        _, _, i0, ic, v0 = ranges[k]
+        c = verts["c"][idx[i0:i0 + ic].astype(np.int64) + v0, :3]
+        if ic == 448 * 3 and c.max() < 130:
+            drop.add(k)
+    assert len(drop) == 4, "gland rings: %d" % len(drop)
+    new_idx, new_ranges, pos = [], [], 0
+    for k, (pi, mat, i0, ic, v0) in enumerate(ranges):
+        if k in drop or not ic:
+            continue
+        new_idx.append(idx[i0:i0 + ic])
+        new_ranges.append([pi, mat, pos, ic, v0])
+        pos += ic
+    rp.save(mesh, parts, new_ranges, verts, np.concatenate(new_idx))
+    return len(drop)
 
 
 # The bars in front of the 395's windshield (a guard of 8 bars, 2 posts and 2 rails, colour 22 in the
