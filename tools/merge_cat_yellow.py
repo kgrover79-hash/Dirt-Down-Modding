@@ -30,7 +30,7 @@ YELLOW = os.path.join(ROOT, "reference", "cat_yellow")
 BUILT = os.path.join(ROOT, "mods")
 OUT = os.path.join(ROOT, "mods_yellow")
 LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
-VERSIONS = {"bigdig395": 26, "bigdig_d11": 21, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
+VERSIONS = {"bigdig395": 26, "bigdig_d11": 22, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
 # The Mods page's author line (at most 64 bytes). The 395's and D11's models are Roughneck Modding
 # Crew's, used with their permission (the user, 2026-12-14). The 988's model is from the user's
 # "CAT 988 V19" zip, a personal conversion of unknown origin: left as it was.
@@ -689,35 +689,16 @@ end
 local function bd_on_blade(p)
 	return BL_O + bd_rel(p - BL_O)
 end
--- diagnostics for the log (temporary): parts found, turn errors, and the arms' angles beside the tilt
-local DIAG = { said = 0, t = 0, last = nil }
-print("bd_arms: parts", ARMS[1].part ~= nil, ARMS[2].part ~= nil, BAR.part ~= nil)
-local function bd_say(...)
-	if DIAG.said < 40 then DIAG.said += 1 print(...) end
-end
 local function bd_arms()
 	local pitch_r = 0
-	local got = {}
 	for i, a in ARMS do
 		local v0 = a.ball - a.pivot
 		local v = bd_on_blade(a.ball) - a.pivot
 		local pitch = math.deg(math.atan2(v.y, v.z) - math.atan2(v0.y, v0.z))
 		local toe = math.deg(math.atan2(v.x, v.z) - math.atan2(v0.x, v0.z))
 		if pitch ~= pitch or math.abs(pitch) > 30 then pitch, toe = 0, 0 end
-		if a.part then
-			local ok, err = pcall(function() a.part:turn(pitch, toe) end)
-			if not ok then bd_say("bd_arms: turn error", i, tostring(err)) end
-		end
+		if a.part then pcall(function() a.part:turn(pitch, toe) end) end
 		if i == 2 then pitch_r = pitch end
-		got[i] = pitch
-	end
-	DIAG.t += 1
-	if DIAG.t >= 60 and (DIAG.last == nil or math.abs(got[1] - DIAG.last) > 0.5) then
-		DIAG.t, DIAG.last = 0, got[1]
-		local ok, tl = pcall(machine.joint, "blade_mount.tilt")
-		local rel = bd_rel(vector.create(1, 0, 0))
-		bd_say(string.format("bd_arms: tilt %s  arm L %.2f R %.2f  blade x-axis in frame %.3f %.3f %.3f",
-			if ok then string.format("%.2f", tl) else "?", got[1], got[2], rel.x, rel.y, rel.z))
 	end
 	if BAR.part then
 		local p = math.rad(pitch_r)
