@@ -1,0 +1,37 @@
+[h1]Big Dig D11 (CAT Yellow)[/h1]
+
+A Cat D11 crawler dozer for Dirt Town, in CAT yellow, with three versions at the station:
+
+[list]
+[*][b]U Blade[/b]: the 11U universal blade on standard 710 mm shoes
+[*][b]U Blade, 915 mm Tracks[/b]: the same machine on wide 915 mm shoes
+[*][b]CD Carrydozer Blade[/b]: the carrydozer blade on 915 mm shoes
+[/list]
+
+[h2]Credits[/h2]
+[b]3D model by PeteyJ / Roughneck Modding Crew[/b], used with their permission. All credit for the model goes to them. Please support their work.
+
+Built on the official Dirt Town crawler dozer example (its sounds and rig layout). Conversion, rigging and scripting: Big Dig.
+
+[h2]Features[/h2]
+[list]
+[*]Figures taken from Cat's D11 spec sheet where it gives them
+[*]Blade lift, tilt and pitch, with float and a grade hold that can lock the cross slope
+[*]Push arms and cylinders that stay pinned to the blade as it tilts, and blade hoses that follow it
+[*]Cab gauges and screen, working wipers, rotating beacons, and brake, reverse and indicator lamps
+[*]Exhaust flaps that open while the engine runs
+[/list]
+
+[h2]Default controls[/h2]
+[list]
+[*]Throttle: W / S (pad: RT / LT)
+[*]Steer: A / D (pad: left stick)
+[*]Brake: Space (pad: d-pad left)
+[*]Blade lift: Up / Down (pad: RS click + right stick up/down)
+[*]Blade tilt: Left / Right or LMB / RMB (pad: RS click + right stick left/right)
+[*]Blade pitch: Z / X
+[*]Wipers: V
+[/list]
+All of these can be rebound on the Controls page.
+
+[i]Cat, Caterpillar and their marks belong to Caterpillar Inc. This is a fan-made mod, not affiliated with or endorsed by Caterpillar.[/i]
