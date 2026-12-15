@@ -1,0 +1,37 @@
+[h1]Big Dig 395 (CAT Yellow)[/h1]
+
+A Cat 395 large hydraulic excavator for Dirt Town, in CAT yellow, with two versions at the station:
+
+[list]
+[*][b]GP Bucket[/b]: a general purpose digging bucket
+[*][b]Mass Excavation[/b]: a wide mass excavation bucket with a quicker arm, for bulk loading
+[/list]
+
+[h2]Credits[/h2]
+[b]3D model by Roughneck Modding Crew[/b], used with their permission. All credit for the model goes to them. Please support their work.
+
+Dirt Town's own excavator sounds (start, klonks, tracks, relief valve). Conversion, rigging and scripting: Big Dig.
+
+[h2]Features[/h2]
+[list]
+[*]Boom, stick, bucket and swing rated to the stock excavator's tip speeds, with a smoothed swing that eases in and out
+[*]A stick stop that keeps the stick off the boom when fully crowded in
+[*]A grade hold on the bucket teeth, with grade assist on the boom, a grade page on the cab screen and light bars on each side
+[*]Cab screens, working wipers, rotating beacons, and brake, reverse and indicator lamps
+[*]An exhaust flap that opens while the engine runs
+[/list]
+
+[h2]Default controls[/h2]
+[list]
+[*]Left track: Up / Down (pad: LT / LB)
+[*]Right track: Up / Down (pad: RT / RB)
+[*]Swing: A / D (pad: left stick left/right)
+[*]Stick: W / S (pad: left stick up/down)
+[*]Boom: I / K (pad: right stick up/down)
+[*]Bucket: J / L or LMB / RMB (pad: right stick left/right)
+[*]Wipers: V
+[*]Horn: the game's Horn key
+[/list]
+All of these can be rebound on the Controls page.
+
+[i]Cat, Caterpillar and their marks belong to Caterpillar Inc. This is a fan-made mod, not affiliated with or endorsed by Caterpillar.[/i]

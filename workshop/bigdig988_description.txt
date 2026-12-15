@@ -1,0 +1,38 @@
+[h1]Big Dig 988 (CAT Yellow)[/h1]
+
+A Cat 988 large wheel loader for Dirt Town, in CAT yellow, with two versions at the station:
+
+[list]
+[*][b]Rock Bucket[/b]: a heavy rock bucket for shot rock and face loading
+[*][b]High Capacity Bucket[/b]: a larger bucket for loose material and truck loading
+[/list]
+
+[h2]Credits[/h2]
+[b]3D model by [ORIGINAL MODEL AUTHOR][/b], from the "CAT 988 V19" conversion. All credit for the model goes to them.
+
+Dirt Town's own hauler engine and start sounds. Conversion, rigging and scripting: Big Dig.
+
+[h2]Features[/h2]
+[list]
+[*]Weights, axle split, breakout force, engine speed, gears and steering taken from Cat's 988K spec sheet
+[*]A true Z-bar linkage: the bucket stays level through a lift unless you tilt it
+[*]Lift and dump times close to the real machine's
+[*]A grade hold on the bucket edge, plus loader float
+[*]Dash gauges (RPM, speed, coolant, transmission, hydraulic and fuel), a working wiper, rotating beacons, and brake, reverse and indicator lamps
+[*]An exhaust flap that opens while the engine runs
+[/list]
+
+[h2]Default controls[/h2]
+[list]
+[*]Drive: W / S (pad: RT / LT)
+[*]Steer: A / D (pad: left stick left/right)
+[*]Brake: Space (pad: d-pad left)
+[*]Parking brake: P
+[*]Boom: I / K (pad: right stick up/down)
+[*]Bucket: J / L (pad: right stick left/right)
+[*]Wipers: V
+[*]Horn: the game's Horn key
+[/list]
+All of these can be rebound on the Controls page.
+
+[i]Cat, Caterpillar and their marks belong to Caterpillar Inc. This is a fan-made mod, not affiliated with or endorsed by Caterpillar.[/i]
