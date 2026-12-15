@@ -30,7 +30,7 @@ YELLOW = os.path.join(ROOT, "reference", "cat_yellow")
 BUILT = os.path.join(ROOT, "mods")
 OUT = os.path.join(ROOT, "mods_yellow")
 LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
-VERSIONS = {"bigdig395": 26, "bigdig_d11": 20, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
+VERSIONS = {"bigdig395": 26, "bigdig_d11": 21, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
 # The Mods page's author line (at most 64 bytes). The 395's and D11's models are Roughneck Modding
 # Crew's, used with their permission (the user, 2026-12-14). The 988's model is from the user's
 # "CAT 988 V19" zip, a personal conversion of unknown origin: left as it was.
@@ -673,20 +673,21 @@ PUSH_ARMS = """
 -- Big Dig: the push arms pinned to the blade. Each arm turns on its rear trunnion to keep its front ball on the
 -- blade's as the blade tilts and pitches, and the cross bar on its hull clevis to keep its end on the right arm.
 local bd_pf, bd_bl = machine.body("push_frame"), machine.body("blade")
-local PF_O = vector.create(0.0669, -0.1893, 1.3543)
 local BL_O = vector.create(-0.0412, -0.3252, 3.7565)
 local ARMS = {
 	{ part = bdp("bd_arm_l"), pivot = vector.create(2.10, -0.189, -1.048), ball = vector.create(2.48, -0.33, 3.83) },
 	{ part = bdp("bd_arm_r"), pivot = vector.create(-2.14, -0.189, -1.048), ball = vector.create(-2.56, -0.33, 3.83) },
 }
 local BAR = { part = bdp("bd_brace"), pin = vector.create(0.84, 0.425, 3.075), ball = vector.create(-1.93, -0.015, 3.52) }
-local function bd_item(b, o, w)
-	local d = w - b:position()
-	return o + vector.create(-vector.dot(d, b:right()), vector.dot(d, b:up()), vector.dot(d, b:forward()))
+-- Body:position() is not the file's origin (the v19/v20 log: the blade stood 2.3 m off), so only the bodies'
+-- axes are read: the blade turns about its mount, a fixed point of the push frame, so a point of the blade stands
+-- in the push frame at the mount plus the blade's turn relative to the frame applied to it.
+local function bd_rel(q)
+	local d = -bd_bl:right() * q.x + bd_bl:up() * q.y + bd_bl:forward() * q.z
+	return vector.create(-vector.dot(d, bd_pf:right()), vector.dot(d, bd_pf:up()), vector.dot(d, bd_pf:forward()))
 end
-local function bd_world(b, o, p)
-	local q = p - o
-	return b:position() - b:right() * q.x + b:up() * q.y + b:forward() * q.z
+local function bd_on_blade(p)
+	return BL_O + bd_rel(p - BL_O)
 end
 -- diagnostics for the log (temporary): parts found, turn errors, and the arms' angles beside the tilt
 local DIAG = { said = 0, t = 0, last = nil }
@@ -699,7 +700,7 @@ local function bd_arms()
 	local got = {}
 	for i, a in ARMS do
 		local v0 = a.ball - a.pivot
-		local v = bd_item(bd_pf, PF_O, bd_world(bd_bl, BL_O, a.ball)) - a.pivot
+		local v = bd_on_blade(a.ball) - a.pivot
 		local pitch = math.deg(math.atan2(v.y, v.z) - math.atan2(v0.y, v0.z))
 		local toe = math.deg(math.atan2(v.x, v.z) - math.atan2(v0.x, v0.z))
 		if pitch ~= pitch or math.abs(pitch) > 30 then pitch, toe = 0, 0 end
@@ -714,7 +715,7 @@ local function bd_arms()
 	if DIAG.t >= 60 and (DIAG.last == nil or math.abs(got[1] - DIAG.last) > 0.5) then
 		DIAG.t, DIAG.last = 0, got[1]
 		local ok, tl = pcall(machine.joint, "blade_mount.tilt")
-		local rel = bd_item(bd_pf, PF_O, bd_world(bd_bl, BL_O, BL_O + vector.create(1, 0, 0))) - BL_O
+		local rel = bd_rel(vector.create(1, 0, 0))
 		bd_say(string.format("bd_arms: tilt %s  arm L %.2f R %.2f  blade x-axis in frame %.3f %.3f %.3f",
 			if ok then string.format("%.2f", tl) else "?", got[1], got[2], rel.x, rel.y, rel.z))
 	end
