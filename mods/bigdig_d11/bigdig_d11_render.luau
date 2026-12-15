@@ -146,3 +146,50 @@ function render(dt)
 	bd_spin(dt)
 	bd_extra(dt)
 end
+
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Big Dig: the push arms pinned to the blade. Each arm turns on its rear trunnion to keep its front ball on the
+-- blade's as the blade tilts and pitches, and the cross bar on its hull clevis to keep its end on the right arm.
+local bd_pf, bd_bl = machine.body("push_frame"), machine.body("blade")
+local PF_O = vector.create(0.0669, -0.1893, 1.3543)
+local BL_O = vector.create(-0.0412, -0.3252, 3.7565)
+local ARMS = {
+	{ part = bdp("bd_arm_l"), pivot = vector.create(2.10, -0.189, -1.048), ball = vector.create(2.48, -0.33, 3.83) },
+	{ part = bdp("bd_arm_r"), pivot = vector.create(-2.14, -0.189, -1.048), ball = vector.create(-2.56, -0.33, 3.83) },
+}
+local BAR = { part = bdp("bd_brace"), pin = vector.create(0.84, 0.425, 3.075), ball = vector.create(-1.93, -0.015, 3.52) }
+local function bd_item(b, o, w)
+	local d = w - b:position()
+	return o + vector.create(-vector.dot(d, b:right()), vector.dot(d, b:up()), vector.dot(d, b:forward()))
+end
+local function bd_world(b, o, p)
+	local q = p - o
+	return b:position() - b:right() * q.x + b:up() * q.y + b:forward() * q.z
+end
+local function bd_arms()
+	local pitch_r = 0
+	for i, a in ARMS do
+		local v0 = a.ball - a.pivot
+		local v = bd_item(bd_pf, PF_O, bd_world(bd_bl, BL_O, a.ball)) - a.pivot
+		local pitch = math.deg(math.atan2(v.y, v.z) - math.atan2(v0.y, v0.z))
+		local toe = math.deg(math.atan2(v.x, v.z) - math.atan2(v0.x, v0.z))
+		if pitch ~= pitch or math.abs(pitch) > 30 then pitch, toe = 0, 0 end
+		if a.part then pcall(function() a.part:turn(pitch, toe) end) end
+		if i == 2 then pitch_r = pitch end
+	end
+	if BAR.part then
+		local p = math.rad(pitch_r)
+		local r = BAR.ball - ARMS[2].pivot
+		local b = ARMS[2].pivot + vector.create(r.x, r.y * math.cos(p) + r.z * math.sin(p), r.z * math.cos(p) - r.y * math.sin(p))
+		local d0, d = BAR.ball - BAR.pin, b - BAR.pin
+		local lift = math.deg(math.atan2(d.y, -d.x) - math.atan2(d0.y, -d0.x))
+		pcall(function() BAR.part:turn(lift) end)
+	end
+end
+
+local bd_render_arms = render
+function render(dt)
+	bd_render_arms(dt)
+	bd_arms()
+end

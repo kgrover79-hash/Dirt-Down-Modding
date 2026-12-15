@@ -10,7 +10,8 @@ older builds, so the newer changes are put back on top:
       (arm and swing at the stock excavator's tip speed, tracks at the stock 3.675 m/s), and the build's
       step script (adds the 0.15 s lever ease).
   bigdig_d11 (yellow base was v6): the CD's shoes drawn 915 mm wide, and the third item
-      bigdig_d11_u915 made from the yellow U the way the build makes it from the U.
+      bigdig_d11_u915 made from the yellow U the way the build makes it from the U; the push arms and
+      cross bar split off the push frame and aimed at the blade by the render script (PUSH_ARMS).
   bigdig988 (yellow base was v10, the current build): as it is.
 
 Run after the build scripts:  python tools\merge_cat_yellow.py
@@ -29,7 +30,7 @@ YELLOW = os.path.join(ROOT, "reference", "cat_yellow")
 BUILT = os.path.join(ROOT, "mods")
 OUT = os.path.join(ROOT, "mods_yellow")
 LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
-VERSIONS = {"bigdig395": 26, "bigdig_d11": 18, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
+VERSIONS = {"bigdig395": 26, "bigdig_d11": 19, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
 # The Mods page's author line (at most 64 bytes). The 395's and D11's models are Roughneck Modding
 # Crew's, used with their permission (the user, 2026-12-14). The 988's model is from the user's
 # "CAT 988 V19" zip, a personal conversion of unknown origin: left as it was.
@@ -422,12 +423,167 @@ def flap_only_running(dst):
     assert n, dst
 
 
+# The D11's push arms, both drawn in the push frame's one part (d5_frame_geo) with the cross bar from the hull
+# nose's clevis to the right arm's ball: the blade tilted and its ends left the arms' front balls standing in the
+# air ("the push arms are not pinned to the blade and float free when the blade tilts", the user 2026-12-15).
+# Each arm becomes its own part on its rear trunnion (on the lift hinge's line), the bar its own on the clevis
+# pin, and the render script (PUSH_ARMS) aims them each tick: the arms pitch and toe to keep their balls on the
+# blade's, the bar to keep its end on the right arm's ball. Model metres (x forward, y left, z up).
+ARM_PIVOTS = {"l": (-1.048, 2.10, 0.961), "r": (-1.048, -2.14, 0.961)}
+BAR_PIN = (3.075, 0.84, 1.575)
+
+
+def split_push_arms(mesh):
+    import numpy as np
+    import repaint as rp
+    parts, ranges, verts, idx = rp.load(mesh)
+    names = [p["name"] for p in parts]
+    R, O = rp.placements(parts)
+    fr, geo = names.index("d5_frame"), names.index("d5_frame_geo")
+    assert np.allclose(R[fr], np.eye(3)) and np.allclose(R[geo], np.eye(3)), "push frame unturned"
+    rk = [k for k, r in enumerate(ranges) if r[0] == geo and r[3]]
+    assert len(rk) == 1, "push frame ranges: %d" % len(rk)
+    _, mat, i0, ic, v0 = ranges[rk[0]]
+    t = idx[i0:i0 + ic].astype(np.int64).reshape(-1, 3) + v0
+    w = verts["p"][t].astype(np.float64) + O[geo]
+    # its pieces, triangles joined by where their corners stand
+    _, inv = np.unique(np.round(w.reshape(-1, 3), 4), axis=0, return_inverse=True)
+    inv = inv.reshape(-1, 3)
+    up = np.arange(inv.max() + 1)
+
+    def root(x):
+        while up[x] != x:
+            up[x] = up[up[x]]
+            x = up[x]
+        return x
+    for a, b in np.concatenate([inv[:, :2], inv[:, 1:]]):
+        ra, rb = root(a), root(b)
+        if ra != rb:
+            up[ra] = rb
+    piece = np.array([root(a) for a in inv[:, 0]])
+    cy = {p: w[piece == p].reshape(-1, 3)[:, 1].mean() for p in np.unique(piece)}
+    span = {p: np.ptp(w[piece == p].reshape(-1, 3)[:, 1]) for p in cy}
+    side = np.array(["l" if cy[p] >= 1.6 else "r" if cy[p] <= -1.6 else "" for p in piece], dtype="<U3")
+    bar = max((p for p in cy if abs(cy[p]) < 1.6), key=lambda p: span[p])
+    assert span[bar] > 2.4, "cross bar spans %.2f m" % span[bar]
+    side[piece == bar] = "bar"
+    counts = {s: int((side == s).sum()) for s in ("l", "r", "bar", "")}
+    assert 5500 < counts["l"] < 7500 and 5500 < counts["r"] < 7500 and 30 < counts["bar"] < 200, counts
+
+    def add(name, parent, local):
+        parts.append(dict(raw=rp.PART.pack(name.encode(), parent, *local, 0.0, 0.0, 0.0, 1.0), name=name,
+                          parent=parent, pivot=np.array(local, float), rot=np.eye(3)))
+        return len(parts) - 1
+    groups = {}
+    for s, piv in list(ARM_PIVOTS.items()) + [("bar", BAR_PIN)]:
+        piv = np.array(piv, float)
+        n = "bd_brace" if s == "bar" else "bd_arm_" + s
+        pi = add(n, fr, piv - O[fr])
+        if s == "bar":
+            add(n + "_axis", pi, (-0.1, 0.0, 0.0))         # a positive turn lifts its right end
+        else:
+            add(n + "_axis", pi, (0.0, -0.1, 0.0))         # a positive turn lifts the arm's front
+            add(n + "_axis2", pi, (0.0, 0.0, 0.1))         # and toes it to the left
+        groups[s] = (pi, piv)
+    # the tilt cylinders' bases ride on the arms: the rig's base parts are made again under them, the old ones renamed
+    for s, full in (("l", "left"), ("r", "right")):
+        k = names.index("angle_%s_base" % full)
+        nm, parent, *rest = rp.PART.unpack(parts[k]["raw"])
+        parts[k]["raw"] = rp.PART.pack(b"angle_%s_base_was" % full.encode(), parent, *rest)
+        parts[k]["name"] = "angle_%s_base_was" % full
+        pi, piv = groups[s]
+        add("angle_%s_base" % full, pi, O[k] - piv)
+
+    keep_tris, new = t[side == ""], []
+    for s, (pi, piv) in groups.items():
+        g = t[side == s]
+        u, back = np.unique(g.reshape(-1), return_inverse=True)
+        nv = verts[u].copy()
+        nv["p"] = (nv["p"].astype(np.float64) + O[geo] - piv).astype(np.float32)
+        new.append((pi, len(verts), back.reshape(-1, 3)))
+        verts = np.concatenate([verts, nv])
+    out_idx, out_ranges, pos = [], [], 0
+    for k, (pi, m, j0, jc, w0) in enumerate(ranges):
+        if not jc:
+            continue
+        tri = (keep_tris - w0).reshape(-1) if k == rk[0] else idx[j0:j0 + jc]
+        out_idx.append(tri.astype(np.uint32))
+        out_ranges.append([pi, m, pos, tri.size, w0])
+        pos += tri.size
+    for pi, w0, tri in new:
+        out_idx.append(tri.reshape(-1).astype(np.uint32))
+        out_ranges.append([pi, mat, pos, tri.size, w0])
+        pos += tri.size
+    rp.save(mesh, parts, out_ranges, verts, np.concatenate(out_idx))
+    return counts
+
+
+# The render script's half: each tick, the blade's balls as the bodies stand, in the push frame's item frame
+# (+x left, +y up, +z forward, the bodies' origins as the item file has them), and each arm turned to point at its
+# ball, the bar at the right arm's ball as that arm now stands.
+PUSH_ARMS = """
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Big Dig: the push arms pinned to the blade. Each arm turns on its rear trunnion to keep its front ball on the
+-- blade's as the blade tilts and pitches, and the cross bar on its hull clevis to keep its end on the right arm.
+local bd_pf, bd_bl = machine.body("push_frame"), machine.body("blade")
+local PF_O = vector.create(0.0669, -0.1893, 1.3543)
+local BL_O = vector.create(-0.0412, -0.3252, 3.7565)
+local ARMS = {
+	{ part = bdp("bd_arm_l"), pivot = vector.create(2.10, -0.189, -1.048), ball = vector.create(2.48, -0.33, 3.83) },
+	{ part = bdp("bd_arm_r"), pivot = vector.create(-2.14, -0.189, -1.048), ball = vector.create(-2.56, -0.33, 3.83) },
+}
+local BAR = { part = bdp("bd_brace"), pin = vector.create(0.84, 0.425, 3.075), ball = vector.create(-1.93, -0.015, 3.52) }
+local function bd_item(b, o, w)
+	local d = w - b:position()
+	return o + vector.create(-vector.dot(d, b:right()), vector.dot(d, b:up()), vector.dot(d, b:forward()))
+end
+local function bd_world(b, o, p)
+	local q = p - o
+	return b:position() - b:right() * q.x + b:up() * q.y + b:forward() * q.z
+end
+local function bd_arms()
+	local pitch_r = 0
+	for i, a in ARMS do
+		local v0 = a.ball - a.pivot
+		local v = bd_item(bd_pf, PF_O, bd_world(bd_bl, BL_O, a.ball)) - a.pivot
+		local pitch = math.deg(math.atan2(v.y, v.z) - math.atan2(v0.y, v0.z))
+		local toe = math.deg(math.atan2(v.x, v.z) - math.atan2(v0.x, v0.z))
+		if pitch ~= pitch or math.abs(pitch) > 30 then pitch, toe = 0, 0 end
+		if a.part then pcall(function() a.part:turn(pitch, toe) end) end
+		if i == 2 then pitch_r = pitch end
+	end
+	if BAR.part then
+		local p = math.rad(pitch_r)
+		local r = BAR.ball - ARMS[2].pivot
+		local b = ARMS[2].pivot + vector.create(r.x, r.y * math.cos(p) + r.z * math.sin(p), r.z * math.cos(p) - r.y * math.sin(p))
+		local d0, d = BAR.ball - BAR.pin, b - BAR.pin
+		local lift = math.deg(math.atan2(d.y, -d.x) - math.atan2(d0.y, -d0.x))
+		pcall(function() BAR.part:turn(lift) end)
+	end
+end
+
+local bd_render_arms = render
+function render(dt)
+	bd_render_arms(dt)
+	bd_arms()
+end
+"""
+
+
 def merge_d11():
     import build_bigdig_d11 as b
     m = "bigdig_d11"
     src, dst = os.path.join(YELLOW, m), os.path.join(OUT, m)
     shutil.copytree(src, dst)
     walk_tool = os.path.join(LOADER_TOOLS, "dt_walk.py")
+
+    for f in ("bigdig_d11.mesh", "bigdig_d11_cd.mesh"):        # the U 915 is copied from the U below
+        c = split_push_arms(os.path.join(dst, f))
+        print("  %s: push arms %d + %d triangles, cross bar %d, apart" % (f, c["l"], c["r"], c["bar"]))
+    print("  " + run([walk_tool, "rehash", os.path.join(dst, "bigdig_d11.mesh"), os.path.join(dst, "bigdig_d11.walk.toml")]))
+    rs = os.path.join(dst, "bigdig_d11_render.luau")
+    write(rs, read(rs) + PUSH_ARMS)
 
     # the CD: its tracks are 915 mm in the item file; draw them so
     cd_mesh = os.path.join(dst, "bigdig_d11_cd.mesh")
