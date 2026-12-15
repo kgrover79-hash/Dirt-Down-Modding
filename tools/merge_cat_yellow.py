@@ -29,7 +29,7 @@ YELLOW = os.path.join(ROOT, "reference", "cat_yellow")
 BUILT = os.path.join(ROOT, "mods")
 OUT = os.path.join(ROOT, "mods_yellow")
 LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
-VERSIONS = {"bigdig395": 25, "bigdig_d11": 18, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
+VERSIONS = {"bigdig395": 26, "bigdig_d11": 18, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
 # The Mods page's author line (at most 64 bytes). The 395's and D11's models are Roughneck Modding
 # Crew's, used with their permission (the user, 2026-12-14). The 988's model is from the user's
 # "CAT 988 V19" zip, a personal conversion of unknown origin: left as it was.
@@ -235,6 +235,41 @@ def excavator_tweaks(dst, item):
     print("  %s: GPS mast behind the exhaust moved %.2f m inboard (%d triangles)" % (item, -GPS_MOVE[2][0], n))
     n = remove_glands(mesh)
     print("  %s: oversize gland rings off %d cylinder barrels" % (item, n))
+    hang_flap(mesh)
+    print("  %s: exhaust flap hung over the rear-facing outlet, opening backward" % item)
+
+
+def hang_flap(mesh):
+    """The 395's elbow ends in an upright cut facing straight back (z -3.002), but its flap lay up along
+    the pipe's top, opening toward the cab (the user's "rotate the flapper 180" and their screenshot of
+    2026-12-14). The flap turns 45.3 deg about its hinge (x) to hang straight down over the opening, and its
+    _axis moves to the hinge's other end, so the render script's positive turn swings it out backward."""
+    import math
+    import numpy as np
+    import repaint as rp
+    from yaw_part import mat_quat
+    parts, ranges, verts, idx = rp.load(mesh)
+    names = [p["name"] for p in parts]
+    f, a = names.index("bd_flap_1"), names.index("bd_flap_1_axis")
+    assert np.allclose(parts[f]["rot"], np.eye(3)) and np.allclose(parts[a]["pivot"], [-0.1, 0, 0]), "flap as drawn"
+    # 0.345 m long, it hung 13 cm below the 0.2 m opening: shortened along its length to 0.23 m
+    u = np.array([0.0, -0.703, 0.711])
+    mine, others = set(), set()
+    for (pi, mat, i0, ic, v0) in ranges:
+        if ic:
+            (mine if pi == f else others).update((idx[i0:i0 + ic].astype(np.int64) + v0).tolist())
+    assert not (mine & others), "flap vertices shared"
+    vi = np.array(sorted(mine))
+    p = verts["p"][vi].astype(np.float64)
+    along = np.maximum(p @ u, 0.0)
+    verts["p"][vi] = (p + np.outer(along * (0.23 / 0.345 - 1), u)).astype(np.float32)
+    t = math.radians(45.3)
+    rx =np.array([[1, 0, 0], [0, math.cos(t), -math.sin(t)], [0, math.sin(t), math.cos(t)]])
+    nm, parent, *_ = rp.PART.unpack(parts[f]["raw"])
+    parts[f]["raw"] = rp.PART.pack(nm, parent, *parts[f]["pivot"], *mat_quat(rx))
+    nm, parent, *_ = rp.PART.unpack(parts[a]["raw"])
+    parts[a]["raw"] = rp.PART.pack(nm, parent, 0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0)
+    rp.save(mesh, parts, ranges, verts, idx)
 
 
 # The right GPS mast stood 1 m straight behind the exhaust stack (x 1.17): over toward the middle onto the
