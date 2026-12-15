@@ -29,7 +29,7 @@ YELLOW = os.path.join(ROOT, "reference", "cat_yellow")
 BUILT = os.path.join(ROOT, "mods")
 OUT = os.path.join(ROOT, "mods_yellow")
 LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
-VERSIONS = {"bigdig395": 24, "bigdig_d11": 18, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
+VERSIONS = {"bigdig395": 25, "bigdig_d11": 18, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
 # The Mods page's author line (at most 64 bytes). The 395's and D11's models are Roughneck Modding
 # Crew's, used with their permission (the user, 2026-12-14). The 988's model is from the user's
 # "CAT 988 V19" zip, a personal conversion of unknown origin: left as it was.
@@ -210,7 +210,7 @@ def excavator_tweaks(dst, item):
     g = grade_screen395.edit(os.path.join(dst, item + ".mesh"), os.path.join(dst, item + ".mesh"))
     hw, hh = g["half"]
     fn = g["from_needle"]
-    t += ('\n[[screen]]\nname = "grade_screen"\nanchor = "cab_scr3"\nneedle = "cab_grade_needle"\n'
+    t += ('\n[[screen]]\nname = "grade_screen"\nanchor = "cab_fittings"\nneedle = "cab_grade_needle"\n'
           'from_needle = [%.4f, %.4f, %.4f]\nhalf = [%.4f, %.4f]\nhold = "hold"\nrev = "engine.rpm"\n'
           'rev_full = 2200\ngauge_s = 0.15\n' % (fn[0], fn[1], fn[2], hw, hh))
     for end, sx in (("left", -1), ("right", 1)):

@@ -448,7 +448,7 @@ offset_max = 3.0
 
 [[screen]]
 name = "grade_screen"
-anchor = "cab_scr3"
+anchor = "cab_fittings"
 needle = "cab_grade_needle"
 from_needle = [-0.0765, 0.0524, 0.0035]
 half = [0.1063, 0.0699]

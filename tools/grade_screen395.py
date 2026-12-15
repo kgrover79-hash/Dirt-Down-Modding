@@ -78,7 +78,11 @@ def edit(src, dst):
         vv = idx[i0 + 3 * j:i0 + 3 * j + 3].astype(np.int64) + v0
         verts["c"][vv, :3] = BG
 
-    # the needle and its axis, hanging from cab_fittings, square to the world (any turn is fine)
+    # the needle and its axis, square to the world (any turn is fine). The game wants the screen's anchor
+    # to hang straight from a body's part (v24 was refused with cab_scr3, under cab_fittings, under house), so
+    # the anchor is cab_fittings and the needle hangs from the same part as it, the house
+    cf = parts[cf]["parent"]
+    assert names[cf] == "house", names[cf]
     rot = R[cf].T
     parts.append(dict(raw=rp.PART.pack(b"cab_grade_needle", cf, *(R[cf].T @ (needle - O[cf])), *mat_quat(rot)),
                       name="cab_grade_needle", parent=cf, pivot=R[cf].T @ (needle - O[cf]), rot=rot))
