@@ -1,0 +1,562 @@
+name = "Big Dig 395 CAT - Mass Excavation (fuel)"
+
+[scripts]
+render = "bigdig395_render.luau"
+cab = "bigdig395_cab.luau"
+step = "bigdig395_mass_step.luau"
+
+[model]
+leave_out = ["bd_ladder", "cab_scr3_house", "cab_scr3_tl", "cab_scr3_tr"]
+lit = ["cab_scr", "cab_scr_rpm", "cab_scr_spd", "cab_scr_fuel", "cab_scr_temp", "cab_scr_hyd", "cab_scr_gear", "cab_scr_gnum", "cab_scr_att", "cab_scr_t1", "cab_scr_t2", "beacon_rot_1", "beacon_rot_2", "lit_ext", "cab_lit", "lamp_brake_l", "lamp_ind_l", "lamp_rev_l", "lamp_brake_r", "lamp_ind_r", "lamp_rev_r", "cab_scr2", "cab_scr2_boom", "cab_scr2_stick", "cab_scr2_bkt", "cab_scr3"]
+file = "bigdig395_mass.mesh"
+axes = ["left", "up", "forward"]
+rig = "bigdig395_mass_rig.toml"
+walk = "bigdig395_mass.walk.toml"
+inside = ["cab_", "bd_wiper"]
+
+[[body]]
+name = "frame"
+part = "base"
+origin = [0.0, 0.0, 0.0]
+mass = 42850.5
+shape = [{ box = [1.08, 0.3, 2.65], at = [0.0, 0.85, 0.0], ground = false }, { box = [0.45, 0.25, 2.6], at = [1.53, 0.65, 0.0], ground = false }, { box = [0.45, 0.25, 2.6], at = [-1.53, 0.65, 0.0], ground = false }]
+friction = 0.05
+center_of_mass = [0, 0.4, -0.15]
+inertia = [340000, 460000, 180000]
+
+[[body]]
+name = "house"
+part = "house"
+origin = [0.0, 1.324, -0.008]
+mass = 23500.0
+shape = [{ box = [0.501023, 0.587234, 0.919095], at = [-1.235997, 2.577486, -0.326677], ground = true }, { box = [0.536566, 0.381667, 0.569962], at = [-1.207673, 2.039558, 1.173446], ground = true }, { box = [0.489134, 0.975302, 1.351921], at = [-1.251525, 2.640384, -2.602829], ground = true }, { box = [1.190572, 0.149522, 1.189549], at = [0.431, 2.121153, -1.128107], ground = true }, { box = [1.181351, 0.646972, 0.20873], at = [0.447009, 2.618158, -1.010611], ground = true }, { box = [1.251817, 0.837919, 0.84088], at = [0.490603, 2.798738, -3.11473], ground = true }, { box = [0.545892, 0.969373, 0.804984], at = [1.243231, 2.622995, 1.202937], ground = true }, { box = [0.232343, 0.100879, 2.542413], at = [2.006117, 1.856115, -1.266071], ground = true }, { box = [0.23322, 0.103775, 2.198926], at = [-2.00155, 1.852806, -1.611936], ground = true }, { box = [1.76, 1.08, 0.585], at = [0.0, 2.72, -4.165], ground = true }]
+friction = 0.05
+center_of_mass = [0.0, 2.474, -2.55]
+
+[[body]]
+name = "boom"
+part = "boom"
+origin = [0.0, 2.731, 0.240377]
+mass = 2550.0
+shape = [{ box = [0.54, 0.718258, 0.733344], at = [0.0, 3.185273, 0.70964], ground = true }, { box = [0.412492, 0.94008, 0.733344], at = [0.0, 3.88181, 2.176329], ground = true }, { box = [0.506406, 0.946367, 0.733344], at = [0.0, 4.196717, 3.643018], ground = true }, { box = [0.496033, 0.794439, 0.733344], at = [0.0, 3.786148, 5.109706], ground = true }, { box = [0.425936, 0.690808, 0.733344], at = [0.0, 3.258873, 6.576395], ground = true }, { box = [0.456661, 0.688756, 0.733344], at = [0.0, 2.672616, 8.043083], ground = true }]
+
+[[body]]
+name = "stick"
+part = "stick"
+origin = [0.0, 2.731, 7.69276]
+mass = 1550.0
+shape = [{ box = [0.29514, 0.727069, 0.546125], at = [0.0, 3.376767, 6.899647], ground = true }, { box = [0.311388, 0.630243, 0.546125], at = [0.0, 3.106405, 7.991898], ground = true }, { box = [0.300321, 0.483245, 0.546125], at = [0.0, 2.943639, 9.084148], ground = true }, { box = [0.313412, 0.316505, 0.546125], at = [0.0, 2.817697, 10.176399], ground = true }]
+
+[[body]]
+name = "bucket"
+part = "coupler"
+origin = [0.0, 2.731, 10.58678]
+mass = 6734.0
+shape = [{ box = [0.25, 0.2, 0.3], at = [0.0, 2.731, 10.83678], ground = true }, { box = [1.171178, 0.17415707023447788, 0.035], at = [0.0, 2.9475365, 11.412289], rot_deg = [-22.42466345800663, 0.0, 0.0], grains = true }, { box = [1.171178, 0.03355644724113066, 0.035], at = [0.0, 3.1344730000000003, 11.33657], rot_deg = [-19.954270721261327, 0.0, 0.0], grains = true }, { box = [1.171178, 0.5765446655608001, 0.035], at = [0.0, 3.6414340000000003, 11.6427505], rot_deg = [33.50574884929603, 0.0, 0.0], grains = true }, { box = [1.171178, 0.025, 0.035], at = [0.0, 4.131724, 11.9681245], rot_deg = [36.03090693343219, 0.0, 0.0], grains = true }, { box = [1.171178, 0.2908122313336422, 0.035], at = [0.0, 4.0628225, 12.253083], rot_deg = [106.3359243152871, 0.0, 0.0], grains = true }, { box = [1.171178, 0.33605440964540617, 0.035], at = [0.0, 3.696428, 12.7008805], rot_deg = [148.98619141386126, 0.0, 0.0], grains = true }, { box = [1.171178, 0.5013997856452689, 0.035], at = [0.0, 2.919381, 12.9545025], rot_deg = [170.52822818099662, 0.0, 0.0], grains = true }, { box = [1.171178, 0.37406259235100753, 0.035], at = [0.0, 2.0567185, 13.034576], rot_deg = [-179.69982556258398, 0.0, 0.0], grains = true }, { box = [0.035, 0.10928, 0.2172], at = [-1.08824, 1.817096, 12.847443], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10928, 0.405773], at = [-1.08824, 2.04722, 12.662769], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10928, 0.594346], at = [-1.08824, 2.277345, 12.478095], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.15792, 0.842285], at = [-1.08824, 2.565679, 12.243404], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10928, 0.865986], at = [-1.08824, 2.82253, 12.187265], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10928, 0.858197], at = [-1.08824, 3.024727, 12.160976], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.15792, 0.800776], at = [-1.08824, 3.266206, 12.192012], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10928, 0.685718], at = [-1.08824, 3.50365, 12.245936], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10928, 0.588435], at = [-1.08824, 3.697454, 12.26725], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.15792, 0.461519], at = [-1.08824, 3.944303, 12.26783], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10928, 0.2172], at = [1.08824, 1.817096, 12.847443], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10928, 0.405773], at = [1.08824, 2.04722, 12.662769], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10928, 0.594346], at = [1.08824, 2.277345, 12.478095], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.15792, 0.842285], at = [1.08824, 2.565679, 12.243404], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10928, 0.865986], at = [1.08824, 2.82253, 12.187265], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10928, 0.858197], at = [1.08824, 3.024727, 12.160976], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.15792, 0.800776], at = [1.08824, 3.266206, 12.192012], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10928, 0.685718], at = [1.08824, 3.50365, 12.245936], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10928, 0.588435], at = [1.08824, 3.697454, 12.26725], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.15792, 0.461519], at = [1.08824, 3.944303, 12.26783], rot_deg = [9.999997, 0.0, 0.0], grains = true }]
+cut = { sharpness = 0.02, face = { width = 2.362356, height = 1.142892, thickness = 0.05, at = [0.0, 1.685661, 13.032633] } }
+
+[[body]]
+name = "rocker"
+part = "rocker"
+origin = [0.0, 2.796295, 10.038064]
+mass = 60
+center_of_mass = [0.0, 2.796295, 10.038064]
+inertia = [150, 150, 150]
+shape = [{ ground = false, box = [0.06, 0.06, 0.06], at = [0.0, 2.796295, 10.038064] }]
+
+[[body]]
+name = "slew_ring"
+origin = [0.0, 1.324, -0.008]
+mass = 1500
+center_of_mass = [0.0, 1.324, -0.008]
+inertia = [20000, 60000, 20000]
+shape = [{ ground = false, box = [0.02, 0.01, 0.02], at = [0.0, 1.3085, -0.008] }]
+
+[[body]]
+name = "slew_ring2"
+origin = [0.0, 1.324, -0.008]
+mass = 1500
+center_of_mass = [0.0, 1.324, -0.008]
+inertia = [20000, 60000, 20000]
+shape = [{ ground = false, box = [0.02, 0.01, 0.02], at = [0.08, 1.3085, -0.008] }]
+
+[[body]]
+name = "slew_ring3"
+origin = [0.0, 1.324, -0.008]
+mass = 1500
+center_of_mass = [0.0, 1.324, -0.008]
+inertia = [20000, 60000, 20000]
+shape = [{ ground = false, box = [0.02, 0.01, 0.02], at = [0.16, 1.3085, -0.008] }]
+
+[[body]]
+name = "slew_ring4"
+origin = [0.0, 1.324, -0.008]
+mass = 1500
+center_of_mass = [0.0, 1.324, -0.008]
+inertia = [20000, 60000, 20000]
+shape = [{ ground = false, box = [0.02, 0.01, 0.02], at = [0.24, 1.3085, -0.008] }]
+
+[[joint]]
+name = "slew_joint"
+kind = "hinge"
+parent = "frame"
+child = "slew_ring"
+at = [0.0, 1.324, -0.008]
+axis = [0, -1, 0]
+min_deg = -175
+max_deg = 175
+
+[[joint]]
+name = "slew3_joint"
+kind = "hinge"
+parent = "slew_ring"
+child = "slew_ring2"
+at = [0.0, 1.324, -0.008]
+axis = [0, -1, 0]
+min_deg = -175
+max_deg = 175
+
+[[joint]]
+name = "slew4_joint"
+kind = "hinge"
+parent = "slew_ring2"
+child = "slew_ring3"
+at = [0.0, 1.324, -0.008]
+axis = [0, -1, 0]
+min_deg = -175
+max_deg = 175
+
+[[joint]]
+name = "slew5_joint"
+kind = "hinge"
+parent = "slew_ring3"
+child = "slew_ring4"
+at = [0.0, 1.324, -0.008]
+axis = [0, -1, 0]
+min_deg = -175
+max_deg = 175
+
+[[joint]]
+name = "slew2_joint"
+kind = "hinge"
+parent = "slew_ring4"
+child = "house"
+at = [0.0, 1.324, -0.008]
+axis = [0, -1, 0]
+min_deg = -175
+max_deg = 175
+
+[[joint]]
+name = "boom_joint"
+kind = "hinge"
+parent = "house"
+child = "boom"
+at = [0.0, 2.731, 0.240377]
+axis = [-1, 0, 0]
+min_deg = -45
+max_deg = 65
+
+[[joint]]
+name = "stick_joint"
+kind = "hinge"
+parent = "boom"
+child = "stick"
+at = [0.0, 2.731, 7.69276]
+axis = [1, 0, 0]
+min_deg = 0
+max_deg = 130
+
+[[joint]]
+name = "bucket_joint"
+kind = "hinge"
+parent = "stick"
+child = "bucket"
+at = [0.0, 2.731, 10.58678]
+axis = [1, 0, 0]
+min_deg = -40
+max_deg = 120
+
+[[ram]]
+name = "slew_ram"
+joint = "slew_joint"
+pump = "pump"
+rate_deg = 6.722
+inertia = 60000
+relief = 2000000
+
+[[ram]]
+name = "slew3_ram"
+joint = "slew3_joint"
+pump = "pump"
+rate_deg = 6.722
+inertia = 60000
+relief = 2000000
+
+[[ram]]
+name = "slew4_ram"
+joint = "slew4_joint"
+pump = "pump"
+rate_deg = 6.722
+inertia = 60000
+relief = 2000000
+
+[[ram]]
+name = "slew5_ram"
+joint = "slew5_joint"
+pump = "pump"
+rate_deg = 6.722
+inertia = 60000
+relief = 2000000
+
+[[ram]]
+name = "slew2_ram"
+joint = "slew2_joint"
+pump = "pump"
+rate_deg = 6.722
+inertia = 60000
+relief = 2000000
+
+[[ram]]
+name = "boom_ram"
+joint = "boom_joint"
+pump = "pump"
+ask = "lift.value"
+rate_deg = 11.408
+inertia = 30000
+force = 440000
+lever = 10.346402
+
+[[ram]]
+name = "stick_ram"
+joint = "stick_joint"
+pump = "pump"
+ask = "reach.value"
+rate_deg = 19.813
+inertia = 12000
+force = 394000
+lever = 5.4412
+
+[[ram]]
+name = "bucket_ram"
+joint = "bucket_joint"
+pump = "pump"
+ask = "tilt.value"
+rate_deg = 30.308
+inertia = 4000
+force = 497000
+lever = 2.6599
+
+[[track_pair]]
+name = "tracks"
+x = 1.53
+axle_y = 0.16
+stations = 9
+spacing = 0.6
+radius = 0.36
+width = 0.9
+longitudinal_friction = 2.25
+lateral_friction = 0.85
+keyed = 1.0
+shear_gain = 1.5
+flat_length = 0.60
+wear = 3
+rolling_resistance = 0.04
+compact_depth = 0.30
+
+[[seat]]
+name = "seat"
+body = "house"
+part = "cab_seat_sprung"
+spring = { hz = 1.6, damping = 0.35, travel = 0.03 }
+eye = [1.275985, 2.974398, 1.126412]
+fov_deg = 80
+
+[[engine]]
+name = "engine"
+seat = "seat"
+idle_rpm = 900
+rated_rpm = 1900
+power = 470000
+start_s = 1.5
+governor = { range = "range.position", range_rpm = [1500, 1500], demand = "pump.ask", load_rpm = 400, demand_free = 0.3, demand_full = 0.75 }
+
+[[pump]]
+name = "pump"
+engine = "engine"
+
+[[hydrostatic_drive]]
+name = "drive"
+engine = "engine"
+tracks = "tracks"
+top_speed = 3.675
+rimpull = 1230000
+pivot_speed = 0.975
+turn_speed = 0.75
+stroke_s = 0.52
+brake_rise_s = 0.1
+left = "track_l.value"
+right = "track_r.value"
+range = { share = "range.value" }
+
+[[control]]
+name = "wipers"
+label = "Wipers"
+kind = "toggle"
+key = "V"
+
+[[control]]
+name = "range"
+kind = "select"
+positions = [0.5, 0.75]
+start = 0
+
+[[control]]
+name = "track_l"
+label = "Left track"
+kind = "axis"
+ends = ["back", "forward"]
+key = ["Up / Down", "Right / Left"]
+pad = "LT / LB"
+stick = "left button 1 / left button 2"
+
+[[control]]
+name = "track_r"
+label = "Right track"
+kind = "axis"
+ends = ["back", "forward"]
+key = ["Up / Down", "Left / Right"]
+pad = "RT / RB"
+stick = "right button 1 / right button 2"
+
+[[control]]
+name = "slew"
+label = "Swing"
+kind = "axis"
+ends = ["left", "right"]
+key = "D / A"
+pad = "LS x"
+stick = "left x"
+
+[[control]]
+name = "lift"
+label = "Boom"
+kind = "axis"
+ends = ["down", "up"]
+key = "K / I"
+pad = "RS y"
+stick = "right y"
+
+[[control]]
+name = "reach"
+label = "Stick"
+kind = "axis"
+ends = ["out", "in"]
+key = "S / W"
+pad = "LS y"
+stick = "left y"
+
+[[control]]
+name = "tilt"
+label = "Bucket"
+kind = "axis"
+ends = ["dump", "curl"]
+key = ["J / L", "LMB / RMB"]
+pad = "-RS x"
+stick = "-right x"
+
+[[engine_voice]]
+name = "moteur"
+engine = "engine"
+gain = 0.0
+load_lift = 0.45
+cylinders = 6
+samples = [{ file = "moteur_1.wav", rpm = 1000 }, { file = "moteur_2.wav", rpm = 1473, at_rpm = 1500 }, { file = "moteur_3.wav", rpm = 1745, at_rpm = 1800 }]
+sample_gain = 1.57
+sample_load_db = 3.0
+start = { file = "excavator_start.wav", gain = 1.6, fade_s = 0.5 }
+
+[[pump_voice]]
+pump = "pump"
+relief = { file = "relief_valve_hiss.wav", gain = 0.275 }
+whine = true
+
+[[track_voice]]
+speeds = { left = "drive.left_speed", right = "drive.right_speed" }
+hits = ["excavator_track_hit_1.wav", "excavator_track_hit_2.wav", "excavator_track_hit_3.wav", "excavator_track_hit_4.wav", "excavator_track_hit_5.wav", "excavator_track_hit_6.wav", "excavator_track_hit_7.wav", "excavator_track_hit_8.wav", "excavator_track_hit_9.wav", "excavator_track_hit_10.wav", "excavator_track_hit_11.wav", "excavator_track_hit_12.wav", "excavator_track_hit_13.wav", "excavator_track_hit_14.wav", "excavator_track_hit_15.wav", "excavator_track_hit_16.wav", "excavator_track_hit_17.wav", "excavator_track_hit_18.wav", "excavator_track_hit_19.wav", "excavator_track_hit_20.wav", "excavator_track_hit_21.wav", "excavator_track_hit_22.wav", "excavator_track_hit_23.wav", "excavator_track_hit_24.wav"]
+beds = [{ file = "excavator_track_bed_1.wav", speed = 1.5 }]
+hit_gain = 1.0
+bed_gain = 2.0
+bed_stretch = 1.25
+full_speed = 1.5
+pick_spread = 0.35
+pitch_spread = 0.075
+level_spread_db = 2.0
+asphalt_hz = 20000
+dirt_hz = 5000
+grass_hz = 4500
+gravel_hz = 8000
+mud_hz = 2500
+snow_hz = 3000
+asphalt_gain = 2.0
+gravel_gain = 1.4
+
+[[klonk]]
+name = "klonk"
+files = ["excavator_klonk_3.wav", "excavator_klonk_8.wav", "excavator_klonk_7.wav", "excavator_klonk_1.wav", "excavator_klonk_6.wav", "excavator_klonk_2.wav", "excavator_klonk_4.wav", "excavator_klonk_on_hard.wav", "excavator_klonk_5.wav"]
+spread = 0.35
+rattle_s = 0.12
+gain = 1.5
+pitch = 0.2
+
+[[horn]]
+file = "LockChime.wav"
+release_s = 2.0
+
+[[joint]]
+name = "rocker_joint"
+kind = "hinge"
+parent = "stick"
+child = "rocker"
+at = [0.0, 2.796295, 10.038064]
+axis = [1, 0, 0]
+min_deg = -175
+max_deg = 175
+
+[[ram]]
+name = "rocker_ram"
+joint = "rocker_joint"
+pump = "pump"
+rate_deg = 200.000
+relief = 30000
+
+[[recovery]]
+body = "bucket"
+side = "rear"
+at = [0.0, 3.508, 11.541]
+face = [0.0, 0.699, -0.715]
+drawn = false
+name = "hook"
+
+[[grade_hold]]
+name = "hold"
+body = "house"
+edge = { body = "bucket", across = [1.0, 0.0, 0.0], width = 2.362 }
+engine = "engine"
+step = 0.02
+offset_max = 3.0
+
+[[screen]]
+name = "grade_screen"
+anchor = "cab_fittings"
+needle = "cab_grade_needle"
+from_needle = [-0.0765, 0.0524, 0.0035]
+half = [0.1063, 0.0699]
+hold = "hold"
+rev = "engine.rpm"
+rev_full = 2200
+gauge_s = 0.15
+
+[[light_bar]]
+screen = "grade_screen"
+hold = "hold"
+end = "left"
+at = [-0.1243, 0.0, 0.004]
+turn_deg = 0
+height = 0.1398
+width = 0.02
+step = 0.03
+
+[[light_bar]]
+screen = "grade_screen"
+hold = "hold"
+end = "right"
+at = [0.1243, 0.0, 0.004]
+turn_deg = 0
+height = 0.1398
+width = 0.02
+step = 0.03
+
+[[recovery]]
+body = "rocker"
+side = "front"
+at = [0.0000, 3.8863, 10.5453]
+through = [0.0000, -0.4482, 0.8939]
+face = [0.0000, 0.8939, 0.4482]
+drawn = false
+name = "link_clevis"
+
+[[recovery]]
+body = "bucket"
+side = "front"
+at = [0.2340, 3.6888, 11.1293]
+through = [0.0000, -0.3401, 0.9404]
+face = [0.0000, 0.9404, 0.3401]
+drawn = false
+name = "coupler_clevis"
+
+[[recovery]]
+body = "frame"
+side = "front"
+at = [-0.0085, 0.9620, 1.3769]
+through = [1.0000, 0.0000, 0.0000]
+face = [0.0000, 0.0000, 1.0000]
+drawn = false
+name = "clevis"
+
+[[recovery]]
+body = "frame"
+side = "rear"
+at = [0.0099, 0.9620, -1.3823]
+through = [1.0000, 0.0000, 0.0000]
+face = [0.0000, 0.0000, -1.0000]
+drawn = false
+name = "clevis"
+
+# ---- Fuel (multiplayer-safe) ----
+# A 4 cm box hidden inside the frame: its hinge's angle is the fuel level, -88 deg empty, +88 deg full. The game
+# saves every hinge and sends it to every player.
+[[body]]
+name = "fuel_tank"
+mass = 5
+inertia = [0.05, 0.05, 0.05]
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.0, 0.85, -1.5], ground = false }]
+
+[[joint]]
+name = "fuel_level"
+kind = "hinge"
+parent = "frame"
+child = "fuel_tank"
+at = [0.0, 0.85, -1.5]
+axis = [0.0, 1.0, 0.0]
+min_deg = -88
+max_deg = 88
+start_deg = 88
+
+[[ram]]
+name = "fuel_ram"
+joint = "fuel_level"
+pump = "pump"
+rate_deg = 60
+
+[[control]]
+name = "refuel"
+label = "Refuel (hold, at the forward station)"
+kind = "hold"
+key = "R"
+pad = "Y"
+
+[tune]
+# ---- Fuel ----
+tank_l = { value = 1100, min = 10, max = 5000 }  # litres
+idle_lph = { value = 12, min = 0, max = 500 }  # litres an hour, engine idling
+full_lph = { value = 95, min = 0, max = 2000 }  # litres an hour, engine at full load
+burn_x = { value = 8, min = 0, max = 100 }  # game burn speed-up over real
+refuel_lps = { value = 8, min = 0.1, max = 100 }  # litres a second at the station
+station_m = { value = 20, min = 1, max = 100 }  # how near a forward station counts
+price_per_l = { value = 1.5, min = 0, max = 100 }  # charged by the host, with the loader
+can_l = { value = 55, min = 0, max = 500 }  # litres in the jerry can (engine stalled, fuel_stall mod)
+can_s = { value = 5, min = 0.5, max = 60 }  # seconds to hold Refuel to pour the jerry can
+refuel_anywhere_without_loader = { value = 1, min = 0, max = 1 }  # 1: without the loader, refuel anywhere while stopped
+fuel_log = { value = 1, min = 0, max = 1 }  # 1: fuel lines in modloader.log (0 to turn off)
+fuel_gauge = { value = 0, min = 0, max = 1 }  # 1: the loader's Fuel (L) bar too (off: the fuel HUD shows the level)
+# ---- the machine's own ----
