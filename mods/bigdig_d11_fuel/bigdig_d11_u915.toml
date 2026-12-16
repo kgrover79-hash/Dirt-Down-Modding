@@ -1,0 +1,488 @@
+# Big Dig D11 U 915 mm Tracks: Cat D11 (base, not the XE) with the 11U ABR blade, in the game's mod format 2.
+# Written by tools/build_bigdig_d11.py from the D11 conversion's old dozer file, row by row as the game's
+# examples/crawler_dozer writes its dozer, figures from Cat's D11 spec sheet where it gives them.
+# Frame: +x left, +y up, +z forward, the origin at the hull's centre, 1.15 m over the ground on its tracks.
+
+name = "Big Dig D11 CAT - U Blade, 915 mm Tracks (fuel)"
+
+[scripts]
+step = "bigdig_d11.luau"
+cab = "bigdig_d11_cab.luau"
+render = "bigdig_d11_render.luau"
+
+[tune]
+# ---- Fuel ----
+tank_l = { value = 1600, min = 10, max = 5000 }  # litres
+idle_lph = { value = 15, min = 0, max = 500 }  # litres an hour, engine idling
+full_lph = { value = 130, min = 0, max = 2000 }  # litres an hour, engine at full load
+burn_x = { value = 8, min = 0, max = 100 }  # game burn speed-up over real
+refuel_lps = { value = 10, min = 0.1, max = 100 }  # litres a second at the station
+station_m = { value = 25, min = 1, max = 100 }  # how near a forward station counts
+price_per_l = { value = 1.5, min = 0, max = 100 }  # charged by the host, with the loader
+can_l = { value = 80, min = 0, max = 500 }  # litres in the jerry can (engine stalled, fuel_stall mod)
+can_s = { value = 5, min = 0.5, max = 60 }  # seconds to hold Refuel to pour the jerry can
+refuel_anywhere_without_loader = { value = 1, min = 0, max = 1 }  # 1: without the loader, refuel anywhere while stopped
+fuel_log = { value = 1, min = 0, max = 1 }  # 1: fuel lines in modloader.log (0 to turn off)
+fuel_gauge = { value = 0, min = 0, max = 1 }  # 1: the loader's Fuel (L) bar too (off: the fuel HUD shows the level)
+# ---- the machine's own ----
+hold_gain = { value = 10.0, min = 0.0, max = 50.0 }
+hold_release = { value = 0.1, min = 0.0, max = 0.5 }
+float_at_stop_deg = { value = 1.0, min = 0.0, max = 5.0 }
+lever_deg = { value = 18.0, min = 0.0, max = 45.0 }
+pedal_deg = { value = 14.0, min = 0.0, max = 40.0 }
+lever_s = { value = 0.08, min = 0.01, max = 0.5 }
+gauge_s = { value = 0.15, min = 0.01, max = 1.0 }
+rev_full = { value = 2500.0, min = 1000.0, max = 4000.0 }
+gauge_sweep_deg = { value = 270.0, min = 90.0, max = 330.0 }
+klonk_from = { value = 0.5, min = 0.0, max = 2.0 }
+klonk_hard = { value = 1.2, min = 0.1, max = 3.0 }
+land_from = { value = 0.4, min = 0.0, max = 3.0 }
+land_hard = { value = 1.5, min = 0.1, max = 5.0 }
+cut_grip = { value = 1.0, min = 0.1, max = 3.0 }
+
+[model]
+file = "bigdig_d11_u915.mesh"
+walk = "bigdig_d11_u915.walk.toml"
+rig = "bigdig_d11_u915_rig.toml"
+axes = ["forward", "left", "up"]
+offset = [0.0, -1.15, 0.0]
+inside = ["cab_", "bd_wiper"]
+lit = ["cab_needle_rev", "cab_scr", "cab_scr_rpm", "cab_scr_spd", "cab_scr_fuel", "cab_scr_temp", "cab_scr_hyd", "cab_scr_gear", "cab_scr_gnum", "cab_scr_att", "cab_scr_t1", "cab_scr_t2", "beacon_rot_1", "lit_ext", "cab_lit", "lamp_brake_l", "lamp_ind_l", "lamp_rev_l", "lamp_brake_r", "lamp_ind_r", "lamp_rev_r"]
+color = [1.0, 0.804, 0.067]
+trim = [0.19, 0.19, 0.19]
+station_color = [0.16, 0.16, 0.17]
+
+[[body]]
+name = "hull"
+part = "d5_body"
+mass = 90739
+center_of_mass = [0.0, -0.300, 0.0]
+inertia_box = [1.0500, 0.5000, 2.5500]
+friction = 0.6
+damping = { linear = 0.05, angular = 0.3 }
+hull = true
+shape = [
+  { box = [1.0400, 0.4500, 2.5500], at = [0.0000, 0.1000, 0.0000], grains = true },
+  { box = [0.8500, 1.0000, 1.2200], at = [0.0000, 1.3000, 1.7000], grains = true },
+  { box = [0.7900, 0.9800, 0.9400], at = [0.0000, 2.6500, -0.6500], grains = true },
+  { box = [1.6000, 0.3000, 0.7500], at = [0.0000, 1.6000, -1.8000], grains = true },
+  { box = [0.4000, 0.4700, 2.5000], at = [1.4400, -0.1200, 0.0000], grains = true },
+  { box = [0.4000, 0.4700, 2.5000], at = [-1.4400, -0.1200, 0.0000], grains = true },
+]
+
+[[body]]
+name = "push_frame"
+origin = [0.0669, -0.1893, 1.3543]
+part = "d5_frame"
+mass = 6915
+center_of_mass = [0.0669, -0.1893, 1.3543]
+inertia = [13394.1991, 27733.1431, 14523.3440]
+friction = 0.6
+sleeps = false
+solver = { velocity_steps = 40, position_steps = 8 }
+shape = [
+  { box = [0.2000, 0.2200, 2.4500], at = [2.0669, -0.1393, 1.2020], ground = false, grains = true },
+  { box = [0.2000, 0.2200, 2.4500], at = [-1.9331, -0.1393, 1.2020], ground = false, grains = true },
+]
+
+[[body]]
+name = "blade"
+origin = [-0.0412, -0.3252, 3.7565]
+part = "d5_blade"
+mass = 12960
+inertia = "shapes"
+cut = { sharpness = 0.025, face = { width = 6.340, height = 2.875, thickness = 0.15, at = [-0.0412, -0.3252, 3.7565] } }
+shape = [
+  { profile = [[-0.773, 1.664], [-0.325, 1.273], [0.1374, 0.761], [0.53, 0.522], [1.3152, 0.552], [2.1004, 0.714]], width = 6.340, thickness = 0.15, at = [-0.0412, -0.3252, 3.7565], grains = true },
+]
+
+[[joint]]
+name = "lift"
+kind = "hinge"
+parent = "hull"
+child = "push_frame"
+at = [0.0669, -0.1893, -1.0480]
+axis = [-1.0, 0.0, 0.0]
+min_deg = -6
+max_deg = 18
+
+[[joint]]
+name = "blade_mount"
+kind = "gimbal"
+parent = "push_frame"
+child = "blade"
+at = [-0.0412, -0.3252, 3.7565]
+axes = [
+  { name = "level", axis = [1.0, 0.0, 0.0], set = true, reads = "lift" },
+  { name = "tilt", axis = [0.0, 0.0, -1.0], min_deg = -18.3, max_deg = 18.3 },
+  { name = "pitch", axis = [-1.0, 0.0, 0.0], min_deg = -8.7, max_deg = 3.6 },
+]
+
+[[ram]]
+name = "lift_ram"
+joint = "lift"
+pump = "pump"
+ask = "blade_lift.value"
+rate_deg = 3.4377
+force = 1407276
+lever = 4.8046
+inertia = 352373.1
+float_relief = 15000
+
+[[ram]]
+name = "tilt_ram"
+joint = "blade_mount.tilt"
+pump = "pump"
+ask = "blade_tilt.value"
+rate_deg = 3.1513
+force = 1352909
+lever = 2.3880
+inertia = 73907.2
+
+[[ram]]
+name = "pitch_ram"
+joint = "blade_mount.pitch"
+pump = "pump"
+ask = "blade_pitch.value"
+rate_deg = 3.5810
+force = 900000
+lever = 1.4
+inertia = 25401.6
+
+[[track_pair]]
+name = "tracks"
+x = 1.44
+axle_y = -0.63
+stations = 8
+spacing = 0.65
+radius = 0.52
+width = 0.915
+seat = 0.002
+friction = 1.0
+keyed = 1.0
+shear_gain = 1
+wear = 3
+flat_length = 0.65
+longitudinal_friction = 2.25
+lateral_friction = 1.0
+rolling_resistance = 0.05
+compact_depth = 0.75
+
+[[engine]]
+name = "engine"
+seat = "cab"
+start_s = 1.6
+idle_rpm = 850
+rated_rpm = 1800
+power = 634000
+governor = { range = "range.position", range_rpm = [1500, 1600, 1700, 1750, 1800], load_rpm = 500, demand = "drive.push", demand_free = 0.3, demand_full = 0.75 }
+
+[[pump]]
+name = "pump"
+engine = "engine"
+
+[[hydrostatic_drive]]
+name = "drive"
+engine = "engine"
+tracks = "tracks"
+left = "travel.left"
+right = "travel.right"
+brake = "brake.value"
+range = { share = "range.value" }
+rimpull = 1500000
+top_speed = 3.3889
+stroke_s = 0.75
+brake_rise_s = 0.15
+pivot_speed = 0.35
+turn_speed = 0.27
+load_sense = 1.0
+
+[[seat]]
+name = "cab"
+body = "hull"
+eye = [-0.0014, 3.0386, -0.9134]
+spring = { hz = 1.6, damping = 0.35, travel = 0.03 }
+part = "cab_seat_sprung"
+fov_deg = 80
+chase_focus = { body = "blade", at = [-0.0412, -0.3252, 3.7565], up = 1.0 }
+float = "float"
+
+# The controls as the game's own dozer is bound (data/bindings.toml's dozer and machines rows), with this
+# player's changes to it (player/bindings.toml: throttle on the triggers, lift and tilt on RS click + RS).
+[[control]]
+name = "wipers"
+label = "Wipers"
+kind = "toggle"
+key = "V"
+
+[[control]]
+name = "throttle"
+label = "Throttle"
+kind = "axis"
+ends = ["reverse", "forward"]
+key = "W / S"
+pad = "RT / LT"
+stick = "-left y"
+
+[[control]]
+name = "steer"
+label = "Steer"
+kind = "axis"
+ends = ["left", "right"]
+key = "D / A"
+pad = "LS x"
+stick = "left x"
+
+[[control]]
+name = "brake"
+label = "Brake"
+kind = "hold"
+key = "Space"
+pad = "d-pad left"
+stick = "left button 2"
+
+[[control]]
+name = "range"
+kind = "select"
+positions = [0.328, 0.426, 0.574, 0.738, 1.000]
+start = 2
+
+[[control]]
+name = "blade_lift"
+label = "Blade lift"
+kind = "axis"
+ends = ["lower", "raise"]
+key = "Down / Up"
+pad = "RS click + RS y"
+stick = "right y"
+
+[[control]]
+name = "blade_tilt"
+label = "Blade tilt"
+kind = "axis"
+ends = ["tilt right", "tilt left"]
+key = ["Left / Right", "LMB / RMB"]
+pad = "RS click + -RS x"
+stick = "-right x"
+
+[[control]]
+name = "blade_pitch"
+label = "Blade pitch"
+kind = "axis"
+ends = ["pitch forward", "pitch back"]
+key = "Z / X"
+pad = "d-pad down / d-pad up"
+stick = "right hat up / right hat down"
+
+[[control]]
+name = "horn"
+label = "Horn"
+kind = "hold"
+key = "M"
+
+[[control]]
+name = "attach"
+label = "Attachment"
+kind = "press"
+key = "T"
+
+[[filter]]
+name = "travel"
+throttle = "throttle.value"
+steer = "steer.value"
+
+[[control]]
+name = "float"
+label = "Float"
+kind = "toggle"
+key = "N"
+pad = "B"
+stick = "right button 4"
+
+[[grade_hold]]
+name = "hold"
+body = "hull"
+edge = { body = "blade", across = [1.0, 0.0, 0.0], width = 6.340 }
+engine = "engine"
+tilt_lock = true
+releases = "float"
+step = 0.02
+offset_max = 3.0
+
+[[hitch]]
+name = "hitch"
+body = "hull"
+at = [0.0000, 0.0000, -2.6500]
+ask_reach = 4.0
+keep_reach = 8.0
+couple = "attach.value"
+brake = "drive.brake"
+
+[[recovery]]
+body = "hull"
+side = "rear"
+at = [0.0000, 0.4000, -2.4800]
+
+[[recovery]]
+body = "blade"
+side = "left"
+at = [2.5932, 1.2907, 4.0506]
+through = [1.0, 0.0, 0.0]
+drawn = false
+
+[[recovery]]
+body = "blade"
+side = "right"
+at = [-2.6662, 1.2944, 4.0506]
+through = [1.0, 0.0, 0.0]
+drawn = false
+
+[[lamp]]
+part = "d5_body_geo"
+at = [2.5000, 0.8500, 4.5700]
+aim = [1.0000, 0.0000, -0.4000]
+
+[[lamp]]
+part = "d5_body_geo"
+at = [2.5000, -0.8500, 4.5700]
+aim = [1.0000, 0.0000, -0.4000]
+
+[[key_fob]]
+part = "cab_key_fob"
+length = 0.045
+damping = 0.08
+max_deg = 100
+
+[[driver]]
+seat = "cab"
+clip = "Drive_Dozer"
+on = "cab_seat_sprung"
+hands = [{ part = "cab_tiller", mark = "grip" }, { part = "cab_blade_stick", mark = "grip" }]
+feet = [{ part = "cab_pedal_decel", mark = "pad" }, { part = "cab_pedal_brake", mark = "pad" }]
+
+[[screen]]
+name = "grade_screen"
+anchor = "cab_fittings"                # the D11 model's cab_dash draws nothing; its dash is in cab_fittings
+needle = "cab_needle_rev"
+from_needle = [-0.105, 0.072, 0.0035]
+half = [0.146, 0.096]
+hold = "hold"
+rev = "engine.rpm"
+rev_full = 2500
+gauge_s = 0.15
+
+[[light_bar]]
+screen = "grade_screen"
+hold = "hold"
+end = "left"
+at = [-0.40, 0.33, -0.10]
+turn_deg = 20
+height = 0.28
+width = 0.05
+step = 0.05
+
+[[light_bar]]
+screen = "grade_screen"
+hold = "hold"
+end = "right"
+at = [0.40, 0.33, -0.10]
+turn_deg = -20
+height = 0.28
+width = 0.05
+step = 0.05
+
+[[engine_voice]]
+name = "engine_voice"
+engine = "engine"                      # heard at the engine's revs and state; at the load crawler_dozer_render.luau sets, its own drive load where none is set
+gain = 0.25                            # [dozer], the Cat C7.1's model and loops
+load_lift = 0.45
+cylinders = 6
+pipe_m = 1.4
+muffler_m = 0.7
+stack_m = 1.1
+knock = 1.0
+block_modes_hz = [520, 910, 1480, 2250, 3400]
+valves = 1.0
+turbo = 1.0
+spool_s = 1.0
+fan = 1.0
+wander = 0.012
+samples = [{ file = "engine_dozer_1.wav", rpm = 850 }, { file = "engine_dozer_2.wav", rpm = 966, at_rpm = 1300 }, { file = "engine_dozer_3.wav", rpm = 982, at_rpm = 1800 }, { file = "engine_dozer_4.wav", rpm = 1238 }]
+sample_gain = 1.38
+sample_load_db = 3.0
+start = { file = "dozer_start.wav", gain = 1.6, fade_s = 0.3 }   # [tools.dozer] start, start_gain and start_fade_s, played whole in place of the starter
+
+[[pump_voice]]
+pump = "pump"                          # its whine off the pump's ask and its relief off its stall, [hydraulic]'s figures
+relief = { file = "relief_valve_hiss.wav", gain = 2.9, pitch = 0.8 }   # [hydraulic] relief; [tools.dozer] relief_gain and relief_pitch
+
+# The belts' hits a link of travel, [rolling] clank_link_m, every crawler's, and the beds by speed: [tracks.dozer].
+[[track_voice]]
+speeds = { left = "drive.left_speed", right = "drive.right_speed" }
+hits = ["track_hit_1.wav", "track_hit_2.wav", "track_hit_3.wav", "track_hit_4.wav", "track_hit_5.wav", "track_hit_6.wav", "track_hit_7.wav", "track_hit_8.wav", "track_hit_9.wav", "track_hit_10.wav", "track_hit_11.wav", "track_hit_12.wav", "track_hit_13.wav", "track_hit_14.wav", "track_hit_15.wav", "track_hit_16.wav", "track_hit_17.wav", "track_hit_18.wav", "track_hit_19.wav", "track_hit_20.wav", "track_hit_21.wav", "track_hit_22.wav", "track_hit_23.wav", "track_hit_24.wav"]
+beds = [{ file = "track_bed_1.wav", speed = 0.5 }, { file = "track_bed_2.wav", speed = 1.0 }, { file = "track_bed_3.wav", speed = 1.6 }, { file = "track_bed_4.wav", speed = 2.4 }]
+hit_gain = 1.0
+bed_gain = 2.0
+bed_stretch = 1.25
+full_speed = 1.5
+pick_spread = 0.35
+pitch_spread = 0.075
+level_spread_db = 2.0
+asphalt_hz = 20000
+dirt_hz = 5000
+grass_hz = 4500
+gravel_hz = 8000
+mud_hz = 2500
+snow_hz = 3000
+asphalt_gain = 2.0
+gravel_gain = 1.4
+
+# The blade klonking on its pins: [tools.dozer] bucket_clonks, softest first, bucket_clonk_gain and bucket_clonk_pitch,
+# and land_rattle_s, the rattle a landing's klonk is followed by.
+[[klonk]]
+name = "klonk"
+files = ["dozer_klonk_1.wav", "dozer_klonk_2.wav", "dozer_klonk_3.wav", "dozer_klonk_7.wav", "dozer_klonk_5.wav", "dozer_klonk_6.wav", "dozer_klonk_4.wav"]
+gain = 1.5
+pitch = 0.2
+rattle_s = 0.12
+
+# The horn while the horn control is held, a press of it at least [horn] tap_s: [horn] take 2 and its release_s,
+# [horn.dozer] pitch.
+[[horn]]
+control = "horn"
+file = "horn_2.wav"
+release_s = 3.71
+pitch = 0.954
+
+# ---- Fuel (multiplayer-safe) ----
+# A 4 cm box hidden inside the hull: its hinge's angle is the fuel level, -88 deg empty, +88 deg full. The game
+# saves every hinge and sends it to every player.
+[[body]]
+name = "fuel_tank"
+mass = 5
+inertia = [0.05, 0.05, 0.05]
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.0, 0.1, -1.2], ground = false }]
+
+[[joint]]
+name = "fuel_level"
+kind = "hinge"
+parent = "hull"
+child = "fuel_tank"
+at = [0.0, 0.1, -1.2]
+axis = [0.0, 1.0, 0.0]
+min_deg = -88
+max_deg = 88
+start_deg = 88
+
+[[ram]]
+name = "fuel_ram"
+joint = "fuel_level"
+pump = "pump"
+rate_deg = 60
+
+[[control]]
+name = "refuel"
+label = "Refuel (hold, at the forward station)"
+kind = "hold"
+key = "R"
+pad = "Y"

@@ -1,0 +1,17 @@
+format = 2
+id = "bigdig_d11_fuel"
+name = "Big Dig D11 CAT with fuel"
+author = "Model by PeteyJ / Roughneck Modding Crew, with permission; fuel"
+version = 3
+
+[[item]]
+id = "bigdig_d11_fuel"
+file = "bigdig_d11.toml"
+
+[[item]]
+id = "bigdig_d11_u915_fuel"
+file = "bigdig_d11_u915.toml"
+
+[[item]]
+id = "bigdig_d11_cd_fuel"
+file = "bigdig_d11_cd.toml"

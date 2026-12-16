@@ -1,0 +1,13 @@
+format = 2
+id = "bigdig988_fuel"
+name = "Big Dig 988 CAT with fuel"
+author = "CAT 988 V19 personal conversion (model); Big Dig 988 setup; fuel"
+version = 3
+
+[[item]]
+id = "bigdig988_fuel"
+file = "bigdig988.toml"
+
+[[item]]
+id = "bigdig988_big_fuel"
+file = "bigdig988_big.toml"
