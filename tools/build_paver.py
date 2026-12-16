@@ -29,7 +29,7 @@ LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
 
 MOD_ID = "bigdig_paver"
 ITEM = "bigdig_slipform"
-VERSION = 5
+VERSION = 6
 MESH = "bigdig_paver"
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -495,7 +495,7 @@ slab_width = {{ value = {2 * HALF_W:.1f}, min = 1.0, max = {2 * HALF_W:.1f} }}  
 cell = {{ value = 0.25, min = 0.15, max = 0.50 }}            # m between the ground edits, both ways
 edit_radius = {{ value = 0.30, min = 0.15, max = 0.80 }}     # m each ground edit reaches
 max_edits = {{ value = 24, min = 2, max = 200 }}             # ground edits a tick at most; the rest wait their turn
-log = {{ value = 1, min = 0, max = 1 }}                      # 1: paving lines in mods\\modloader.log every few seconds
+log = {{ value = 0, min = 0, max = 1 }}                      # 1: paving lines in mods\\modloader.log every few seconds (diagnostics)
 
 [model]
 file = "{MESH}.mesh"
@@ -844,7 +844,7 @@ local lockY = 0
 local warned = {}
 local showWait, logWait = 0, 0
 local samples = {}           -- filled cells to measure: { x, z, h0, ask, top, at }
-local gain = 0.85            -- metres the ground rises, on average, per metre of fill asked
+local gain = 0.80            -- metres the ground rises, on average, per metre of fill asked
 local clock = 0
 local datum = 0
 local datumLogged = false

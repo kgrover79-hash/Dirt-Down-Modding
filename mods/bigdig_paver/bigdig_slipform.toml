@@ -23,7 +23,7 @@ slab_width = { value = 7.3, min = 1.0, max = 7.3 }   # m, centred on the machine
 cell = { value = 0.25, min = 0.15, max = 0.50 }            # m between the ground edits, both ways
 edit_radius = { value = 0.30, min = 0.15, max = 0.80 }     # m each ground edit reaches
 max_edits = { value = 24, min = 2, max = 200 }             # ground edits a tick at most; the rest wait their turn
-log = { value = 1, min = 0, max = 1 }                      # 1: paving lines in mods\modloader.log every few seconds
+log = { value = 0, min = 0, max = 1 }                      # 1: paving lines in mods\modloader.log every few seconds (diagnostics)
 
 [model]
 file = "bigdig_paver.mesh"
