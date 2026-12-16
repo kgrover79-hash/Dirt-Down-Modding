@@ -29,7 +29,7 @@ LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
 
 MOD_ID = "bigdig_paver"
 ITEM = "bigdig_slipform"
-VERSION = 8
+VERSION = 9
 MESH = "bigdig_paver"
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -259,6 +259,27 @@ def loop_at(pts, s):
     return pts[0]
 
 
+POD_LOOP = 4 * A + 2 * math.pi * RP     # one pod's shoe loop, metres round
+
+
+def pod_loop_at(zc, s):
+    """A point s metres round a pod's shoe loop (bottom forward, up the front, top back, down the rear) and the
+    loop's direction there, both as (y, z)."""
+    s %= POD_LOOP
+    half = math.pi * RP
+    for kind in range(4):
+        l = 2 * A if kind % 2 == 0 else half
+        if s <= l or kind == 3:
+            if kind == 0:
+                return (HUB - RP, zc - A + s), (0.0, 1.0)
+            if kind == 2:
+                return (TOP, zc + A - s), (0.0, -1.0)
+            th = s / RP + (-math.pi / 2 if kind == 1 else math.pi / 2)
+            cz = zc + A if kind == 1 else zc - A
+            return (HUB + RP * math.sin(th), cz + RP * math.cos(th)), (math.cos(th), -math.sin(th))
+        s -= l
+
+
 # ---------------------------------------------------------------------------------------------------------------
 # The model
 def build_model():
@@ -316,11 +337,34 @@ def build_model():
         frame.cyl(P, WHITE, (x, DECK_Y, z), (x, DECK_Y + 1.00, z), 0.03, 8)
     # console: a pedestal and a sloped desk with its screen and switches
     frame.span(D, DARK, (2.20, DECK_Y, 1.75), (3.10, DECK_Y + 0.95, 2.15))
-    desk = norm((0, 0.6, -0.8))
-    frame.box(D, DARK, (2.65, DECK_Y + 1.05, 1.88), (0.50, 0.03, 0.28), ((1, 0, 0), norm((0, 0.8, 0.6)), norm((0, -0.6, 0.8))))
-    frame.box(GL, GLASS, (2.65, DECK_Y + 1.09, 1.86), (0.22, 0.012, 0.13), ((1, 0, 0), norm((0, 0.8, 0.6)), norm((0, -0.6, 0.8))))
-    for i in range(6):
-        frame.cyl(R, RED if i == 0 else STEEL, (2.25 + i * 0.09, DECK_Y + 1.07, 1.70), (2.25 + i * 0.09, DECK_Y + 1.11, 1.68), 0.022, 8)
+    # the desk slopes up away from the seat, its face toward the driver
+    dn, dup, dright = norm((0, 0.8, -0.6)), norm((0, 0.6, 0.8)), (-1.0, 0.0, 0.0)
+    dc = (2.65, DECK_Y + 1.05, 1.88)
+    frame.box(D, DARK, dc, (0.50, 0.03, 0.28), ((1, 0, 0), dn, dup))
+    frame.box(GL, GLASS, add(dc, mul(dn, 0.04)), (0.22, 0.012, 0.13), ((1, 0, 0), dn, dup))
+    # four dials beside the screen; each needle its own self-lit part the render script turns about the face's
+    # normal, clockwise from 7:30 to 4:30 as the driver sees it. A coloured dot under each says which it is.
+    gauge_dot = {"rpm": (1.0, 0.45, 0.05), "speed": WHITE, "load": YELLOW, "mould": (0.15, 0.8, 0.25)}
+    for gname, gx, gu in (("rpm", 2.29, 0.09), ("speed", 2.29, -0.09), ("load", 3.01, 0.09), ("mould", 3.01, -0.09)):
+        gc = add(add(dc, mul(dup, gu)), (gx - dc[0], 0.0, 0.0))
+        face = add(gc, mul(dn, 0.03))
+        frame.cyl(D, DARK, face, add(face, mul(dn, 0.012)), 0.065, 20)
+        frame.cyl(S, STEEL, add(face, mul(dn, 0.002)), add(face, mul(dn, 0.010)), 0.072, 20, caps=False)
+        top = add(face, mul(dn, 0.013))
+        for k in range(7):
+            ph = math.radians(225 + 45 * k)
+            dr = add(mul(dup, math.cos(ph)), mul(dright, math.sin(ph)))
+            frame.box(R, WHITE, add(top, mul(dr, 0.052)), (0.010, 0.0025, 0.001), (dr, cross(dn, dr), dn))
+        frame.box(R, gauge_dot[gname], add(top, mul(dup, -0.035)), (0.007, 0.007, 0.001), (dright, dup, cross(dright, dup)))
+        hub = add(face, mul(dn, 0.016))
+        needle = Part("gauge_" + gname, hub, frame)
+        Part(needle.name + "_axis", add(hub, dn), needle)
+        zero = norm(add(mul(dright, -0.7071), mul(dup, -0.7071)))
+        needle.box(R, (1.0, 0.25, 0.1), add(hub, mul(zero, 0.022)), (0.03, 0.003, 0.0015), (zero, cross(dn, zero), dn))
+        needle.cyl(R, WHITE, add(hub, mul(dn, -0.002)), add(hub, mul(dn, 0.003)), 0.008, 10)
+    for i in range(6):     # a row of switches along the desk's near edge, under the screen
+        sw = add(add(dc, mul(dup, -0.22)), (2.425 + i * 0.09 - dc[0], 0.0, 0.0))
+        frame.cyl(R, RED if i == 0 else STEEL, add(sw, mul(dn, 0.03)), add(sw, mul(dn, 0.055)), 0.022, 8)
     # seat
     frame.span(D, DARK, (2.40, DECK_Y, 0.95), (2.90, DECK_Y + 0.42, 1.35))
     frame.span(R, RUBBER, (2.35, DECK_Y + 0.42, 0.90), (2.95, DECK_Y + 0.55, 1.40))
@@ -365,7 +409,7 @@ def build_model():
 
     # --- the four track pods, each its own part turned by the render script about its leg (pod_xx_axis above it):
     #     side plates, top cover, idlers, rollers and the shoes all round it, fixed to the pod so it swings whole
-    pods = []
+    pods, idlers, track_shoes = [], [], []
     for zc, fr in ((ZF, "f"), (ZR, "r")):
         for sx, lr in ((1, "l"), (-1, "r")):
             x = sx * XT
@@ -374,24 +418,48 @@ def build_model():
             pod.span(D, DARK, (x - TW + 0.06, HUB - 0.20, zc - A), (x + TW - 0.06, HUB + 0.22, zc + A))
             pod.span(P, WHITE, (x - TW + 0.04, HUB - 0.05, zc - A - 0.05), (x + TW - 0.04, HUB + 0.18, zc + A + 0.05))
             pod.span(P, WHITE, (x - 0.30, HUB + 0.18, zc - 0.30), (x + 0.30, TOP - 0.06, zc + 0.30))   # the turntable
-            for z in (zc - A, zc + A):
-                pod.cyl(S, STEEL, (x - TW + 0.08, HUB, z), (x + TW - 0.08, HUB, z), RP - 0.06, 20)
-                pod.cyl(D, DARK, (x - TW + 0.06, HUB, z), (x + TW - 0.06, HUB, z), 0.10, 10)
+            # idlers: their own parts, spun by the render script with the belt (bolts on the faces show the turn)
+            for k, z in enumerate((zc - A, zc + A)):
+                idl = Part("pi_%s%s_%d" % (fr, lr, k), (x, HUB, z), pod)
+                Part(idl.name + "_axis", (x + 1.0, HUB, z), idl)
+                idl.cyl(S, STEEL, (x - TW + 0.08, HUB, z), (x + TW - 0.08, HUB, z), RP - 0.06, 20)
+                idl.cyl(D, DARK, (x - TW + 0.06, HUB, z), (x + TW - 0.06, HUB, z), 0.10, 10)
+                for b in range(6):
+                    a = math.radians(60 * b)
+                    for fx in (x - TW + 0.065, x + TW - 0.065):
+                        idl.box(D, DARK, (fx, HUB + 0.19 * math.sin(a), z + 0.19 * math.cos(a)), (0.02, 0.03, 0.03))
+                idlers.append((idl.name, 1 if lr == "l" else 2))
             for dz in (-0.30, 0.0, 0.30):
                 ry = HUB - RP + 0.06 + 0.10
                 pod.cyl(S, STEEL, (x - TW + 0.10, ry, zc + dz), (x + TW - 0.10, ry, zc + dz), 0.10, 12)
-            loop = [(zc - A, HUB - RP), (zc + A, HUB - RP)] + arc(zc + A, HUB, RP, -90, 90)[1:] + \
-                   [(zc - A, TOP)] + arc(zc - A, HUB, RP, 90, 270)[1:-1]
-            length = sum(math.dist(loop[i], loop[(i + 1) % len(loop)]) for i in range(len(loop)))
-            n = int(round(length / PITCH))
+            # shoes: each its own part, turned by the render script from its place toward the next shoe's along
+            # the belt (the way they move going forward) about the centre of that move, so all of them together
+            # creep round one pitch and start again; going round an idler the centre is the idler's hub
+            n = int(round(POD_LOOP / PITCH))
+            pitch = POD_LOOP / n
+            poses = [pod_loop_at(zc, i * pitch) for i in range(n)]
             for i in range(n):
-                z0, y0 = loop_at(loop, i * length / n)
-                z1, y1 = loop_at(loop, (i * length / n + 0.02) % length)
-                t = norm((0.0, y1 - y0, z1 - z0))
+                (p0, t0), (p1, t1) = poses[i], poses[i - 1]            # (y, z) points and tangents
+                d = math.atan2(t1[1], t1[0]) - math.atan2(t0[1], t0[0])
+                d = (d + math.pi) % (2 * math.pi) - math.pi
+                if abs(d) < 1e-4:                                      # a straight run: a far centre on the inside
+                    ty, tz = p1[0] - p0[0], p1[1] - p0[1]
+                    d = math.hypot(ty, tz) / 15.0
+                    cy, cz = p0[0] - tz / d, p0[1] + ty / d
+                else:
+                    c, s = math.cos(d), math.sin(d)
+                    ry = p1[0] - (c * p0[0] - s * p0[1]); rz = p1[1] - (s * p0[0] + c * p0[1])
+                    k = 1.0 / (2 - 2 * c)
+                    cy, cz = k * ((1 - c) * ry - s * rz), k * (s * ry + (1 - c) * rz)
+                sh = Part("ps_%s%s_%02d" % (fr, lr, i), (x, cy, cz), pod)
+                Part(sh.name + "_axis", (x + 1.0, cy, cz), sh)
+                y0, z0 = p0
+                t = (0.0, t0[0], t0[1])
                 inward = (0.0, t[2], -t[1])
                 axes = ((1, 0, 0), inward, t)
-                pod.box(D, DARK, add((x, y0, z0), mul(inward, 0.03)), (TW, 0.03, 0.085), axes)
-                pod.box(D, DARK, add((x, y0, z0), mul(inward, -0.02)), (TW, 0.02, 0.02), axes)
+                sh.box(D, DARK, add((x, y0, z0), mul(inward, 0.03)), (TW, 0.03, 0.085), axes)
+                sh.box(D, DARK, add((x, y0, z0), mul(inward, -0.02)), (TW, 0.02, 0.02), axes)
+                track_shoes.append((sh.name, 1 if lr == "l" else 2, math.degrees(d)))
             pods.append(pod.name)
     # The game draws plain belts of its own under a tracked machine unless the rig draws shoes: one tiny shoe a
     # side runs round a tiny loop hidden inside each side beam.
@@ -443,7 +511,8 @@ def build_model():
             a.box(S, STEEL, add((x, AY, AZ), mul(u, 0.175)), (0.035, 0.105, 0.012), ((1, 0, 0), u, cross((1, 0, 0), u)))
         augers.append(nm)
     return roots, dict(shoes=shoes, path=[(-0.1, 0.22), (0.1, 0.22), (0.1, 0.28), (-0.1, 0.28)], length=0.52,
-                       tow=tow, augers=augers, pods=pods)
+                       tow=tow, augers=augers, pods=pods, idlers=idlers, track_shoes=track_shoes,
+                       pitch=POD_LOOP / round(POD_LOOP / PITCH))
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -507,6 +576,7 @@ axes = ["left", "up", "forward"]
 color = [1.0, 0.804, 0.067]
 trim = [0.19, 0.19, 0.19]
 station_color = [0.16, 0.16, 0.17]
+lit = ["gauge_"]
 
 [[body]]
 name = "hull"
@@ -1235,6 +1305,25 @@ local MAX_DEG = 40
 local angle = 0
 local cur = { 0, 0, 0, 0 }
 
+-- the belts: each shoe turns from its place toward the next one's as its side's belt runs a pitch, then starts
+-- again (SHOES and IDLERS are made by the build: name, side 1 left 2 right, and the shoe's turn over a pitch)
+for _, s in SHOES do s.part = machine.part(s.name) end
+for _, s in IDLERS do s.part = machine.part(s.name) end
+local travel = { 0, 0 }
+
+-- the dials: tach 0-2500 rpm, speed 0-12 km/h, engine load 0-100 %, mould height bottom to top
+local dials = {
+    rpm = machine.part("gauge_rpm"), speed = machine.part("gauge_speed"),
+    load = machine.part("gauge_load"), mould = machine.part("gauge_mould"),
+}
+local shown = { rpm = 0, speed = 0, load = 0, mould = 0 }
+
+local function needle(name: string, share: number, dt: number)
+    share = math.clamp(share, 0, 1)
+    shown[name] += (share - shown[name]) * math.min(1, dt * 6)
+    dials[name]:turn(-270 * shown[name])
+end
+
 local function steerAngle(w: number, v: number, arm: number): number
     if math.abs(w) < 0.004 or arm == 0 then return 0 end
     local a = math.deg(math.atan2(w * arm, math.abs(v)))
@@ -1264,8 +1353,35 @@ function render(dt)
         cur[i] += math.clamp(target - cur[i], -step, step)
         pod.part:turn(cur[i])
     end
+
+    travel[1] += l * dt
+    travel[2] += r * dt
+    local share = { (travel[1] % PITCH) / PITCH, (travel[2] % PITCH) / PITCH }
+    for _, s in SHOES do
+        s.part:turn(share[s.side] * s.turn)
+    end
+    for _, s in IDLERS do
+        s.part:turn(math.deg(travel[s.side] / IDLER_R) % 360)
+    end
+
+    needle("rpm", machine.rpm() / 2500, dt)
+    needle("speed", math.abs(machine.speed()) * 3.6 / 12, dt)
+    needle("load", machine.load(), dt)
+    needle("mould", (machine.joint("mould_lift") + 0.35) / 0.90, dt)
 end
 '''
+
+
+def render_luau(info):
+    """The render script, with the shoe and idler tables the build made put at its head."""
+    head = ["local PITCH = %.6f" % info["pitch"], "local IDLER_R = %.4f" % RP, "local SHOES = {"]
+    head += ['    { name = "%s", side = %d, turn = %.4f },' % s for s in info["track_shoes"]]
+    head += ["}", "local IDLERS = {"]
+    head += ['    { name = "%s", side = %d },' % s for s in info["idlers"]]
+    head += ["}", ""]
+    lines = RENDER.split("\n")
+    at = next(i for i, l in enumerate(lines) if not l.startswith("--"))
+    return "\n".join(lines[:at] + head + lines[at:])
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -1284,7 +1400,7 @@ def main():
     with open(os.path.join(OUT, "bigdig_paver_step.luau"), "w", encoding="utf-8", newline="\n") as f:
         f.write(STEP)
     with open(os.path.join(OUT, "bigdig_paver_render.luau"), "w", encoding="utf-8", newline="\n") as f:
-        f.write(RENDER)
+        f.write(render_luau(info))
     sounds = ["engine_dozer_%d.wav" % i for i in range(1, 5)] + ["dozer_start.wav", "relief_valve_hiss.wav", "horn_2.wav"]
     sounds += ["track_hit_%d.wav" % i for i in range(1, 25)] + ["track_bed_%d.wav" % i for i in range(1, 5)]
     for s in sounds:
@@ -1295,7 +1411,7 @@ def main():
     if r.returncode:
         sys.exit(1)
     os.remove(glb)     # the game reads the .mesh; the GLB is made again on every run
-    r = subprocess.run(["uv", "run", os.path.join(ZIP, "tools", "mod_walk.py"), OUT, "--skip", "^(shoe_|auger_)"],
+    r = subprocess.run(["uv", "run", os.path.join(ZIP, "tools", "mod_walk.py"), OUT, "--skip", "^(shoe_|auger_|ps_|pi_|gauge_)"],
                        capture_output=True, text=True)
     print("mod_walk:", (r.stdout + r.stderr).strip()[-1500:])
     if r.returncode:

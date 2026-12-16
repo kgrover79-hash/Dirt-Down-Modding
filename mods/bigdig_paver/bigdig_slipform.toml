@@ -33,6 +33,7 @@ axes = ["left", "up", "forward"]
 color = [1.0, 0.804, 0.067]
 trim = [0.19, 0.19, 0.19]
 station_color = [0.16, 0.16, 0.17]
+lit = ["gauge_"]
 
 [[body]]
 name = "hull"
