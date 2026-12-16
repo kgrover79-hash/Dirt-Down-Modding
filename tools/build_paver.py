@@ -547,7 +547,6 @@ at = [{MO[0]:.3f}, {MO[1]:.3f}, {MO[2]:.3f}]
 axis = [0.0, 1.0, 0.0]
 min = -0.35
 max = 0.55
-start = 0.0
 
 [[ram]]
 name = "mould_ram"
@@ -556,7 +555,6 @@ pump = "pump"
 ask = "kit_lift.value"
 rate = 0.08
 relief = 600000
-rise_s = 0.2
 
 [[track_pair]]
 name = "tracks"
