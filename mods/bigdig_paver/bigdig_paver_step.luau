@@ -2,9 +2,9 @@
 --
 -- With Paving on, the engine running and the machine creeping forward, two lines across the paving kit edit the
 -- ground through the mod loader's extended Luau:
---   * the spreader plow's line strikes the ground off to the slab's base (terrain.flatten), filling hollows;
---   * the pan's trailing edge lays concrete on it (terrain.fill with the site's concrete), trimmed to the pan's own
---     height (terrain.flatten), which is the slab's top.
+--   * at the pan's trailing edge, ground standing over the slab's base is dug down to it (terrain.dig), and concrete
+--     is laid on it up to the pan's own height, the slab's top (terrain.fill with the site's concrete).
+-- Only relative edits: terrain.flatten dug holes in the first tests.
 -- Each 0.25 m cell of the site is edited once by each line; the edits wait in a queue so a tick never sends more
 -- than tune.max_edits. The slab's top follows the pan (the mould lift sets it); with the grade lock on it holds the
 -- height the pan had when the lock went on, so a pad comes out level.
@@ -21,7 +21,7 @@ local CUT_Z = 2.05                                   -- the spreader plow
 local CANDIDATES = { 7, 8, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15, 0 }
 
 local mould = machine.body("mould")
-local hasTerrain = terrain ~= nil and terrain.fill ~= nil and terrain.flatten ~= nil and terrain.height ~= nil
+local hasTerrain = terrain ~= nil and terrain.fill ~= nil and terrain.dig ~= nil and terrain.height ~= nil
 
 local concreteId: number? = nil
 local probing = false
@@ -176,49 +176,60 @@ local function sample(lz: number, rear: boolean)
     end
 end
 
+-- The game's edits are soft-edged circles that overlap their neighbours, so a cell's dig or fill raises the
+-- ground on average by more (or less) than asked. kFill and kDig are learned from the volumes the game reports:
+-- the average change over a cell per metre asked. Only relative edits (dig, fill): flatten dug holes.
+local kFill, kDig = 1.5, 1.5
+
 local function work()
     local budget = tune.max_edits
     local r = tune.edit_radius
-    while budget >= 1 and frontHead <= #frontQ do
-        local q = frontQ[frontHead]
-        frontQ[frontHead] = nil
-        frontHead += 1
-        local h = terrain.height(q[1], q[2])
-        if h ~= nil and math.abs(h - q[3]) <= 1.0 then
-            terrain.flatten(q[1], q[2], r, q[3])
-        else
-            skipped += 1
-            if skipped == 1 or skipped % 200 == 0 then
-                log(string.format("skipped %d cells: the base %.2f is %.2f m from the ground %.2f", skipped, q[3], q[3] - (h or 0), h or 0))
-            end
-        end
-        budget -= 1
-    end
+    local area = tune.cell * tune.cell
+    frontQ, frontHead = {}, 1
     if concreteId == nil then return end
     while budget >= 2 and rearHead <= #rearQ do
         local q = rearQ[rearHead]
         rearQ[rearHead] = nil
         rearHead += 1
-        local h = terrain.height(q[1], q[2]) or q[3]
-        local add = math.max(0.02, q[3] - h + tune.overfill)
-        if add > 1.0 or h - q[3] > 1.0 then
+        local top = q[3]
+        local base = top - tune.slab_thickness
+        local h = terrain.height(q[1], q[2])
+        if h == nil then continue end
+        if top - h > 1.0 or h - base > 1.0 then
             skipped += 1
             if skipped == 1 or skipped % 200 == 0 then
-                log(string.format("skipped %d cells: the slab top %.2f is %.2f m from the ground %.2f", skipped, q[3], q[3] - h, h))
+                log(string.format("skipped %d cells: the slab top %.2f is %.2f m from the ground %.2f", skipped, top, top - h, h))
             end
             budget -= 1
             continue
         end
-        local v = terrain.fill(q[1], q[2], r * 1.15, add, concreteId)
-        terrain.flatten(q[1], q[2], r, q[3])
-        laidM3 += math.max(0, v or 0)
+        local cut = h - base
+        local floor = h
+        if cut > 0.01 then
+            local ask = math.min(1.2, cut / kDig)
+            local v = terrain.dig(q[1], q[2], r, ask)
+            if v ~= nil and v > 0 and ask > 0.02 then
+                kDig = math.clamp(kDig * 0.9 + 0.1 * (v / (ask * area)), 0.3, 6)
+            end
+            floor = base
+        end
+        local need = top - floor
+        if need > 0.01 then
+            local ask = math.min(1.2, need / kFill)
+            local v = terrain.fill(q[1], q[2], r, ask, concreteId)
+            if v ~= nil and v > 0 then
+                laidM3 += v
+                if ask > 0.02 then
+                    kFill = math.clamp(kFill * 0.9 + 0.1 * (v / (ask * area)), 0.3, 6)
+                end
+            end
+        end
         cellsLaid += 1
         if cellsLaid % 97 == 0 and #checks < 8 then
-            table.insert(checks, { x = q[1], z = q[2], top = q[3], at = clock })
+            table.insert(checks, { x = q[1], z = q[2], top = top, at = clock })
         end
         budget -= 2
     end
-    if frontHead > #frontQ then frontQ, frontHead = {}, 1 end
     if rearHead > #rearQ then rearQ, rearHead = {}, 1 end
 end
 
@@ -270,6 +281,17 @@ function step(dt)
             local p = mould:position()
             log(string.format("paving on: width %.2f, thickness %.2f, lift %.2f, pan edge y %.3f (+ offset %.3f), terrain under the mould %.3f",
                 tune.slab_width, tune.slab_thickness, lift, y, datum, terrain.height(p.x, p.z) or -999))
+            local f, r = mould:forward(), mould:right()
+            log(string.format("mould at (%.2f, %.2f, %.2f), forward (%.2f, %.2f, %.2f), right (%.2f, %.2f, %.2f)",
+                p.x, p.y, p.z, f.x, f.y, f.z, r.x, r.y, r.z))
+            for _, lz in { CUT_Z, MOULD_O.z, LAY_Z } do
+                local row = {}
+                for k = -3, 3 do
+                    local x, yy, z = toWorld(k * 1.2, PAN_Y - MOULD_O.y, lz - MOULD_O.z)
+                    table.insert(row, string.format("(%.1f,%.1f) pan %.2f ground %.2f", x, z, yy + datum, terrain.height(x, z) or -999))
+                end
+                log(string.format("across at z %.2f: %s", lz, table.concat(row, "; ")))
+            end
         end
     elseif not paveOn and wasPaving then
         log(string.format("paving off: %d cells, %.1f m3 laid so far", cellsLaid, laidM3))
@@ -278,14 +300,13 @@ function step(dt)
 
     if hasTerrain and (loader == nil or loader.is_host == nil or loader.is_host()) then
         if paving then
-            sample(CUT_Z, false)
             sample(LAY_Z, true)
             if concreteId == nil then
                 probing = true
                 resolve()
             end
         end
-        if #frontQ >= frontHead or #rearQ >= rearHead then
+        if #rearQ >= rearHead then
             work()
         end
         readBack()
@@ -321,8 +342,8 @@ function step(dt)
     if logWait <= 0 then
         logWait = 5
         if paving then
-            log(string.format("paving: speed %.2f m/s, %d cells laid, %.1f m3, queues %d / %d, concrete %s",
-                machine.forward_speed(), cellsLaid, laidM3, #frontQ - frontHead + 1, #rearQ - rearHead + 1, tostring(concreteId)))
+            log(string.format("paving: speed %.2f m/s, %d cells laid, %.1f m3, queue %d, concrete %s, fill x%.2f, dig x%.2f, %d skipped",
+                machine.forward_speed(), cellsLaid, laidM3, #rearQ - rearHead + 1, tostring(concreteId), kFill, kDig, skipped))
         end
     end
 end
