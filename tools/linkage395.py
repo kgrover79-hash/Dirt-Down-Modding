@@ -50,6 +50,61 @@ CLEVIS_EARS_Y = 0.962       # the middle between its ears (0.924 | 1.000), the l
 CLEVIS_REACH = 0.245        # pin to the bow's far end, where a hook goes, at scale 1
 
 
+# The other cylinder ends (the user, 2026-12-16: "check that the other cylinder ends stay round and that the
+# cylinder pins stop at the edge of the hole they are in"). The boom and stick rods carried their eyes as the
+# bucket rod did; and the pins, drawn in the barrels and rods 0.72 m long whatever the lugs, stood out up to
+# 0.16 m past the lugs (the stick rod's and bucket barrel's past the stick's, the boom barrels' past the
+# house's).
+RODS = (("bucket_rod", "bucket_cyl_end"), ("boom_rod_l", "boom_l_cyl_end"), ("boom_rod_r", "boom_r_cyl_end"),
+        ("stick_rod", "stick_cyl_end"))
+# (the part drawing the pin, the empty part on its axis, the part whose lugs it passes through)
+PINS = (("boom_barrel_l", "boom_l_cyl_base", "house"), ("boom_barrel_r", "boom_r_cyl_base", "house"),
+        ("boom_rod_l", "boom_l_cyl_end", "boom"), ("boom_rod_r", "boom_r_cyl_end", "boom"),
+        ("stick_barrel", "stick_cyl_base", "boom"), ("stick_rod", "stick_cyl_end", "stick"),
+        ("bucket_barrel", "bucket_cyl_base", "stick"))
+LUG_RING = 0.05             # lug metal counted within this of the pin's surface
+
+
+def _part_verts(parts, ranges, idx, pi):
+    return np.unique(np.concatenate([idx[r[2]:r[2] + r[3]].astype(np.int64) + r[4] for r in ranges if r[0] == pi and r[3]]))
+
+
+def _trim_pin(parts, ranges, verts, idx, R, O, cyl, axis_part, lug):
+    """cut the pin drawn in `cyl` (along x through `axis_part`'s origin) back to the outermost lug metal on
+    each side: `lug`'s, or `cyl`'s own eye's, within LUG_RING of the pin. Returns the metres cut per side."""
+    names = [p["name"] for p in parts]
+    ci, A = names.index(cyl), O[names.index(axis_part)]
+    assert np.allclose(R[ci][:, 0], X) and np.allclose(R[ci][0], X), cyl + " turned about x only"
+    vi = _part_verts(parts, ranges, idx, ci)
+    w = verts["p"][vi].astype(np.float64) @ R[ci].T + O[ci]
+    d = np.hypot(w[:, 1] - A[1], w[:, 2] - A[2])
+    core = d < 0.095
+    rpin = None
+    cut = []
+    li = names.index(lug)
+    lw = verts["p"][_part_verts(parts, ranges, idx, li)].astype(np.float64) @ R[li].T + O[li]
+    ld = np.hypot(lw[:, 1] - A[1], lw[:, 2] - A[2])
+    for sgn in (-1, 1):
+        end = (sgn * w[core, 0]).max()
+        cap = core & (np.abs(sgn * w[:, 0] - end) < 0.01)
+        rpin = d[cap].max()
+        assert 0.06 < rpin < 0.095, (cyl, rpin)
+        ring_l = (ld > rpin) & (ld < rpin + LUG_RING) & (sgn * lw[:, 0] <= end + 1e-4)
+        ring_o = (d > rpin + 0.003) & (d < rpin + LUG_RING) & (sgn * w[:, 0] <= end + 1e-4)
+        found = [(sgn * lw[ring_l, 0]).max()] if ring_l.any() else []
+        found += [(sgn * w[ring_o, 0]).max()] if ring_o.any() else []
+        assert found, (cyl, sgn)
+        edge = max(found)
+        if end - edge < 0.005:
+            cut.append(0.0)
+            continue
+        over = (d <= rpin + 0.003) & (sgn * w[:, 0] > edge)
+        local_edge = sgn * edge - O[ci][0]
+        verts["p"][vi[over], 0] = np.float32(local_edge)
+        cut.append(round(end - edge, 3))
+    return tuple(cut)
+
+
 def _tris(parts, ranges, idx, name):
     i = [p["name"] for p in parts].index(name)
     ks = [k for k, r in enumerate(ranges) if r[0] == i and r[3]]
@@ -151,25 +206,33 @@ def fix(dst, item):
         name, parent, *_rest = rp.PART.unpack(parts[i]["raw"])
         parts[i]["raw"] = rp.PART.pack(name, parent, *(P - O[co]), *_rest[3:])
 
-    # --- the bucket rod: eye and pin to the rocker, the bare tube 0..ROD_LEN along +z
-    ri, ks = _tris(parts, ranges, idx, "bucket_rod")
-    assert len(ks) == 1
-    _, rmat, i0, ic, v0 = ranges[ks[0]]
-    t = idx[i0:i0 + ic].astype(np.int64).reshape(-1, 3) + v0
-    z = verts["p"][t][:, :, 2].astype(np.float64)
-    eye = z.max(1) < ROD_EYE_Z
-    assert 200 < eye.sum() < 900 and (~eye).sum() > 50, (eye.sum(), (~eye).sum())
-    rk, rock = ks[0], ix("rocker")
-    u_e, back = np.unique(t[eye].reshape(-1), return_inverse=True)
-    nv = verts[u_e].copy()
-    nv["p"] = ((nv["p"].astype(np.float64) @ R[ri].T + O[ri] - O[rock]) @ R[rock]).astype(np.float32)
-    nv["n"] = (nv["n"].astype(np.float64) @ R[ri].T @ R[rock]).astype(np.float32)
-    add(rock, nv, back.reshape(-1, 3), rmat)
-    tube_v = np.unique(t[~eye].reshape(-1))
-    zt = verts["p"][tube_v, 2].astype(np.float64)
-    zmax = zt.max()
-    verts["p"][tube_v, 2] = (np.maximum(zt - ROD_TUBE_Z0, 0.0) / (zmax - ROD_TUBE_Z0) * ROD_LEN).astype(np.float32)
-    rod_keep = t[~eye]
+    # --- the cylinders' pins, cut off at the outer face of the lug or eye they pass through
+    trimmed = {}
+    for cyl, axis_part, lug in PINS:
+        trimmed[cyl] = _trim_pin(parts, ranges, verts, idx, R, O, cyl, axis_part, lug)
+
+    # --- the rods: eye and pin to the part the rod's end pin hangs on, the bare tube 0..ROD_LEN along +z
+    keep = {}
+    for rod, end_part in RODS:
+        ri, ks = _tris(parts, ranges, idx, rod)
+        assert len(ks) == 1, rod
+        _, rmat, i0, ic, v0 = ranges[ks[0]]
+        t = idx[i0:i0 + ic].astype(np.int64).reshape(-1, 3) + v0
+        z = verts["p"][t][:, :, 2].astype(np.float64)
+        eye = z.max(1) < ROD_EYE_Z
+        assert 200 < eye.sum() < 900 and (~eye).sum() > 50, (rod, eye.sum(), (~eye).sum())
+        host = parts[ix(end_part)]["parent"]
+        u_e, back = np.unique(t[eye].reshape(-1), return_inverse=True)
+        nv = verts[u_e].copy()
+        nv["p"] = ((nv["p"].astype(np.float64) @ R[ri].T + O[ri] - O[host]) @ R[host]).astype(np.float32)
+        nv["n"] = (nv["n"].astype(np.float64) @ R[ri].T @ R[host]).astype(np.float32)
+        add(host, nv, back.reshape(-1, 3), rmat)
+        tube_v = np.unique(t[~eye].reshape(-1))
+        zt = verts["p"][tube_v, 2].astype(np.float64)
+        zmax = zt.max()
+        assert zmax > 1.0, (rod, zmax)
+        verts["p"][tube_v, 2] = (np.maximum(zt - ROD_TUBE_Z0, 0.0) / (zmax - ROD_TUBE_Z0) * ROD_LEN).astype(np.float32)
+        keep[ks[0]] = t[~eye]
 
     # --- clevises on the two eyes, copied from the lower frame's front one
     cv, ctri, _, cmat = _clevis(parts, ranges, verts, idx, +1)
@@ -199,7 +262,7 @@ def fix(dst, item):
     for kk, (pi, m, j0, jc, w0) in enumerate(ranges):
         if not jc:
             continue
-        tri = (rod_keep - w0).reshape(-1) if kk == rk else idx[j0:j0 + jc]
+        tri = (keep[kk] - w0).reshape(-1) if kk in keep else idx[j0:j0 + jc]
         out_idx.append(tri.astype(np.uint32))
         out_ranges.append([pi, m, pos, tri.size, w0])
         pos += tri.size
@@ -238,4 +301,4 @@ def fix(dst, item):
                       v3(q["face"] / np.linalg.norm(q["face"])), q["name"]) for q in points)
     text = text.rstrip("\n") + "\n" + rows
     open(p_, "w", encoding="utf-8", newline="\n").write(text)
-    return dict(link=(L0, L1), rod_eye=int(eye.sum()), points=[(q["name"], q["side"], np.round(q["at"], 3)) for q in points])
+    return dict(link=(L0, L1), pins=trimmed, points=[(q["name"], q["side"], np.round(q["at"], 3)) for q in points])

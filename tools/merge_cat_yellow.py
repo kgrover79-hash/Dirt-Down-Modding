@@ -240,8 +240,10 @@ def excavator_tweaks(dst, item):
     print("  %s: exhaust flap hung over the rear-facing outlet, opening backward" % item)
     import linkage395
     r = linkage395.fix(dst, item)
-    print("  %s: H-link %.3f -> %.3f m onto the coupler's upper pin, rod eye round, chain points %s" % (
+    print("  %s: H-link %.3f -> %.3f m onto the coupler's upper pin, rod eyes round, chain points %s" % (
         item, r["link"][0], r["link"][1], ", ".join("%s %s" % (n, s) for n, s, _ in r["points"])))
+    print("  %s: pins cut back to their lugs (m off each side): %s" % (
+        item, ", ".join("%s %.3f/%.3f" % (k, *v) for k, v in r["pins"].items())))
 
 
 def hang_flap(mesh):
