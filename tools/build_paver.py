@@ -29,7 +29,7 @@ LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
 
 MOD_ID = "bigdig_paver"
 ITEM = "bigdig_slipform"
-VERSION = 11
+VERSION = 12
 MESH = "bigdig_paver"
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -1070,11 +1070,11 @@ local function resolve(): boolean
     end
     if probeNext <= #CANDIDATES then
         local id = CANDIDATES[probeNext]
-        local lx = -3.0 + ((probeNext - 1) % 13) * 0.5
+        local lx = -3.375 + (probeNext - 1) * 0.45      -- each candidate its own spot across the pan, none shared
         local x, _, z = toWorld(lx, panY(), LAY_Z + 0.4)
         local h = terrain.height(x, z)
         if h ~= nil then
-            terrain.fill(x, z, 0.15 + 0.10 * probeRound, 0.05 + 0.05 * probeRound, id)
+            terrain.fill(x, z, 0.15, 0.05 + 0.05 * probeRound, id)
             table.insert(probes, { id = id, x = x, y = h + 0.025, z = z, h0 = h, at = clock })
         end
         probeNext += 1
@@ -1084,7 +1084,7 @@ local function resolve(): boolean
             probeNext = 1
             note("no concrete found yet; dabbing again, round", probeRound + 1)
         else
-            warnOnce("noconcrete", "Paver: couldn't find this site's concrete (see mods\\modloader.log)")
+            warnOnce("noconcrete", "No concrete found: see modloader.log")
         end
     end
     return false
