@@ -29,7 +29,7 @@ LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
 
 MOD_ID = "bigdig_paver"
 ITEM = "bigdig_slipform"
-VERSION = 10
+VERSION = 11
 MESH = "bigdig_paver"
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -337,10 +337,11 @@ def build_model():
         frame.cyl(P, WHITE, (x, DECK_Y, z), (x, DECK_Y + 1.00, z), 0.03, 8)
     # console: a pedestal and a sloped desk with its screen and switches
     CONSOLE = (0.30, 0.31, 0.33)       # mid grey, so it reads in the canopy's shade
-    frame.span(D, CONSOLE, (2.20, DECK_Y, 1.75), (3.10, DECK_Y + 0.95, 2.15))
+    DESK_DROP = 0.25                   # v11: 25 cm lower, under the driver's line of sight
+    frame.span(D, CONSOLE, (2.20, DECK_Y, 1.75), (3.10, DECK_Y + 0.95 - DESK_DROP, 2.15))
     # the desk slopes up away from the seat, its face toward the driver
     dn, dup, dright = norm((0, 0.8, -0.6)), norm((0, 0.6, 0.8)), (-1.0, 0.0, 0.0)
-    dc = (2.65, DECK_Y + 1.05, 1.88)
+    dc = (2.65, DECK_Y + 1.05 - DESK_DROP, 1.88)
     frame.box(D, CONSOLE, dc, (0.50, 0.03, 0.28), ((1, 0, 0), dn, dup))
     screen = Part("gauge_screen", add(dc, mul(dn, 0.04)), frame)       # self-lit: a display glow
     screen.box(R, (0.10, 0.24, 0.30), add(dc, mul(dn, 0.04)), (0.22, 0.012, 0.13), ((1, 0, 0), dn, dup))
@@ -375,10 +376,17 @@ def build_model():
     # canopy on four posts
     for (x, z) in ((1.55, -0.25), (3.85, -0.25), (1.55, 2.45), (3.85, 2.45)):
         frame.span(P, WHITE, (x - 0.05, DECK_Y, z - 0.05), (x + 0.05, 3.00, z + 0.05))
-    frame.span(P, WHITE, (1.45, 3.00, -0.35), (3.95, 3.10, 2.55))
-    frame.span(D, DARK, (1.50, 2.96, -0.30), (3.90, 3.00, 2.50))
+    # the roof: a frame round a big glass window, so the sun reaches the deck
+    WX0, WX1, WZ0, WZ1 = 1.80, 3.60, 0.05, 2.20
+    for lo, hi in (((1.45, 3.00, -0.35), (3.95, 3.10, WZ0)), ((1.45, 3.00, WZ1), (3.95, 3.10, 2.55)),
+                   ((1.45, 3.00, WZ0), (WX0, 3.10, WZ1)), ((WX1, 3.00, WZ0), (3.95, 3.10, WZ1))):
+        frame.span(P, WHITE, lo, hi)
+    for lo, hi in (((1.50, 2.96, -0.30), (3.90, 3.00, WZ0)), ((1.50, 2.96, WZ1), (3.90, 3.00, 2.50)),
+                   ((1.50, 2.96, WZ0), (WX0, 3.00, WZ1)), ((WX1, 2.96, WZ0), (3.90, 3.00, WZ1))):
+        frame.span(D, DARK, lo, hi)
+    frame.span(GL, GLASS, (WX0, 3.04, WZ0), (WX1, 3.06, WZ1))
     # beacon and work lights on the canopy
-    frame.cyl("beacon", (1.0, 0.55, 0.05), (2.70, 3.10, 1.10), (2.70, 3.28, 1.10), 0.09, 12)
+    frame.cyl("beacon", (1.0, 0.55, 0.05), (2.70, 3.10, -0.15), (2.70, 3.28, -0.15), 0.09, 12)
     for (x, z, dz) in ((1.60, 2.55, 1), (3.80, 2.55, 1), (1.60, -0.35, -1), (3.80, -0.35, -1)):
         frame.span(D, DARK, (x - 0.12, 2.86, z - 0.04 * dz - 0.04), (x + 0.12, 2.98, z + 0.04 * dz + 0.04))
         frame.span(L, LAMP, (x - 0.10, 2.88, z + 0.08 * dz - 0.01), (x + 0.10, 2.96, z + 0.08 * dz + 0.01))
@@ -947,6 +955,7 @@ local hasTerrain = terrain ~= nil and terrain.fill ~= nil and terrain.dig ~= nil
 local concreteId: number? = nil
 local probing = false
 local probeNext = 1
+local probeRound = 0
 local probes = {}
 local frontDone, rearDone = {}, {}
 local doneCount = 0
@@ -968,6 +977,12 @@ local datumLogged = false
 
 local function log(...)
     if tune.log >= 0.5 and loader ~= nil and loader.log ~= nil then
+        pcall(loader.log, "bigdig_paver:", ...)
+    end
+end
+
+local function note(...)          -- always written: the concrete search, rare and worth seeing
+    if loader ~= nil and loader.log ~= nil then
         pcall(loader.log, "bigdig_paver:", ...)
     end
 end
@@ -1025,11 +1040,15 @@ local function resolve(): boolean
     if concreteId ~= nil then return true end
     local keep = {}
     for _, pb in probes do
-        if clock - pb.at >= 8 then
-            local name, id = materialAt(pb.x, pb.y, pb.z)
+        if clock - pb.at >= 20 then
+            -- read the dab where its top is now, not where it was meant to come to
+            local h2 = terrain.height(pb.x, pb.z) or pb.y
+            local name, id = materialAt(pb.x, h2 - 0.02, pb.z)
+            if name == nil then name, id = materialAt(pb.x, pb.y, pb.z) end
+            note(string.format("dab of %d rose %.3f m, reads %s (%s)", pb.id, h2 - pb.h0, tostring(name), tostring(id)))
             if name == "concrete" and id ~= nil then
                 concreteId = id
-                log("concrete is material", id, "on this site (test dab)")
+                note("concrete is material", id, "on this site (test dab)")
                 return true
             end
         else
@@ -1044,7 +1063,7 @@ local function resolve(): boolean
             local name, id = materialAt(x, h - 0.05, z)
             if name == "concrete" and id ~= nil then
                 concreteId = id
-                log("concrete is material", id, "on this site (read off the ground)")
+                note("concrete is material", id, "on this site (read off the ground)")
                 return true
             end
         end
@@ -1055,12 +1074,18 @@ local function resolve(): boolean
         local x, _, z = toWorld(lx, panY(), LAY_Z + 0.4)
         local h = terrain.height(x, z)
         if h ~= nil then
-            terrain.fill(x, z, 0.15, 0.05, id)
-            table.insert(probes, { id = id, x = x, y = h + 0.025, z = z, at = clock })
+            terrain.fill(x, z, 0.15 + 0.10 * probeRound, 0.05 + 0.05 * probeRound, id)
+            table.insert(probes, { id = id, x = x, y = h + 0.025, z = z, h0 = h, at = clock })
         end
         probeNext += 1
     elseif #probes == 0 then
-        warnOnce("noconcrete", "Paver: this site has no concrete material")
+        if probeRound < 2 then    -- none read back as concrete: go round again with bigger dabs
+            probeRound += 1
+            probeNext = 1
+            note("no concrete found yet; dabbing again, round", probeRound + 1)
+        else
+            warnOnce("noconcrete", "Paver: couldn't find this site's concrete (see mods\\modloader.log)")
+        end
     end
     return false
 end
@@ -1221,6 +1246,9 @@ function step(dt)
             warnOnce("guest", "Paving works only on the host's game")
         else
             machine.toast(string.format("Paving on: %.1f m x %.2f m", tune.slab_width, tune.slab_thickness))
+            if concreteId == nil and probeNext > #CANDIDATES and #probes == 0 then   -- a search that gave up: start it again
+                probeNext, probeRound, warned["noconcrete"] = 1, 0, nil
+            end
             local row = {}
             for k = -3, 3 do
                 local x, y, z = toWorld(k * 1.2, panY(), LAY_Z)

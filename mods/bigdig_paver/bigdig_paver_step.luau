@@ -29,6 +29,7 @@ local hasTerrain = terrain ~= nil and terrain.fill ~= nil and terrain.dig ~= nil
 local concreteId: number? = nil
 local probing = false
 local probeNext = 1
+local probeRound = 0
 local probes = {}
 local frontDone, rearDone = {}, {}
 local doneCount = 0
@@ -50,6 +51,12 @@ local datumLogged = false
 
 local function log(...)
     if tune.log >= 0.5 and loader ~= nil and loader.log ~= nil then
+        pcall(loader.log, "bigdig_paver:", ...)
+    end
+end
+
+local function note(...)          -- always written: the concrete search, rare and worth seeing
+    if loader ~= nil and loader.log ~= nil then
         pcall(loader.log, "bigdig_paver:", ...)
     end
 end
@@ -107,11 +114,15 @@ local function resolve(): boolean
     if concreteId ~= nil then return true end
     local keep = {}
     for _, pb in probes do
-        if clock - pb.at >= 8 then
-            local name, id = materialAt(pb.x, pb.y, pb.z)
+        if clock - pb.at >= 20 then
+            -- read the dab where its top is now, not where it was meant to come to
+            local h2 = terrain.height(pb.x, pb.z) or pb.y
+            local name, id = materialAt(pb.x, h2 - 0.02, pb.z)
+            if name == nil then name, id = materialAt(pb.x, pb.y, pb.z) end
+            note(string.format("dab of %d rose %.3f m, reads %s (%s)", pb.id, h2 - pb.h0, tostring(name), tostring(id)))
             if name == "concrete" and id ~= nil then
                 concreteId = id
-                log("concrete is material", id, "on this site (test dab)")
+                note("concrete is material", id, "on this site (test dab)")
                 return true
             end
         else
@@ -126,7 +137,7 @@ local function resolve(): boolean
             local name, id = materialAt(x, h - 0.05, z)
             if name == "concrete" and id ~= nil then
                 concreteId = id
-                log("concrete is material", id, "on this site (read off the ground)")
+                note("concrete is material", id, "on this site (read off the ground)")
                 return true
             end
         end
@@ -137,12 +148,18 @@ local function resolve(): boolean
         local x, _, z = toWorld(lx, panY(), LAY_Z + 0.4)
         local h = terrain.height(x, z)
         if h ~= nil then
-            terrain.fill(x, z, 0.15, 0.05, id)
-            table.insert(probes, { id = id, x = x, y = h + 0.025, z = z, at = clock })
+            terrain.fill(x, z, 0.15 + 0.10 * probeRound, 0.05 + 0.05 * probeRound, id)
+            table.insert(probes, { id = id, x = x, y = h + 0.025, z = z, h0 = h, at = clock })
         end
         probeNext += 1
     elseif #probes == 0 then
-        warnOnce("noconcrete", "Paver: this site has no concrete material")
+        if probeRound < 2 then    -- none read back as concrete: go round again with bigger dabs
+            probeRound += 1
+            probeNext = 1
+            note("no concrete found yet; dabbing again, round", probeRound + 1)
+        else
+            warnOnce("noconcrete", "Paver: couldn't find this site's concrete (see mods\\modloader.log)")
+        end
     end
     return false
 end
@@ -303,6 +320,9 @@ function step(dt)
             warnOnce("guest", "Paving works only on the host's game")
         else
             machine.toast(string.format("Paving on: %.1f m x %.2f m", tune.slab_width, tune.slab_thickness))
+            if concreteId == nil and probeNext > #CANDIDATES and #probes == 0 then   -- a search that gave up: start it again
+                probeNext, probeRound, warned["noconcrete"] = 1, 0, nil
+            end
             local row = {}
             for k = -3, 3 do
                 local x, y, z = toWorld(k * 1.2, panY(), LAY_Z)
