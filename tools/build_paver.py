@@ -29,7 +29,7 @@ LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
 
 MOD_ID = "bigdig_paver"
 ITEM = "bigdig_slipform"
-VERSION = 9
+VERSION = 10
 MESH = "bigdig_paver"
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -336,32 +336,35 @@ def build_model():
     for (x, z) in ((1.45, 2.55), (2.70, 2.55), (3.90, 2.55), (3.90, 1.10), (3.90, -0.35), (1.45, -0.35), (1.45, 0.50)):
         frame.cyl(P, WHITE, (x, DECK_Y, z), (x, DECK_Y + 1.00, z), 0.03, 8)
     # console: a pedestal and a sloped desk with its screen and switches
-    frame.span(D, DARK, (2.20, DECK_Y, 1.75), (3.10, DECK_Y + 0.95, 2.15))
+    CONSOLE = (0.30, 0.31, 0.33)       # mid grey, so it reads in the canopy's shade
+    frame.span(D, CONSOLE, (2.20, DECK_Y, 1.75), (3.10, DECK_Y + 0.95, 2.15))
     # the desk slopes up away from the seat, its face toward the driver
     dn, dup, dright = norm((0, 0.8, -0.6)), norm((0, 0.6, 0.8)), (-1.0, 0.0, 0.0)
     dc = (2.65, DECK_Y + 1.05, 1.88)
-    frame.box(D, DARK, dc, (0.50, 0.03, 0.28), ((1, 0, 0), dn, dup))
-    frame.box(GL, GLASS, add(dc, mul(dn, 0.04)), (0.22, 0.012, 0.13), ((1, 0, 0), dn, dup))
-    # four dials beside the screen; each needle its own self-lit part the render script turns about the face's
-    # normal, clockwise from 7:30 to 4:30 as the driver sees it. A coloured dot under each says which it is.
+    frame.box(D, CONSOLE, dc, (0.50, 0.03, 0.28), ((1, 0, 0), dn, dup))
+    screen = Part("gauge_screen", add(dc, mul(dn, 0.04)), frame)       # self-lit: a display glow
+    screen.box(R, (0.10, 0.24, 0.30), add(dc, mul(dn, 0.04)), (0.22, 0.012, 0.13), ((1, 0, 0), dn, dup))
+    # four dials beside the screen. Face, ticks and dot are one self-lit part per dial, the needle another the render
+    # script turns about the face's normal, clockwise from 7:30 to 4:30 as the driver sees it.
     gauge_dot = {"rpm": (1.0, 0.45, 0.05), "speed": WHITE, "load": YELLOW, "mould": (0.15, 0.8, 0.25)}
     for gname, gx, gu in (("rpm", 2.29, 0.09), ("speed", 2.29, -0.09), ("load", 3.01, 0.09), ("mould", 3.01, -0.09)):
         gc = add(add(dc, mul(dup, gu)), (gx - dc[0], 0.0, 0.0))
         face = add(gc, mul(dn, 0.03))
-        frame.cyl(D, DARK, face, add(face, mul(dn, 0.012)), 0.065, 20)
         frame.cyl(S, STEEL, add(face, mul(dn, 0.002)), add(face, mul(dn, 0.010)), 0.072, 20, caps=False)
+        dial = Part("gauge_face_" + gname, face, frame)
+        dial.cyl(R, (0.14, 0.15, 0.17), face, add(face, mul(dn, 0.012)), 0.065, 20)
         top = add(face, mul(dn, 0.013))
         for k in range(7):
             ph = math.radians(225 + 45 * k)
             dr = add(mul(dup, math.cos(ph)), mul(dright, math.sin(ph)))
-            frame.box(R, WHITE, add(top, mul(dr, 0.052)), (0.010, 0.0025, 0.001), (dr, cross(dn, dr), dn))
-        frame.box(R, gauge_dot[gname], add(top, mul(dup, -0.035)), (0.007, 0.007, 0.001), (dright, dup, cross(dright, dup)))
+            dial.box(R, WHITE, add(top, mul(dr, 0.050)), (0.012, 0.003, 0.001), (dr, cross(dn, dr), dn))
+        dial.box(R, gauge_dot[gname], add(top, mul(dup, -0.035)), (0.009, 0.009, 0.001), (dright, dup, cross(dright, dup)))
         hub = add(face, mul(dn, 0.016))
         needle = Part("gauge_" + gname, hub, frame)
         Part(needle.name + "_axis", add(hub, dn), needle)
         zero = norm(add(mul(dright, -0.7071), mul(dup, -0.7071)))
-        needle.box(R, (1.0, 0.25, 0.1), add(hub, mul(zero, 0.022)), (0.03, 0.003, 0.0015), (zero, cross(dn, zero), dn))
-        needle.cyl(R, WHITE, add(hub, mul(dn, -0.002)), add(hub, mul(dn, 0.003)), 0.008, 10)
+        needle.box(R, (1.0, 0.30, 0.08), add(hub, mul(zero, 0.024)), (0.034, 0.0045, 0.0015), (zero, cross(dn, zero), dn))
+        needle.cyl(R, WHITE, add(hub, mul(dn, -0.002)), add(hub, mul(dn, 0.003)), 0.009, 10)
     for i in range(6):     # a row of switches along the desk's near edge, under the screen
         sw = add(add(dc, mul(dup, -0.22)), (2.425 + i * 0.09 - dc[0], 0.0, 0.0))
         frame.cyl(R, RED if i == 0 else STEEL, add(sw, mul(dn, 0.03)), add(sw, mul(dn, 0.055)), 0.022, 8)

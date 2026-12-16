@@ -2,7 +2,7 @@ format = 2
 id = "bigdig_paver"
 name = "Big Dig Slipform Paver"
 author = "Big Dig (model and setup)"
-version = 9
+version = 10
 
 [[item]]
 id = "bigdig_slipform"

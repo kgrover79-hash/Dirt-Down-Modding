@@ -2,7 +2,7 @@
 # and bigdig_paver.mesh. Each hull is its points in the frame of body `body`, from 0 in the item's [[body]] order, about
 # its origin, fitted to the drawn part named. mesh_hash is the FNV-1a 64 of the .mesh's bytes it was fitted to.
 
-mesh_hash = "e4ba6ed7073c381a"
+mesh_hash = "ebde75577abe7afe"
 
 [[hull]]
 body = 0
