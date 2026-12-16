@@ -1,0 +1,284 @@
+-- Big Dig Slipform Paver: the paving (step script, on the game that simulates the machine).
+--
+-- With Paving on, the engine running and the machine creeping forward, two lines across the paving kit edit the
+-- ground through the mod loader's extended Luau:
+--   * the spreader plow's line strikes the ground off to the slab's base (terrain.flatten), filling hollows;
+--   * the pan's trailing edge lays concrete on it (terrain.fill with the site's concrete), trimmed to the pan's own
+--     height (terrain.flatten), which is the slab's top.
+-- Each 0.25 m cell of the site is edited once by each line; the edits wait in a queue so a tick never sends more
+-- than tune.max_edits. The slab's top follows the pan (the mould lift sets it); with the grade lock on it holds the
+-- height the pan had when the lock went on, so a pad comes out level.
+--
+-- The site's concrete has no fixed number (each site numbers its own materials), so the first time it paves the
+-- script finds it: it reads concrete off the ground if there is any under the line, else it lays little test dabs
+-- of each number in turn under the pan, reads back which one is concrete, and paves from then on. The dabs are
+-- paved over.
+
+local MOULD_O = { x = 0.0, y = -0.90, z = 0.35 }     -- the mould body's origin at rest (item frame)
+local PAN_Y = -1.30                                  -- the pan's underside at rest
+local LAY_Z = -0.25                                  -- the pan's trailing edge
+local CUT_Z = 2.05                                   -- the spreader plow
+local CANDIDATES = { 7, 8, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15, 0 }
+
+local mould = machine.body("mould")
+local hasTerrain = terrain ~= nil and terrain.fill ~= nil and terrain.flatten ~= nil and terrain.height ~= nil
+
+local concreteId: number? = nil
+local probing = false
+local probeNext = 1
+local probes = {}            -- { id, x, y, z, at }
+local frontDone, rearDone = {}, {}
+local doneCount = 0
+local frontQ, rearQ = {}, {}
+local frontHead, rearHead = 1, 1
+local laidM3 = 0
+local cellsLaid = 0
+local wasPaving = false
+local lockOn = false
+local lockY = 0
+local warned = {}
+local showWait = 0
+local logWait = 0
+local checks = {}            -- cells laid a while ago, to read back for the log
+local clock = 0
+
+local function log(...)
+    if tune.log >= 0.5 and loader ~= nil and loader.log ~= nil then
+        pcall(loader.log, "bigdig_paver:", ...)
+    end
+end
+
+local function warnOnce(key: string, text: string)
+    if not warned[key] then
+        warned[key] = true
+        machine.toast(text)
+        log(text)
+    end
+end
+
+-- A point in the mould body's frame (item axes, about its origin) to the site.
+local function toWorld(lx: number, ly: number, lz: number)
+    local p = mould:position()
+    local u = mould:up()
+    local f = mould:forward()
+    local r = mould:right()
+    -- +x is the machine's left, the opposite of right()
+    return p.x - r.x * lx + u.x * ly + f.x * lz,
+           p.y - r.y * lx + u.y * ly + f.y * lz,
+           p.z - r.z * lx + u.z * ly + f.z * lz
+end
+
+local function cellOf(x: number, z: number)
+    local c = tune.cell
+    local ix, iz = math.floor(x / c), math.floor(z / c)
+    return ix * 1000003 + iz, (ix + 0.5) * c, (iz + 0.5) * c
+end
+
+local function materialAt(x: number, y: number, z: number)
+    if terrain.material == nil then return nil, nil end
+    local ok, name, id = pcall(terrain.material, x, y, z)
+    if ok then return name, id end
+    return nil, nil
+end
+
+-- Looks for the concrete id: off the ground under the line, then by test dabs. True once known.
+local function resolve(): boolean
+    if concreteId ~= nil then return true end
+    -- read back the dabs laid at least 8 ticks ago
+    local keep = {}
+    for _, pb in probes do
+        if clock - pb.at >= 8 then
+            local name, id = materialAt(pb.x, pb.y, pb.z)
+            if name == "concrete" and id ~= nil then
+                concreteId = id
+                log("concrete is material", id, "on this site (test dab)")
+                return true
+            end
+        else
+            table.insert(keep, pb)
+        end
+    end
+    probes = keep
+    -- concrete already on the ground under the pan's edge?
+    for k = -3, 3 do
+        local x, _, z = toWorld(k * 1.0, PAN_Y - MOULD_O.y, LAY_Z - MOULD_O.z)
+        local h = terrain.height(x, z)
+        if h ~= nil then
+            local name, id = materialAt(x, h - 0.05, z)
+            if name == "concrete" and id ~= nil then
+                concreteId = id
+                log("concrete is material", id, "on this site (read off the ground)")
+                return true
+            end
+        end
+    end
+    -- one more dab a tick, spread along the pan's edge
+    if probeNext <= #CANDIDATES then
+        local id = CANDIDATES[probeNext]
+        local lx = -3.0 + ((probeNext - 1) % 13) * 0.5
+        local x, _, z = toWorld(lx, PAN_Y - MOULD_O.y, LAY_Z + 0.4 - MOULD_O.z)
+        local h = terrain.height(x, z)
+        if h ~= nil then
+            terrain.fill(x, z, 0.15, 0.05, id)
+            table.insert(probes, { id = id, x = x, y = h + 0.025, z = z, at = clock })
+        end
+        probeNext += 1
+    elseif #probes == 0 then
+        warnOnce("noconcrete", "Paver: this site has no concrete material")
+    end
+    return false
+end
+
+-- Queues the cells under one line across the kit at lz (mould frame); top is the slab's top there.
+local function sample(lz: number, rear: boolean)
+    local half = tune.slab_width / 2
+    local step = math.min(0.2, tune.cell * 0.8)
+    local n = math.max(1, math.ceil((2 * half - 2 * step) / step))
+    local ly = PAN_Y - MOULD_O.y
+    for i = 0, n do
+        local lx = -half + step + (2 * half - 2 * step) * i / n
+        local x, y, z = toWorld(lx, ly, lz - MOULD_O.z)
+        local top = lockOn and lockY or y
+        local key, cx, cz = cellOf(x, z)
+        if rear then
+            if not rearDone[key] then
+                rearDone[key] = true
+                doneCount += 1
+                table.insert(rearQ, { cx, cz, top })
+            end
+        else
+            if not frontDone[key] then
+                frontDone[key] = true
+                doneCount += 1
+                table.insert(frontQ, { cx, cz, top - tune.slab_thickness })
+            end
+        end
+    end
+end
+
+local function work()
+    local budget = tune.max_edits
+    local r = tune.edit_radius
+    while budget >= 1 and frontHead <= #frontQ do
+        local q = frontQ[frontHead]
+        frontQ[frontHead] = nil
+        frontHead += 1
+        terrain.flatten(q[1], q[2], r, q[3])
+        budget -= 1
+    end
+    if concreteId == nil then return end
+    while budget >= 2 and rearHead <= #rearQ do
+        local q = rearQ[rearHead]
+        rearQ[rearHead] = nil
+        rearHead += 1
+        local h = terrain.height(q[1], q[2]) or q[3]
+        local add = math.max(0.02, q[3] - h + tune.overfill)
+        local v = terrain.fill(q[1], q[2], r * 1.15, add, concreteId)
+        terrain.flatten(q[1], q[2], r, q[3])
+        laidM3 += math.max(0, v or 0)
+        cellsLaid += 1
+        if cellsLaid % 97 == 0 and #checks < 8 then
+            table.insert(checks, { x = q[1], z = q[2], top = q[3], at = clock })
+        end
+        budget -= 2
+    end
+    if frontHead > #frontQ then frontQ, frontHead = {}, 1 end
+    if rearHead > #rearQ then rearQ, rearHead = {}, 1 end
+end
+
+local function readBack()
+    local keep = {}
+    for _, c in checks do
+        if clock - c.at >= 30 then
+            local h = terrain.height(c.x, c.z)
+            local name = h and materialAt(c.x, h - 0.04, c.z)
+            log(string.format("check at (%.2f, %.2f): top %.3f, ground %.3f, %s", c.x, c.z, c.top, h or -999, tostring(name)))
+        else
+            table.insert(keep, c)
+        end
+    end
+    checks = keep
+end
+
+function step(dt)
+    clock += 1
+    local paveOn = machine.lever("pave") >= 0.5
+    local lockLever = machine.lever("grade_lock") >= 0.5
+    local lift = machine.joint("mould_lift")
+
+    -- the grade lock takes the pan's height at its trailing edge's middle when it goes on
+    if lockLever and not lockOn then
+        local _, y, _ = toWorld(0, PAN_Y - MOULD_O.y, LAY_Z - MOULD_O.z)
+        lockY = y
+        lockOn = true
+        machine.toast(string.format("Grade lock on: slab top held at %.2f m", y))
+    elseif not lockLever and lockOn then
+        lockOn = false
+        machine.toast("Grade lock off: the slab follows the pan")
+    end
+
+    local paving = paveOn and machine.running() and machine.forward_speed() > 0.01 and lift < 0.25
+    if paveOn and not wasPaving then
+        if not hasTerrain then
+            warnOnce("noloader", "Paving needs the mod loader's extended Luau")
+        elseif loader ~= nil and loader.is_host ~= nil and not loader.is_host() then
+            warnOnce("guest", "Paving works only on the host's game")
+        else
+            machine.toast(string.format("Paving on: %.1f m x %.2f m", tune.slab_width, tune.slab_thickness))
+            log("paving on, width", tune.slab_width, "thickness", tune.slab_thickness, "lift", lift)
+        end
+    elseif not paveOn and wasPaving then
+        log(string.format("paving off: %d cells, %.1f m3 laid so far", cellsLaid, laidM3))
+    end
+    wasPaving = paveOn
+
+    if hasTerrain and (loader == nil or loader.is_host == nil or loader.is_host()) then
+        if paving then
+            sample(CUT_Z, false)
+            sample(LAY_Z, true)
+            if concreteId == nil then
+                probing = true
+                resolve()
+            end
+        end
+        if #frontQ >= frontHead or #rearQ >= rearHead then
+            work()
+        end
+        readBack()
+        if doneCount > 60000 then
+            frontDone, rearDone, doneCount = {}, {}, 0
+        end
+    end
+
+    -- a line on the driver's screen
+    showWait -= dt
+    if showWait <= 0 and loader ~= nil and loader.show ~= nil then
+        showWait = 0.25
+        local state
+        if not paveOn then
+            state = "Paving off (N)"
+        elseif not hasTerrain then
+            state = "Paving needs the mod loader"
+        elseif lift >= 0.25 then
+            state = "Lower the mould to pave"
+        elseif concreteId == nil and probing then
+            state = "Finding the site's concrete..."
+        elseif paving then
+            state = "PAVING"
+        else
+            state = "Paving on: drive forward"
+        end
+        local slab = string.format("%.1f m x %.2f m, mould %+.2f m", tune.slab_width, tune.slab_thickness, lift)
+        local grade = lockOn and string.format("grade locked at %.2f", lockY) or "grade follows the pan (G locks)"
+        pcall(loader.show, "bigdig_paver", string.format("%s | %s | %s | %.1f m3 laid", state, slab, grade, laidM3), 0.5)
+    end
+
+    logWait -= dt
+    if logWait <= 0 then
+        logWait = 5
+        if paving then
+            log(string.format("paving: speed %.2f m/s, %d cells laid, %.1f m3, queues %d / %d, concrete %s",
+                machine.forward_speed(), cellsLaid, laidM3, #frontQ - frontHead + 1, #rearQ - rearHead + 1, tostring(concreteId)))
+        end
+    end
+end

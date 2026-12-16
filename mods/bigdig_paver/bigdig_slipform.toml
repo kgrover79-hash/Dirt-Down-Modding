@@ -1,0 +1,363 @@
+# Big Dig Slipform Paver: a 4-track highway slipform paver laying a 7.3 m concrete slab. Built by
+# tools\build_paver.py: the model is made in that script, CAT yellow to match the Big Dig fleet.
+#
+# The item's frame: +x left, +y up, +z forward, the origin in the tractor frame's middle 1.60 m over the ground the
+# tracks stand on. The paving kit (pan, side forms, tamper, vibrators, augers, plow, correcting beam and finishing pan) is
+# its own body hung on a vertical slider, the mould lift: at 0 its pan stands 0.30 m over the track ground, the slab's
+# top; down to -0.35 it paves flush with the ground (digging the base first), up to +0.55 it clears the ground to travel.
+#
+# Paving is the step script's, through the mod loader's extended Luau (terrain.flatten and terrain.fill with the site's
+# concrete): the plow strikes the ground off to the slab's base as it passes, and the pan's trailing edge lays the
+# concrete to its own height. With the grade lock on it holds the level it had when locked, for a flat pad. Concrete is
+# free. Without the loader the machine drives and its mould works, and it lays nothing.
+
+name = "Big Dig Slipform Paver"
+
+[scripts]
+step = "bigdig_paver_step.luau"
+render = "bigdig_paver_render.luau"
+
+[tune]
+slab_thickness = { value = 0.3, min = 0.10, max = 0.60 }   # m of concrete under the pan: the base is struck off this far under it
+slab_width = { value = 7.3, min = 1.0, max = 7.3 }   # m, centred on the machine
+cell = { value = 0.25, min = 0.15, max = 0.50 }            # m between the ground edits, both ways
+edit_radius = { value = 0.30, min = 0.15, max = 0.80 }     # m each ground edit reaches
+overfill = { value = 0.06, min = 0.0, max = 0.30 }         # m of concrete over the pan's height, trimmed back to it
+max_edits = { value = 24, min = 2, max = 200 }             # ground edits a tick at most; the rest wait their turn
+log = { value = 1, min = 0, max = 1 }                      # 1: paving lines in mods\modloader.log every few seconds
+
+[model]
+file = "bigdig_paver.mesh"
+walk = "bigdig_paver.walk.toml"
+rig = "bigdig_paver_rig.toml"
+axes = ["left", "up", "forward"]
+color = [1.0, 0.804, 0.067]
+trim = [0.19, 0.19, 0.19]
+station_color = [0.16, 0.16, 0.17]
+
+[[body]]
+name = "hull"
+part = "frame"
+mass = 38000
+center_of_mass = [0.0, 0.10, -0.30]
+inertia_box = [4.30, 1.20, 3.40]
+friction = 0.6
+damping = { linear = 0.05, angular = 0.3 }
+hull = true
+shape = [
+  { box = [0.30, 0.225, 3.000], at = [4.300, 0.275, 0.0] },
+  { box = [0.31, 0.62, 0.28], at = [4.300, -0.25, 2.700] },
+  { box = [0.25, 0.30, 0.930], at = [4.300, -1.180, 2.700] },
+  { box = [0.31, 0.62, 0.28], at = [4.300, -0.25, -2.700] },
+  { box = [0.25, 0.30, 0.930], at = [4.300, -1.180, -2.700] },
+  { box = [0.30, 0.225, 3.000], at = [-4.300, 0.275, 0.0] },
+  { box = [0.31, 0.62, 0.28], at = [-4.300, -0.25, 2.700] },
+  { box = [0.25, 0.30, 0.930], at = [-4.300, -1.180, 2.700] },
+  { box = [0.31, 0.62, 0.28], at = [-4.300, -0.25, -2.700] },
+  { box = [0.25, 0.30, 0.930], at = [-4.300, -1.180, -2.700] },
+  { box = [4.000, 0.275, 0.25], at = [0.0, 0.325, 2.25] },
+  { box = [4.000, 0.275, 0.25], at = [0.0, 0.325, -2.25] },
+  { box = [1.40, 0.30, 2.00], at = [0.0, 0.30, 0.0] },
+  { box = [1.20, 0.70, 1.35], at = [0.0, 1.30, -1.05] },
+  { box = [1.00, 0.40, 0.85], at = [-2.70, 1.00, -1.25] },
+  { box = [0.90, 0.25, 0.80], at = [-2.80, 0.85, 1.00] },
+  { box = [1.275, 0.03, 1.50], at = [2.675, 0.63, 1.10] },
+  { box = [1.25, 0.05, 1.45], at = [2.70, 3.05, 1.10] },
+  { box = [0.45, 0.48, 0.20], at = [2.65, 1.14, 1.95] },
+]
+
+[[body]]
+name = "mould"
+origin = [0.000, -0.900, 0.350]
+part = "mould"
+mass = 6000
+inertia = "shapes"
+friction = 0.6
+sleeps = false
+# Every shape off the ground: the kit rides over it (the slab is the script's), and still meets machines and rocks.
+shape = [
+  { box = [3.65, 0.05, 0.55], at = [0.0, -1.250, 0.35], ground = false },
+  { box = [3.60, 0.325, 0.50], at = [0.0, -0.875, 0.35], ground = false },
+  { box = [0.03, 0.525, 1.30], at = [3.69, -1.075, 0.90], ground = false },
+  { box = [0.03, 0.525, 1.30], at = [-3.69, -1.075, 0.90], ground = false },
+  { box = [3.65, 0.325, 0.04], at = [0.0, -0.875, 2.06], ground = false },
+  { box = [3.40, 0.10, 0.40], at = [0.0, -1.200, -1.40], ground = false },
+]
+
+[[joint]]
+name = "mould_lift"
+kind = "slider"
+parent = "hull"
+child = "mould"
+at = [0.000, -0.900, 0.350]
+axis = [0.0, 1.0, 0.0]
+min = -0.35
+max = 0.55
+start = 0.0
+
+[[ram]]
+name = "mould_ram"
+joint = "mould_lift"
+pump = "pump"
+ask = "kit_lift.value"
+rate = 0.08
+relief = 600000
+rise_s = 0.2
+
+[[track_pair]]
+name = "tracks"
+x = 4.30
+axle_y = -1.200
+stations = 8
+spacing = 0.94
+radius = 0.40
+width = 0.50
+seat = 0.002
+friction = 1.0
+keyed = 0.6
+shear_gain = 0.5
+wear = 2
+flat_length = 0.94
+longitudinal_friction = 2.0
+lateral_friction = 1.0
+rolling_resistance = 0.05
+compact_depth = 0.4
+
+[[engine]]
+name = "engine"
+seat = "cab"
+start_s = 1.0
+idle_rpm = 800
+rated_rpm = 2100
+power = 220000
+governor = { range = "range.position", range_rpm = [1600, 1900, 2100], load_rpm = 300, demand = "drive.push", demand_free = 0.3, demand_full = 0.75 }
+
+[[pump]]
+name = "pump"
+engine = "engine"
+
+[[hydrostatic_drive]]
+name = "drive"
+engine = "engine"
+tracks = "tracks"
+left = "travel.left"
+right = "travel.right"
+brake = "brake.value"
+range = { share = "range.value" }
+rimpull = 420000
+top_speed = 1.0
+stroke_s = 0.8
+brake_rise_s = 0.15
+pivot_speed = 0.12
+turn_speed = 0.20
+load_sense = 1.0
+
+[[seat]]
+name = "cab"
+body = "hull"
+eye = [2.65, 1.95, 1.05]
+spring = { hz = 1.6, damping = 0.35, travel = 0.02 }
+fov_deg = 80
+chase_focus = { body = "mould", at = [0.0, -1.300, 0.35], up = 1.5 }
+
+[[control]]
+name = "throttle"
+label = "Throttle"
+kind = "axis"
+ends = ["reverse", "forward"]
+key = "W / S"
+pad = "-LS y"
+stick = "-left y"
+
+[[control]]
+name = "steer"
+label = "Steer"
+kind = "axis"
+ends = ["left", "right"]
+key = "D / A"
+pad = "LS x"
+stick = "left x"
+
+[[control]]
+name = "brake"
+label = "Brake"
+kind = "hold"
+
+[[control]]
+name = "range"
+kind = "select"
+positions = [0.15, 0.4, 1.0]
+start = 0
+
+[[control]]
+name = "kit_lift"
+label = "Mould lower / raise"
+kind = "axis"
+ends = ["lower", "raise"]
+key = "Down / Up"
+pad = "LB + RS y"
+stick = "right y"
+
+[[control]]
+name = "pave"
+label = "Paving on / off"
+kind = "toggle"
+key = "N"
+pad = "A"
+stick = "right button 4"
+
+[[control]]
+name = "grade_lock"
+label = "Grade lock (hold this level)"
+kind = "toggle"
+key = "G"
+pad = "d-pad up"
+stick = "right hat up"
+
+[[control]]
+name = "horn"
+label = "Horn"
+kind = "hold"
+key = "M"
+
+[[filter]]
+name = "travel"
+throttle = "throttle.value"
+steer = "steer.value"
+
+[[recovery]]
+body = "hull"
+side = "front"
+at = [2.200, 0.300, 2.680]
+through = [1.0, 0.0, 0.0]
+face = [0.0, 0.0, 1.0]
+drawn = false
+name = "clevis"
+
+[[recovery]]
+body = "hull"
+side = "front"
+at = [-2.200, 0.300, 2.680]
+through = [1.0, 0.0, 0.0]
+face = [0.0, 0.0, 1.0]
+drawn = false
+name = "clevis"
+
+[[recovery]]
+body = "hull"
+side = "rear"
+at = [2.200, 0.300, -2.680]
+through = [1.0, 0.0, 0.0]
+face = [0.0, 0.0, -1.0]
+drawn = false
+name = "clevis"
+
+[[recovery]]
+body = "hull"
+side = "rear"
+at = [-2.200, 0.300, -2.680]
+through = [1.0, 0.0, 0.0]
+face = [0.0, 0.0, -1.0]
+drawn = false
+name = "clevis"
+
+[[lamp]]
+part = "frame"
+at = [1.60, 2.92, 2.60]
+aim = [0.0, -0.45, 1.0]
+
+[[lamp]]
+part = "frame"
+at = [3.80, 2.92, 2.60]
+aim = [0.0, -0.45, 1.0]
+
+[[lamp]]
+part = "frame"
+at = [1.30, 0.38, 2.55]
+aim = [0.0, -0.10, 1.0]
+
+[[lamp]]
+part = "frame"
+at = [-1.30, 0.38, 2.55]
+aim = [0.0, -0.10, 1.0]
+
+[[lamp]]
+kind = "backup"
+part = "frame"
+at = [1.60, 2.92, -0.45]
+aim = [0.0, -0.70, -1.0]
+
+[[lamp]]
+kind = "backup"
+part = "frame"
+at = [3.80, 2.92, -0.45]
+aim = [0.0, -0.70, -1.0]
+
+[[lamp]]
+kind = "tail"
+part = "frame"
+at = [1.30, 0.38, -2.55]
+aim = [0.0, 0.0, -1.0]
+
+[[lamp]]
+kind = "tail"
+part = "frame"
+at = [-1.30, 0.38, -2.55]
+aim = [0.0, 0.0, -1.0]
+
+[exhaust]
+part = "frame"
+at = [0.60, 2.82, -0.70]
+aim = [0.0, 1.0, 0.0]
+
+# Heard: the game's crawler dozer's engine, pump and belts (its recordings, from the modding zip's example).
+[[engine_voice]]
+name = "engine_voice"
+engine = "engine"
+gain = 0.25
+load_lift = 0.45
+cylinders = 6
+pipe_m = 1.4
+muffler_m = 0.7
+stack_m = 1.1
+knock = 1.0
+block_modes_hz = [520, 910, 1480, 2250, 3400]
+valves = 1.0
+turbo = 1.0
+spool_s = 1.0
+fan = 1.0
+wander = 0.012
+samples = [{ file = "engine_dozer_1.wav", rpm = 850 }, { file = "engine_dozer_2.wav", rpm = 966, at_rpm = 1300 }, { file = "engine_dozer_3.wav", rpm = 982, at_rpm = 1800 }, { file = "engine_dozer_4.wav", rpm = 1238 }]
+sample_gain = 1.38
+sample_load_db = 3.0
+start = { file = "dozer_start.wav", gain = 1.6, fade_s = 0.3 }
+
+[[pump_voice]]
+pump = "pump"
+relief = { file = "relief_valve_hiss.wav", gain = 2.9, pitch = 0.8 }
+
+[[track_voice]]
+speeds = { left = "drive.left_speed", right = "drive.right_speed" }
+hits = ["track_hit_1.wav", "track_hit_2.wav", "track_hit_3.wav", "track_hit_4.wav", "track_hit_5.wav", "track_hit_6.wav", "track_hit_7.wav", "track_hit_8.wav", "track_hit_9.wav", "track_hit_10.wav", "track_hit_11.wav", "track_hit_12.wav", "track_hit_13.wav", "track_hit_14.wav", "track_hit_15.wav", "track_hit_16.wav", "track_hit_17.wav", "track_hit_18.wav", "track_hit_19.wav", "track_hit_20.wav", "track_hit_21.wav", "track_hit_22.wav", "track_hit_23.wav", "track_hit_24.wav"]
+beds = [{ file = "track_bed_1.wav", speed = 0.5 }, { file = "track_bed_2.wav", speed = 1.0 }, { file = "track_bed_3.wav", speed = 1.6 }, { file = "track_bed_4.wav", speed = 2.4 }]
+hit_gain = 0.8
+bed_gain = 1.6
+bed_stretch = 1.25
+full_speed = 1.0
+pick_spread = 0.35
+pitch_spread = 0.075
+level_spread_db = 2.0
+asphalt_hz = 20000
+dirt_hz = 5000
+grass_hz = 4500
+gravel_hz = 8000
+mud_hz = 2500
+snow_hz = 3000
+asphalt_gain = 2.0
+gravel_gain = 1.4
+
+[[horn]]
+control = "horn"
+file = "horn_2.wav"
+release_s = 3.71
+pitch = 0.954
