@@ -20,6 +20,11 @@ local CUT_Z = 2.05                                   -- the spreader plow
 local CANDIDATES = { 7, 8, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15, 0 }
 
 local hull = machine.body("hull")
+local steerRam = machine.ram("steer_mode_ram")
+local travelRam = machine.ram("transport_ram")
+local mouldRam = machine.ram("mould_ram")
+local steerMode = 0          -- 0 all-steer, 1 front, 2 rear: kept on the hidden steer_mode dial (0 / 30 / 60 degrees)
+local MODE_NAMES = { "Steering: all pods", "Steering: front pods", "Steering: rear pods" }
 local hasTerrain = terrain ~= nil and terrain.fill ~= nil and terrain.dig ~= nil and terrain.height ~= nil
 
 local concreteId: number? = nil
@@ -247,8 +252,32 @@ local function measure()
     samples = keep
 end
 
+function start()
+    steerMode = math.clamp(math.floor((machine.joint("steer_mode") + 15) / 30), 0, 2)
+end
+
+-- Drives a hidden dial's ram toward its angle.
+local function dial(ram, joint: string, target: number)
+    local d = target - machine.joint(joint)
+    if math.abs(d) > 0.5 then
+        ram:ask(math.clamp(d / 10, -1, 1), 1)
+    end
+end
+
 function step(dt)
     clock += 1
+    local transport = machine.lever("transport_mode") >= 0.5
+    if machine.occupied() then
+        if machine.pressed("steer_mode_next") then
+            steerMode = (steerMode + 1) % 3
+            machine.toast(MODE_NAMES[steerMode + 1])
+        end
+        dial(steerRam, "steer_mode", steerMode * 30)
+        dial(travelRam, "transport", transport and 90 or 0)
+        if transport and machine.joint("mould_lift") < 0.54 then
+            mouldRam:ask(1, 1)      -- transport carries the mould right up
+        end
+    end
     local paveOn = machine.lever("pave") >= 0.5
     local lockLever = machine.lever("grade_lock") >= 0.5
     local lift = machine.joint("mould_lift")
@@ -268,7 +297,7 @@ function step(dt)
         log(string.format("grade lock at %.3f", lockY))
     end
 
-    local paving = paveOn and machine.running() and machine.forward_speed() > 0.01 and lift < 0.25
+    local paving = paveOn and not transport and machine.running() and machine.forward_speed() > 0.01 and lift < 0.25
     if paveOn and not wasPaving then
         if not hasTerrain then
             warnOnce("noloader", "Paving needs the mod loader's extended Luau")
@@ -311,7 +340,9 @@ function step(dt)
     if showWait <= 0 and loader ~= nil and loader.show ~= nil then
         showWait = 0.25
         local state
-        if not paveOn then
+        if transport then
+            state = "TRANSPORT (V for work)"
+        elseif not paveOn then
             state = "Paving off (N)"
         elseif not hasTerrain then
             state = "Paving needs the mod loader"
@@ -326,7 +357,8 @@ function step(dt)
         end
         local slab = string.format("%.1f m x %.2f m, mould %+.2f m", tune.slab_width, tune.slab_thickness, lift)
         local grade = lockOn and string.format("grade locked at %.2f", lockY) or (lockPending and "grade lock waits for the mould" or "grade follows the pan (G locks)")
-        pcall(loader.show, "bigdig_paver", string.format("%s | %s | %s | %.1f m3 laid", state, slab, grade, laidM3), 0.5)
+        pcall(loader.show, "bigdig_paver", string.format("%s | %s | %s | %s (C) | %.1f m3 laid", state, slab, grade,
+            MODE_NAMES[steerMode + 1], laidM3), 0.5)
     end
 
     logWait -= dt

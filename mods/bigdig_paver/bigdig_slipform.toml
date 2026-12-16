@@ -46,14 +46,14 @@ hull = true
 shape = [
   { box = [0.30, 0.225, 3.000], at = [4.300, 0.275, 0.0] },
   { box = [0.31, 0.62, 0.28], at = [4.300, -0.25, 2.700] },
-  { box = [0.25, 0.30, 0.930], at = [4.300, -1.180, 2.700] },
+  { box = [0.45, 0.30, 0.930], at = [4.300, -1.180, 2.700] },
   { box = [0.31, 0.62, 0.28], at = [4.300, -0.25, -2.700] },
-  { box = [0.25, 0.30, 0.930], at = [4.300, -1.180, -2.700] },
+  { box = [0.45, 0.30, 0.930], at = [4.300, -1.180, -2.700] },
   { box = [0.30, 0.225, 3.000], at = [-4.300, 0.275, 0.0] },
   { box = [0.31, 0.62, 0.28], at = [-4.300, -0.25, 2.700] },
-  { box = [0.25, 0.30, 0.930], at = [-4.300, -1.180, 2.700] },
+  { box = [0.45, 0.30, 0.930], at = [-4.300, -1.180, 2.700] },
   { box = [0.31, 0.62, 0.28], at = [-4.300, -0.25, -2.700] },
-  { box = [0.25, 0.30, 0.930], at = [-4.300, -1.180, -2.700] },
+  { box = [0.45, 0.30, 0.930], at = [-4.300, -1.180, -2.700] },
   { box = [4.000, 0.275, 0.25], at = [0.0, 0.325, 2.25] },
   { box = [4.000, 0.275, 0.25], at = [0.0, 0.325, -2.25] },
   { box = [1.40, 0.30, 2.00], at = [0.0, 0.30, 0.0] },
@@ -101,6 +101,52 @@ ask = "kit_lift.value"
 rate = 0.08
 relief = 600000
 
+# Two hidden dials the render script reads, as the game saves and sends every hinge: the steering mode (0 all-steer,
+# 30 front, 60 rear) and transport (0 work, 90 transport). Tiny boxes inside the frame; the step script drives them.
+[[body]]
+name = "steer_dial"
+mass = 5
+inertia = [0.05, 0.05, 0.05]
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.0, 0.30, -0.6], ground = false }]
+
+[[joint]]
+name = "steer_mode"
+kind = "hinge"
+parent = "hull"
+child = "steer_dial"
+at = [0.0, 0.30, -0.6]
+axis = [0.0, 1.0, 0.0]
+min_deg = -5
+max_deg = 65
+
+[[ram]]
+name = "steer_mode_ram"
+joint = "steer_mode"
+pump = "pump"
+rate_deg = 120
+
+[[body]]
+name = "travel_dial"
+mass = 5
+inertia = [0.05, 0.05, 0.05]
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.0, 0.30, -0.9], ground = false }]
+
+[[joint]]
+name = "transport"
+kind = "hinge"
+parent = "hull"
+child = "travel_dial"
+at = [0.0, 0.30, -0.9]
+axis = [0.0, 1.0, 0.0]
+min_deg = -5
+max_deg = 95
+
+[[ram]]
+name = "transport_ram"
+joint = "transport"
+pump = "pump"
+rate_deg = 30
+
 [[track_pair]]
 name = "tracks"
 x = 4.30
@@ -108,7 +154,7 @@ axle_y = -1.200
 stations = 8
 spacing = 0.94
 radius = 0.40
-width = 0.50
+width = 0.90
 seat = 0.002
 friction = 1.0
 keyed = 0.6
@@ -116,7 +162,7 @@ shear_gain = 0.5
 wear = 2
 flat_length = 0.94
 longitudinal_friction = 2.0
-lateral_friction = 1.0
+lateral_friction = 0.55
 rolling_resistance = 0.05
 compact_depth = 0.4
 
@@ -141,12 +187,12 @@ left = "travel.left"
 right = "travel.right"
 brake = "brake.value"
 range = { share = "range.value" }
-rimpull = 420000
-top_speed = 1.0
+rimpull = 480000
+top_speed = 3.0
 stroke_s = 0.8
 brake_rise_s = 0.15
-pivot_speed = 0.12
-turn_speed = 0.20
+pivot_speed = 0.80
+turn_speed = 0.75
 load_sense = 1.0
 
 [[seat]]
@@ -183,7 +229,7 @@ kind = "hold"
 [[control]]
 name = "range"
 kind = "select"
-positions = [0.15, 0.4, 1.0]
+positions = [0.05, 0.17, 1.0]
 start = 0
 
 [[control]]
@@ -210,6 +256,22 @@ kind = "toggle"
 key = "G"
 pad = "d-pad up"
 stick = "right hat up"
+
+[[control]]
+name = "steer_mode_next"
+label = "Steering mode (all / front / rear)"
+kind = "press"
+key = "C"
+pad = "d-pad right"
+stick = "right hat right"
+
+[[control]]
+name = "transport_mode"
+label = "Transport mode (pods 90, mould up)"
+kind = "toggle"
+key = "V"
+pad = "d-pad down"
+stick = "right hat down"
 
 [[control]]
 name = "horn"

@@ -29,7 +29,7 @@ LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
 
 MOD_ID = "bigdig_paver"
 ITEM = "bigdig_slipform"
-VERSION = 6
+VERSION = 7
 MESH = "bigdig_paver"
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -41,7 +41,7 @@ A = 0.62                   # half the idler spacing in a pod
 RP = 0.36                  # the shoe loop's radius round an idler (path line: the shoes' grouser base)
 HUB = G + 0.04 + RP        # idler hubs: path bottom 4 cm (the grousers) over the ground
 TOP = HUB + RP             # path's top run
-TW = 0.25                  # half the track width
+TW = 0.45                  # half the track width (0.9 m pads)
 PITCH = 0.19               # shoe pitch
 BEAM_Y1, BEAM_Y2 = 0.20, 0.32   # the two hidden runs through the side beam
 LEG_DZ = 0.12              # the two hidden runs down each leg, either side of its centre
@@ -276,9 +276,6 @@ def build_model():
             frame.span(P, WHITE, (x - 0.31, -0.35, zc - 0.28), (x + 0.31, 0.05, zc + 0.28))
             frame.span(S, CHROME, (x - 0.27, TOP - 0.06, zc - 0.25), (x + 0.27, -0.35, zc + 0.25))
             frame.span(D, DARK, (x - 0.33, -0.40, zc - 0.30), (x + 0.33, -0.33, zc + 0.30))   # the collar
-            # track pod: side plates inside the loop, a top cover between the idlers
-            frame.span(D, DARK, (x - 0.19, HUB - 0.20, zc - A), (x + 0.19, HUB + 0.22, zc + A))
-            frame.span(P, WHITE, (x - 0.20, HUB - 0.05, zc - A - 0.05), (x + 0.20, HUB + 0.18, zc + A + 0.05))
     for zc, zl in ((2.25, 0.25), (-2.25, 0.25)):
         frame.span(P, WHITE, (-XT + 0.30, 0.05, zc - zl), (XT - 0.30, 0.60, zc + zl))
     frame.span(P, WHITE, (-1.40, 0.00, -2.00), (1.40, 0.60, 2.00))
@@ -366,39 +363,43 @@ def build_model():
         frame.span(L, LAMP, (x - 0.12, 0.30, 2.50), (x + 0.12, 0.45, 2.53))
         frame.span("lamp", RED, (x - 0.12, 0.30, -2.53), (x + 0.12, 0.45, -2.50))
 
-    # --- rig parts: idlers, rollers and shoes, children of the frame
-    wheels, shoes = [], []
-    for side, sx in ((1, 1), (-1, -1)):
-        x = sx * XT
-        n = 0
-        for zc in (ZF, ZR):
+    # --- the four track pods, each its own part turned by the render script about its leg (pod_xx_axis above it):
+    #     side plates, top cover, idlers, rollers and the shoes all round it, fixed to the pod so it swings whole
+    pods = []
+    for zc, fr in ((ZF, "f"), (ZR, "r")):
+        for sx, lr in ((1, "l"), (-1, "r")):
+            x = sx * XT
+            pod = Part("pod_%s%s" % (fr, lr), (x, HUB, zc), frame)
+            Part(pod.name + "_axis", (x, HUB + 1.0, zc), pod)
+            pod.span(D, DARK, (x - TW + 0.06, HUB - 0.20, zc - A), (x + TW - 0.06, HUB + 0.22, zc + A))
+            pod.span(P, WHITE, (x - TW + 0.04, HUB - 0.05, zc - A - 0.05), (x + TW - 0.04, HUB + 0.18, zc + A + 0.05))
+            pod.span(P, WHITE, (x - 0.30, HUB + 0.18, zc - 0.30), (x + 0.30, TOP - 0.06, zc + 0.30))   # the turntable
             for z in (zc - A, zc + A):
-                w = Part("wheel_%s_%d" % ("l" if side > 0 else "r", n), (x, HUB, z), frame); n += 1
-                w.cyl(S, STEEL, (x - 0.17, HUB, z), (x + 0.17, HUB, z), RP - 0.06, 20)
-                w.cyl(D, DARK, (x - 0.19, HUB, z), (x + 0.19, HUB, z), 0.10, 10)
-                for k in range(4):     # spokes so the turn shows
-                    a = math.pi * k / 4
-                    w.box(D, DARK, (x + 0.175 * sx, HUB, z), (0.01, 0.24, 0.035),
-                          ((1, 0, 0), (0, math.cos(a), math.sin(a)), (0, -math.sin(a), math.cos(a))))
-                wheels.append((w.name, side, RP - 0.06))
+                pod.cyl(S, STEEL, (x - TW + 0.08, HUB, z), (x + TW - 0.08, HUB, z), RP - 0.06, 20)
+                pod.cyl(D, DARK, (x - TW + 0.06, HUB, z), (x + TW - 0.06, HUB, z), 0.10, 10)
             for dz in (-0.30, 0.0, 0.30):
                 ry = HUB - RP + 0.06 + 0.10
-                w = Part("wheel_%s_%d" % ("l" if side > 0 else "r", n), (x, ry, zc + dz), frame); n += 1
-                w.cyl(S, STEEL, (x - 0.15, ry, zc + dz), (x + 0.15, ry, zc + dz), 0.10, 12)
-                w.box(D, DARK, (x + 0.155 * sx, ry, zc + dz), (0.01, 0.08, 0.02))
-                wheels.append((w.name, side, 0.10))
-    pts = loop_points()
-    length = sum(math.dist(pts[i], pts[(i + 1) % len(pts)]) for i in range(len(pts)))
-    nshoe = int(round(length / PITCH))
+                pod.cyl(S, STEEL, (x - TW + 0.10, ry, zc + dz), (x + TW - 0.10, ry, zc + dz), 0.10, 12)
+            loop = [(zc - A, HUB - RP), (zc + A, HUB - RP)] + arc(zc + A, HUB, RP, -90, 90)[1:] + \
+                   [(zc - A, TOP)] + arc(zc - A, HUB, RP, 90, 270)[1:-1]
+            length = sum(math.dist(loop[i], loop[(i + 1) % len(loop)]) for i in range(len(loop)))
+            n = int(round(length / PITCH))
+            for i in range(n):
+                z0, y0 = loop_at(loop, i * length / n)
+                z1, y1 = loop_at(loop, (i * length / n + 0.02) % length)
+                t = norm((0.0, y1 - y0, z1 - z0))
+                inward = (0.0, t[2], -t[1])
+                axes = ((1, 0, 0), inward, t)
+                pod.box(D, DARK, add((x, y0, z0), mul(inward, 0.03)), (TW, 0.03, 0.085), axes)
+                pod.box(D, DARK, add((x, y0, z0), mul(inward, -0.02)), (TW, 0.02, 0.02), axes)
+            pods.append(pod.name)
+    # The game draws plain belts of its own under a tracked machine unless the rig draws shoes: one tiny shoe a
+    # side runs round a tiny loop hidden inside each side beam.
+    shoes = []
     for side, sx in ((1, 1), (-1, -1)):
-        x = sx * XT
-        for i in range(nshoe):
-            ph = (i + 0.5) * length / nshoe
-            z, y = loop_at(pts, ph)
-            s = Part("shoe_%s_%03d" % ("l" if side > 0 else "r", i), (x, y, z), frame)
-            s.span(D, DARK, (x - TW, y, z - 0.085), (x + TW, y + 0.06, z + 0.085))     # the plate, inward
-            s.span(D, DARK, (x - TW, y - 0.04, z - 0.02), (x + TW, y, z + 0.02))       # the grouser, outward
-            shoes.append((s.name, side, ph))
+        sh = Part("shoe_%s" % ("l" if side > 0 else "r"), (sx * XT, 0.25, 0.0), frame)
+        sh.span(D, DARK, (sx * XT - 0.02, 0.24, -0.02), (sx * XT + 0.02, 0.26, 0.02))
+        shoes.append((sh.name, side, 0.0))
 
     # --- the paving kit, hung from the frame on the slider: pan, mould, side forms, tamper, vibrators, plow,
     #     augers, correcting beam and finishing pan
@@ -441,7 +442,8 @@ def build_model():
             u = (0, math.cos(ang), math.sin(ang))
             a.box(S, STEEL, add((x, AY, AZ), mul(u, 0.175)), (0.035, 0.105, 0.012), ((1, 0, 0), u, cross((1, 0, 0), u)))
         augers.append(nm)
-    return roots, dict(wheels=wheels, shoes=shoes, path=pts, length=length, tow=tow, augers=augers)
+    return roots, dict(shoes=shoes, path=[(-0.1, 0.22), (0.1, 0.22), (0.1, 0.28), (-0.1, 0.28)], length=0.52,
+                       tow=tow, augers=augers, pods=pods)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -457,7 +459,7 @@ def item_toml(info):
         hull_shapes.append("{ box = [0.30, 0.225, %.3f], at = [%.3f, 0.275, 0.0] }" % ((ZF - ZR) / 2 + 0.30, x))
         for zc in (ZF, ZR):
             hull_shapes.append("{ box = [0.31, 0.62, 0.28], at = [%.3f, -0.25, %.3f] }" % (x, zc))
-            hull_shapes.append("{ box = [0.25, 0.30, %.3f], at = [%.3f, %.3f, %.3f] }" % (A + RP - 0.05, x, HUB + 0.02, zc))
+            hull_shapes.append("{ box = [%.2f, 0.30, %.3f], at = [%.3f, %.3f, %.3f] }" % (TW, A + RP - 0.05, x, HUB + 0.02, zc))
     hull_shapes += [
         "{ box = [%.3f, 0.275, 0.25], at = [0.0, 0.325, 2.25] }" % (XT - 0.30),
         "{ box = [%.3f, 0.275, 0.25], at = [0.0, 0.325, -2.25] }" % (XT - 0.30),
@@ -555,6 +557,52 @@ ask = "kit_lift.value"
 rate = 0.08
 relief = 600000
 
+# Two hidden dials the render script reads, as the game saves and sends every hinge: the steering mode (0 all-steer,
+# 30 front, 60 rear) and transport (0 work, 90 transport). Tiny boxes inside the frame; the step script drives them.
+[[body]]
+name = "steer_dial"
+mass = 5
+inertia = [0.05, 0.05, 0.05]
+shape = [{{ box = [0.02, 0.02, 0.02], at = [0.0, 0.30, -0.6], ground = false }}]
+
+[[joint]]
+name = "steer_mode"
+kind = "hinge"
+parent = "hull"
+child = "steer_dial"
+at = [0.0, 0.30, -0.6]
+axis = [0.0, 1.0, 0.0]
+min_deg = -5
+max_deg = 65
+
+[[ram]]
+name = "steer_mode_ram"
+joint = "steer_mode"
+pump = "pump"
+rate_deg = 120
+
+[[body]]
+name = "travel_dial"
+mass = 5
+inertia = [0.05, 0.05, 0.05]
+shape = [{{ box = [0.02, 0.02, 0.02], at = [0.0, 0.30, -0.9], ground = false }}]
+
+[[joint]]
+name = "transport"
+kind = "hinge"
+parent = "hull"
+child = "travel_dial"
+at = [0.0, 0.30, -0.9]
+axis = [0.0, 1.0, 0.0]
+min_deg = -5
+max_deg = 95
+
+[[ram]]
+name = "transport_ram"
+joint = "transport"
+pump = "pump"
+rate_deg = 30
+
 [[track_pair]]
 name = "tracks"
 x = {XT:.2f}
@@ -570,7 +618,7 @@ shear_gain = 0.5
 wear = 2
 flat_length = 0.94
 longitudinal_friction = 2.0
-lateral_friction = 1.0
+lateral_friction = 0.55
 rolling_resistance = 0.05
 compact_depth = 0.4
 
@@ -595,12 +643,12 @@ left = "travel.left"
 right = "travel.right"
 brake = "brake.value"
 range = {{ share = "range.value" }}
-rimpull = 420000
-top_speed = 1.0
+rimpull = 480000
+top_speed = 3.0
 stroke_s = 0.8
 brake_rise_s = 0.15
-pivot_speed = 0.12
-turn_speed = 0.20
+pivot_speed = 0.80
+turn_speed = 0.75
 load_sense = 1.0
 
 [[seat]]
@@ -637,7 +685,7 @@ kind = "hold"
 [[control]]
 name = "range"
 kind = "select"
-positions = [0.15, 0.4, 1.0]
+positions = [0.05, 0.17, 1.0]
 start = 0
 
 [[control]]
@@ -664,6 +712,22 @@ kind = "toggle"
 key = "G"
 pad = "d-pad up"
 stick = "right hat up"
+
+[[control]]
+name = "steer_mode_next"
+label = "Steering mode (all / front / rear)"
+kind = "press"
+key = "C"
+pad = "d-pad right"
+stick = "right hat right"
+
+[[control]]
+name = "transport_mode"
+label = "Transport mode (pods 90, mould up)"
+kind = "toggle"
+key = "V"
+pad = "d-pad down"
+stick = "right hat down"
 
 [[control]]
 name = "horn"
@@ -782,13 +846,11 @@ pitch = 0.954
 
 def rig_toml(info):
     pts = ", ".join("[%.5f, %.5f]" % p for p in info["path"])
-    out = ["# Belt shoes on one loop per side that runs round both track pods: along each pod's bottom, round its idlers and",
-           "# over its top, and between the pods hidden up the legs and through the side beam.",
+    out = ["# The pods carry their own shoes and swing whole (the render script turns them), so the belt here is only one",
+           "# tiny shoe a side hidden in the side beam: with a belt in the rig the game draws no plain tracks of its own.",
            "[path]", "points = [%s]" % pts, "length = %.6f" % info["length"], ""]
     for name, side, ph in info["shoes"]:
         out += ["[[track]]", 'node = "%s"' % name, "side = %d" % side, "phase_m = %.6f" % ph, ""]
-    for name, side, r in info["wheels"]:
-        out += ["[[wheel]]", 'node = "%s"' % name, "side = %d" % side, "radius_m = %.3f" % r, ""]
     return "\n".join(out)
 
 
@@ -825,6 +887,11 @@ local CUT_Z = 2.05                                   -- the spreader plow
 local CANDIDATES = { 7, 8, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15, 0 }
 
 local hull = machine.body("hull")
+local steerRam = machine.ram("steer_mode_ram")
+local travelRam = machine.ram("transport_ram")
+local mouldRam = machine.ram("mould_ram")
+local steerMode = 0          -- 0 all-steer, 1 front, 2 rear: kept on the hidden steer_mode dial (0 / 30 / 60 degrees)
+local MODE_NAMES = { "Steering: all pods", "Steering: front pods", "Steering: rear pods" }
 local hasTerrain = terrain ~= nil and terrain.fill ~= nil and terrain.dig ~= nil and terrain.height ~= nil
 
 local concreteId: number? = nil
@@ -1052,8 +1119,32 @@ local function measure()
     samples = keep
 end
 
+function start()
+    steerMode = math.clamp(math.floor((machine.joint("steer_mode") + 15) / 30), 0, 2)
+end
+
+-- Drives a hidden dial's ram toward its angle.
+local function dial(ram, joint: string, target: number)
+    local d = target - machine.joint(joint)
+    if math.abs(d) > 0.5 then
+        ram:ask(math.clamp(d / 10, -1, 1), 1)
+    end
+end
+
 function step(dt)
     clock += 1
+    local transport = machine.lever("transport_mode") >= 0.5
+    if machine.occupied() then
+        if machine.pressed("steer_mode_next") then
+            steerMode = (steerMode + 1) % 3
+            machine.toast(MODE_NAMES[steerMode + 1])
+        end
+        dial(steerRam, "steer_mode", steerMode * 30)
+        dial(travelRam, "transport", transport and 90 or 0)
+        if transport and machine.joint("mould_lift") < 0.54 then
+            mouldRam:ask(1, 1)      -- transport carries the mould right up
+        end
+    end
     local paveOn = machine.lever("pave") >= 0.5
     local lockLever = machine.lever("grade_lock") >= 0.5
     local lift = machine.joint("mould_lift")
@@ -1073,7 +1164,7 @@ function step(dt)
         log(string.format("grade lock at %.3f", lockY))
     end
 
-    local paving = paveOn and machine.running() and machine.forward_speed() > 0.01 and lift < 0.25
+    local paving = paveOn and not transport and machine.running() and machine.forward_speed() > 0.01 and lift < 0.25
     if paveOn and not wasPaving then
         if not hasTerrain then
             warnOnce("noloader", "Paving needs the mod loader's extended Luau")
@@ -1116,7 +1207,9 @@ function step(dt)
     if showWait <= 0 and loader ~= nil and loader.show ~= nil then
         showWait = 0.25
         local state
-        if not paveOn then
+        if transport then
+            state = "TRANSPORT (V for work)"
+        elseif not paveOn then
             state = "Paving off (N)"
         elseif not hasTerrain then
             state = "Paving needs the mod loader"
@@ -1131,7 +1224,8 @@ function step(dt)
         end
         local slab = string.format("%.1f m x %.2f m, mould %+.2f m", tune.slab_width, tune.slab_thickness, lift)
         local grade = lockOn and string.format("grade locked at %.2f", lockY) or (lockPending and "grade lock waits for the mould" or "grade follows the pan (G locks)")
-        pcall(loader.show, "bigdig_paver", string.format("%s | %s | %s | %.1f m3 laid", state, slab, grade, laidM3), 0.5)
+        pcall(loader.show, "bigdig_paver", string.format("%s | %s | %s | %s (C) | %.1f m3 laid", state, slab, grade,
+            MODE_NAMES[steerMode + 1], laidM3), 0.5)
     end
 
     logWait -= dt
@@ -1146,17 +1240,55 @@ function step(dt)
 end
 '''
 
-RENDER = r'''-- Big Dig Slipform Paver: the spreader augers turn while the engine runs and the mould is down (render script, on
--- every game that has the machine).
+RENDER = r'''-- Big Dig Slipform Paver: drawn motion (render script, on every game that has the machine).
+--   * the spreader augers turn while the engine runs and the mould is down;
+--   * the four track pods swing about their legs with the turn the belts make (the machine steers by its belts,
+--     the game's only tracked steering): all-steer swings front and rear pods opposite ways, front-steer the front
+--     pair only, rear-steer the rear pair only, as the hidden steer_mode dial says; transport (its dial 0 to 90)
+--     swings all four round 90 degrees.
 local left = machine.part("auger_l")
 local right = machine.part("auger_r")
+local pods = {
+    { part = machine.part("pod_fl"), front = true },
+    { part = machine.part("pod_fr"), front = true },
+    { part = machine.part("pod_rl"), front = false },
+    { part = machine.part("pod_rr"), front = false },
+}
+local GAUGE = 8.6            -- metres between the belts
+local ARM = 2.7              -- each pod's distance from the machine's middle, along it
+local MAX_DEG = 40
 local angle = 0
+local cur = { 0, 0, 0, 0 }
+
+local function steerAngle(w: number, v: number, arm: number): number
+    if math.abs(w) < 0.004 or arm == 0 then return 0 end
+    local a = math.deg(math.atan2(w * arm, math.abs(v)))
+    if v < -0.02 then a = -a end
+    return math.clamp(a, -MAX_DEG, MAX_DEG)
+end
 
 function render(dt)
     if machine.running() and machine.joint("mould_lift") < 0.25 then
         angle = (angle + dt * 200) % 360
         left:turn(angle)
         right:turn(-angle)
+    end
+
+    local mode = math.clamp(math.floor((machine.joint("steer_mode") + 15) / 30), 0, 2)
+    local travel = math.clamp(machine.joint("transport") / 90, 0, 1)
+    local l, r = machine.track_speed()
+    local v = (l + r) / 2
+    local w = (r - l) / GAUGE          -- positive turning left
+    local frontArm, rearArm = ARM, -ARM
+    if mode == 1 then frontArm, rearArm = 2 * ARM, 0
+    elseif mode == 2 then frontArm, rearArm = 0, -2 * ARM end
+    local fa = steerAngle(w, v, frontArm)
+    local ra = steerAngle(w, v, rearArm)
+    for i, pod in pods do
+        local target = (pod.front and fa or ra) * (1 - travel) + 90 * travel
+        local step = 70 * dt
+        cur[i] += math.clamp(target - cur[i], -step, step)
+        pod.part:turn(cur[i])
     end
 end
 '''
@@ -1168,8 +1300,7 @@ def main():
     roots, info = build_model()
     glb = os.path.join(OUT, MESH + ".glb")
     tris, nparts = write_glb(glb, roots)
-    print("model: %d triangles, %d parts, %d shoes a side on a %.2f m loop, %d wheels" % (
-        tris, nparts, len(info["shoes"]) // 2, info["length"], len(info["wheels"])))
+    print("model: %d triangles, %d parts, pods %s" % (tris, nparts, ", ".join(info["pods"])))
     with open(os.path.join(OUT, ITEM + ".toml"), "w", encoding="utf-8", newline="\n") as f:
         f.write(item_toml(info))
     with open(os.path.join(OUT, MESH + "_rig.toml"), "w", encoding="utf-8", newline="\n") as f:
@@ -1190,7 +1321,7 @@ def main():
     if r.returncode:
         sys.exit(1)
     os.remove(glb)     # the game reads the .mesh; the GLB is made again on every run
-    r = subprocess.run(["uv", "run", os.path.join(ZIP, "tools", "mod_walk.py"), OUT, "--skip", "^(shoe_|wheel_|auger_)"],
+    r = subprocess.run(["uv", "run", os.path.join(ZIP, "tools", "mod_walk.py"), OUT, "--skip", "^(shoe_|auger_)"],
                        capture_output=True, text=True)
     print("mod_walk:", (r.stdout + r.stderr).strip()[-1500:])
     if r.returncode:
