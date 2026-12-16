@@ -476,3 +476,39 @@ turn_deg = 0
 height = 0.1398
 width = 0.02
 step = 0.03
+
+[[recovery]]
+body = "rocker"
+side = "front"
+at = [0.0025, 3.9694, 12.4269]
+through = [0.0000, -0.5394, 0.8420]
+face = [0.0000, 0.8420, 0.5394]
+drawn = false
+name = "link_clevis"
+
+[[recovery]]
+body = "bucket"
+side = "front"
+at = [0.2320, 3.6868, 12.9523]
+through = [0.0000, -0.3401, 0.9404]
+face = [0.0000, 0.9404, 0.3401]
+drawn = false
+name = "coupler_clevis"
+
+[[recovery]]
+body = "frame"
+side = "front"
+at = [-0.0085, 0.9620, 1.3769]
+through = [1.0000, 0.0000, 0.0000]
+face = [0.0000, 0.0000, 1.0000]
+drawn = false
+name = "clevis"
+
+[[recovery]]
+body = "frame"
+side = "rear"
+at = [0.0099, 0.9620, -1.3823]
+through = [1.0000, 0.0000, 0.0000]
+face = [0.0000, 0.0000, -1.0000]
+drawn = false
+name = "clevis"

@@ -30,7 +30,7 @@ YELLOW = os.path.join(ROOT, "reference", "cat_yellow")
 BUILT = os.path.join(ROOT, "mods")
 OUT = os.path.join(ROOT, "mods_yellow")
 LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
-VERSIONS = {"bigdig395": 26, "bigdig_d11": 22, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
+VERSIONS = {"bigdig395": 27, "bigdig_d11": 22, "bigdig988": 26}     # above the yellow packages' 12, 14, 16
 # The Mods page's author line (at most 64 bytes). The 395's and D11's models are Roughneck Modding
 # Crew's, used with their permission (the user, 2026-12-14). The 988's model is from the user's
 # "CAT 988 V19" zip, a personal conversion of unknown origin: left as it was.
@@ -238,6 +238,10 @@ def excavator_tweaks(dst, item):
     print("  %s: oversize gland rings off %d cylinder barrels" % (item, n))
     hang_flap(mesh)
     print("  %s: exhaust flap hung over the rear-facing outlet, opening backward" % item)
+    import linkage395
+    r = linkage395.fix(dst, item)
+    print("  %s: H-link %.3f -> %.3f m onto the coupler's upper pin, rod eye round, chain points %s" % (
+        item, r["link"][0], r["link"][1], ", ".join("%s %s" % (n, s) for n, s, _ in r["points"])))
 
 
 def hang_flap(mesh):

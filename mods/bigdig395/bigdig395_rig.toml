@@ -610,5 +610,5 @@ base = "link_base"
 end = "link_pin"
 barrel = "bucket_link"
 shaft = "link_tail"
-barrel_length_m = 1.086263
+barrel_length_m = 0.899526
 pin_axis = [1, 0, 0]

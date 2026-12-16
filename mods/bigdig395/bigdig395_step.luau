@@ -77,7 +77,7 @@ end
 local SZ,SY = 3.1369152069091797, 0.04744410514831543
 local JZ,JY = 3.1369152069091797, 1.1412394046783447
 local BZ,BY = 3.8145904541015625, 0.0
-local KZ,KY = 4.054590454101563, 0.56
+local KZ,KY = 3.894338, 0.656000
 local L = math.sqrt((JZ-SZ)^2+(JY-SY)^2)
 local M = math.sqrt((KZ-JZ)^2+(KY-JY)^2)
 local rest = math.atan2(JY-SY,JZ-SZ)
