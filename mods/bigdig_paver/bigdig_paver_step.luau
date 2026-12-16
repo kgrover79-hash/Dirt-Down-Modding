@@ -21,7 +21,6 @@ local CANDIDATES = { 7, 8, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15, 0 }
 
 local hull = machine.body("hull")
 local steerRam = machine.ram("steer_mode_ram")
-local travelRam = machine.ram("transport_ram")
 local mouldRam = machine.ram("mould_ram")
 local steerMode = 0          -- 0 all-steer, 1 front, 2 rear: kept on the hidden steer_mode dial (0 / 30 / 60 degrees)
 local MODE_NAMES = { "Steering: all pods", "Steering: front pods", "Steering: rear pods" }
@@ -273,7 +272,6 @@ function step(dt)
             machine.toast(MODE_NAMES[steerMode + 1])
         end
         dial(steerRam, "steer_mode", steerMode * 30)
-        dial(travelRam, "transport", transport and 90 or 0)
         if transport and machine.joint("mould_lift") < 0.54 then
             mouldRam:ask(1, 1)      -- transport carries the mould right up
         end
@@ -357,7 +355,7 @@ function step(dt)
         end
         local slab = string.format("%.1f m x %.2f m, mould %+.2f m", tune.slab_width, tune.slab_thickness, lift)
         local grade = lockOn and string.format("grade locked at %.2f", lockY) or (lockPending and "grade lock waits for the mould" or "grade follows the pan (G locks)")
-        pcall(loader.show, "bigdig_paver", string.format("%s | %s | %s | %s (C) | %.1f m3 laid", state, slab, grade,
+        pcall(loader.show, "bigdig_paver", string.format("%s | %s | %s | %s (X) | %.1f m3 laid", state, slab, grade,
             MODE_NAMES[steerMode + 1], laidM3), 0.5)
     end
 

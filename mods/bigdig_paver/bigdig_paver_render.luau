@@ -2,8 +2,7 @@
 --   * the spreader augers turn while the engine runs and the mould is down;
 --   * the four track pods swing about their legs with the turn the belts make (the machine steers by its belts,
 --     the game's only tracked steering): all-steer swings front and rear pods opposite ways, front-steer the front
---     pair only, rear-steer the rear pair only, as the hidden steer_mode dial says; transport (its dial 0 to 90)
---     swings all four round 90 degrees.
+--     pair only, rear-steer the rear pair only, as the hidden steer_mode dial says.
 local left = machine.part("auger_l")
 local right = machine.part("auger_r")
 local pods = {
@@ -33,7 +32,6 @@ function render(dt)
     end
 
     local mode = math.clamp(math.floor((machine.joint("steer_mode") + 15) / 30), 0, 2)
-    local travel = math.clamp(machine.joint("transport") / 90, 0, 1)
     local l, r = machine.track_speed()
     local v = (l + r) / 2
     local w = (r - l) / GAUGE          -- positive turning left
@@ -43,7 +41,7 @@ function render(dt)
     local fa = steerAngle(w, v, frontArm)
     local ra = steerAngle(w, v, rearArm)
     for i, pod in pods do
-        local target = (pod.front and fa or ra) * (1 - travel) + 90 * travel
+        local target = pod.front and fa or ra
         local step = 70 * dt
         cur[i] += math.clamp(target - cur[i], -step, step)
         pod.part:turn(cur[i])

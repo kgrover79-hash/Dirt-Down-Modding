@@ -29,7 +29,7 @@ LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
 
 MOD_ID = "bigdig_paver"
 ITEM = "bigdig_slipform"
-VERSION = 7
+VERSION = 8
 MESH = "bigdig_paver"
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -557,8 +557,8 @@ ask = "kit_lift.value"
 rate = 0.08
 relief = 600000
 
-# Two hidden dials the render script reads, as the game saves and sends every hinge: the steering mode (0 all-steer,
-# 30 front, 60 rear) and transport (0 work, 90 transport). Tiny boxes inside the frame; the step script drives them.
+# A hidden dial the render script reads, as the game saves and sends every hinge: the steering mode (0 all-steer,
+# 30 front, 60 rear). A tiny box inside the frame; the step script drives it.
 [[body]]
 name = "steer_dial"
 mass = 5
@@ -580,28 +580,6 @@ name = "steer_mode_ram"
 joint = "steer_mode"
 pump = "pump"
 rate_deg = 120
-
-[[body]]
-name = "travel_dial"
-mass = 5
-inertia = [0.05, 0.05, 0.05]
-shape = [{{ box = [0.02, 0.02, 0.02], at = [0.0, 0.30, -0.9], ground = false }}]
-
-[[joint]]
-name = "transport"
-kind = "hinge"
-parent = "hull"
-child = "travel_dial"
-at = [0.0, 0.30, -0.9]
-axis = [0.0, 1.0, 0.0]
-min_deg = -5
-max_deg = 95
-
-[[ram]]
-name = "transport_ram"
-joint = "transport"
-pump = "pump"
-rate_deg = 30
 
 [[track_pair]]
 name = "tracks"
@@ -717,13 +695,13 @@ stick = "right hat up"
 name = "steer_mode_next"
 label = "Steering mode (all / front / rear)"
 kind = "press"
-key = "C"
+key = "X"
 pad = "d-pad right"
 stick = "right hat right"
 
 [[control]]
 name = "transport_mode"
-label = "Transport mode (pods 90, mould up)"
+label = "Transport mode (mould up, no paving)"
 kind = "toggle"
 key = "V"
 pad = "d-pad down"
@@ -888,7 +866,6 @@ local CANDIDATES = { 7, 8, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15, 0 }
 
 local hull = machine.body("hull")
 local steerRam = machine.ram("steer_mode_ram")
-local travelRam = machine.ram("transport_ram")
 local mouldRam = machine.ram("mould_ram")
 local steerMode = 0          -- 0 all-steer, 1 front, 2 rear: kept on the hidden steer_mode dial (0 / 30 / 60 degrees)
 local MODE_NAMES = { "Steering: all pods", "Steering: front pods", "Steering: rear pods" }
@@ -1140,7 +1117,6 @@ function step(dt)
             machine.toast(MODE_NAMES[steerMode + 1])
         end
         dial(steerRam, "steer_mode", steerMode * 30)
-        dial(travelRam, "transport", transport and 90 or 0)
         if transport and machine.joint("mould_lift") < 0.54 then
             mouldRam:ask(1, 1)      -- transport carries the mould right up
         end
@@ -1224,7 +1200,7 @@ function step(dt)
         end
         local slab = string.format("%.1f m x %.2f m, mould %+.2f m", tune.slab_width, tune.slab_thickness, lift)
         local grade = lockOn and string.format("grade locked at %.2f", lockY) or (lockPending and "grade lock waits for the mould" or "grade follows the pan (G locks)")
-        pcall(loader.show, "bigdig_paver", string.format("%s | %s | %s | %s (C) | %.1f m3 laid", state, slab, grade,
+        pcall(loader.show, "bigdig_paver", string.format("%s | %s | %s | %s (X) | %.1f m3 laid", state, slab, grade,
             MODE_NAMES[steerMode + 1], laidM3), 0.5)
     end
 
@@ -1244,8 +1220,7 @@ RENDER = r'''-- Big Dig Slipform Paver: drawn motion (render script, on every ga
 --   * the spreader augers turn while the engine runs and the mould is down;
 --   * the four track pods swing about their legs with the turn the belts make (the machine steers by its belts,
 --     the game's only tracked steering): all-steer swings front and rear pods opposite ways, front-steer the front
---     pair only, rear-steer the rear pair only, as the hidden steer_mode dial says; transport (its dial 0 to 90)
---     swings all four round 90 degrees.
+--     pair only, rear-steer the rear pair only, as the hidden steer_mode dial says.
 local left = machine.part("auger_l")
 local right = machine.part("auger_r")
 local pods = {
@@ -1275,7 +1250,6 @@ function render(dt)
     end
 
     local mode = math.clamp(math.floor((machine.joint("steer_mode") + 15) / 30), 0, 2)
-    local travel = math.clamp(machine.joint("transport") / 90, 0, 1)
     local l, r = machine.track_speed()
     local v = (l + r) / 2
     local w = (r - l) / GAUGE          -- positive turning left
@@ -1285,7 +1259,7 @@ function render(dt)
     local fa = steerAngle(w, v, frontArm)
     local ra = steerAngle(w, v, rearArm)
     for i, pod in pods do
-        local target = (pod.front and fa or ra) * (1 - travel) + 90 * travel
+        local target = pod.front and fa or ra
         local step = 70 * dt
         cur[i] += math.clamp(target - cur[i], -step, step)
         pod.part:turn(cur[i])
