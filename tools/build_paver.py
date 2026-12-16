@@ -29,7 +29,7 @@ LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
 
 MOD_ID = "bigdig_paver"
 ITEM = "bigdig_slipform"
-VERSION = 12
+VERSION = 13
 MESH = "bigdig_paver"
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -336,13 +336,12 @@ def build_model():
     for (x, z) in ((1.45, 2.55), (2.70, 2.55), (3.90, 2.55), (3.90, 1.10), (3.90, -0.35), (1.45, -0.35), (1.45, 0.50)):
         frame.cyl(P, WHITE, (x, DECK_Y, z), (x, DECK_Y + 1.00, z), 0.03, 8)
     # console: a pedestal and a sloped desk with its screen and switches
-    CONSOLE = (0.30, 0.31, 0.33)       # mid grey, so it reads in the canopy's shade
     DESK_DROP = 0.25                   # v11: 25 cm lower, under the driver's line of sight
-    frame.span(D, CONSOLE, (2.20, DECK_Y, 1.75), (3.10, DECK_Y + 0.95 - DESK_DROP, 2.15))
+    frame.span(P, WHITE, (2.20, DECK_Y, 1.75), (3.10, DECK_Y + 0.95 - DESK_DROP, 2.15))     # v13: machine yellow
     # the desk slopes up away from the seat, its face toward the driver
     dn, dup, dright = norm((0, 0.8, -0.6)), norm((0, 0.6, 0.8)), (-1.0, 0.0, 0.0)
     dc = (2.65, DECK_Y + 1.05 - DESK_DROP, 1.88)
-    frame.box(D, CONSOLE, dc, (0.50, 0.03, 0.28), ((1, 0, 0), dn, dup))
+    frame.box(P, WHITE, dc, (0.50, 0.03, 0.28), ((1, 0, 0), dn, dup))
     screen = Part("gauge_screen", add(dc, mul(dn, 0.04)), frame)       # self-lit: a display glow
     screen.box(R, (0.10, 0.24, 0.30), add(dc, mul(dn, 0.04)), (0.22, 0.012, 0.13), ((1, 0, 0), dn, dup))
     # four dials beside the screen. Face, ticks and dot are one self-lit part per dial, the needle another the render
@@ -376,7 +375,7 @@ def build_model():
     # canopy on four posts
     for (x, z) in ((1.55, -0.25), (3.85, -0.25), (1.55, 2.45), (3.85, 2.45)):
         frame.span(P, WHITE, (x - 0.05, DECK_Y, z - 0.05), (x + 0.05, 3.00, z + 0.05))
-    # the roof: a frame round a big glass window, so the sun reaches the deck
+    # the roof: a frame round a big opening, so the sun reaches the deck
     WX0, WX1, WZ0, WZ1 = 1.80, 3.60, 0.05, 2.20
     for lo, hi in (((1.45, 3.00, -0.35), (3.95, 3.10, WZ0)), ((1.45, 3.00, WZ1), (3.95, 3.10, 2.55)),
                    ((1.45, 3.00, WZ0), (WX0, 3.10, WZ1)), ((WX1, 3.00, WZ0), (3.95, 3.10, WZ1))):
@@ -384,7 +383,7 @@ def build_model():
     for lo, hi in (((1.50, 2.96, -0.30), (3.90, 3.00, WZ0)), ((1.50, 2.96, WZ1), (3.90, 3.00, 2.50)),
                    ((1.50, 2.96, WZ0), (WX0, 3.00, WZ1)), ((WX1, 2.96, WZ0), (3.90, 3.00, WZ1))):
         frame.span(D, DARK, lo, hi)
-    frame.span(GL, GLASS, (WX0, 3.04, WZ0), (WX1, 3.06, WZ1))
+    # v13: left open (a sunroof): glass still throws the sun's shadow on the deck
     # beacon and work lights on the canopy
     frame.cyl("beacon", (1.0, 0.55, 0.05), (2.70, 3.10, -0.15), (2.70, 3.28, -0.15), 0.09, 12)
     for (x, z, dz) in ((1.60, 2.55, 1), (3.80, 2.55, 1), (1.60, -0.35, -1), (3.80, -0.35, -1)):
