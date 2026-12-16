@@ -29,7 +29,7 @@ LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
 
 MOD_ID = "bigdig_paver"
 ITEM = "bigdig_slipform"
-VERSION = 1
+VERSION = 2
 MESH = "bigdig_paver"
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -847,6 +847,10 @@ local showWait = 0
 local logWait = 0
 local checks = {}            -- cells laid a while ago, to read back for the log
 local clock = 0
+local datum = 0              -- terrain.height minus the bodies' y at the same place: the two may not share a zero
+local datumLogged = false
+local lockPending = false
+local skipped = 0
 
 local function log(...)
     if tune.log >= 0.5 and loader ~= nil and loader.log ~= nil then
@@ -872,6 +876,22 @@ local function toWorld(lx: number, ly: number, lz: number)
     return p.x - r.x * lx + u.x * ly + f.x * lz,
            p.y - r.y * lx + u.y * ly + f.y * lz,
            p.z - r.z * lx + u.z * ly + f.z * lz
+end
+
+-- How far the terrain's heights stand over the bodies' positions: the ground under the mould read both ways.
+local function calibrate()
+    local p = mould:position()
+    local th = terrain.height(p.x, p.z)
+    local over = mould:height()
+    if th ~= nil and over ~= nil then
+        datum = th - (p.y - over)
+        if not datumLogged then
+            datumLogged = true
+            local hp = machine.body("hull"):position()
+            log(string.format("datum: mould at y %.3f, %.3f over the ground, terrain there %.3f: offset %.3f; hull y %.3f, %.3f over",
+                p.y, over, th, datum, hp.y, machine.body("hull"):height()))
+        end
+    end
 end
 
 local function cellOf(x: number, z: number)
@@ -944,7 +964,7 @@ local function sample(lz: number, rear: boolean)
     for i = 0, n do
         local lx = -half + step + (2 * half - 2 * step) * i / n
         local x, y, z = toWorld(lx, ly, lz - MOULD_O.z)
-        local top = lockOn and lockY or y
+        local top = lockOn and lockY or (y + datum)
         local key, cx, cz = cellOf(x, z)
         if rear then
             if not rearDone[key] then
@@ -969,7 +989,15 @@ local function work()
         local q = frontQ[frontHead]
         frontQ[frontHead] = nil
         frontHead += 1
-        terrain.flatten(q[1], q[2], r, q[3])
+        local h = terrain.height(q[1], q[2])
+        if h ~= nil and math.abs(h - q[3]) <= 1.0 then
+            terrain.flatten(q[1], q[2], r, q[3])
+        else
+            skipped += 1
+            if skipped == 1 or skipped % 200 == 0 then
+                log(string.format("skipped %d cells: the base %.2f is %.2f m from the ground %.2f", skipped, q[3], q[3] - (h or 0), h or 0))
+            end
+        end
         budget -= 1
     end
     if concreteId == nil then return end
@@ -979,6 +1007,14 @@ local function work()
         rearHead += 1
         local h = terrain.height(q[1], q[2]) or q[3]
         local add = math.max(0.02, q[3] - h + tune.overfill)
+        if add > 1.0 or h - q[3] > 1.0 then
+            skipped += 1
+            if skipped == 1 or skipped % 200 == 0 then
+                log(string.format("skipped %d cells: the slab top %.2f is %.2f m from the ground %.2f", skipped, q[3], q[3] - h, h))
+            end
+            budget -= 1
+            continue
+        end
         local v = terrain.fill(q[1], q[2], r * 1.15, add, concreteId)
         terrain.flatten(q[1], q[2], r, q[3])
         laidM3 += math.max(0, v or 0)
@@ -1013,14 +1049,19 @@ function step(dt)
     local lift = machine.joint("mould_lift")
 
     -- the grade lock takes the pan's height at its trailing edge's middle when it goes on
-    if lockLever and not lockOn then
-        local _, y, _ = toWorld(0, PAN_Y - MOULD_O.y, LAY_Z - MOULD_O.z)
-        lockY = y
-        lockOn = true
-        machine.toast(string.format("Grade lock on: slab top held at %.2f m", y))
-    elseif not lockLever and lockOn then
-        lockOn = false
+    if hasTerrain then calibrate() end
+    if lockLever and not lockOn and not lockPending then
+        lockPending = true
+    elseif not lockLever and (lockOn or lockPending) then
+        lockOn, lockPending = false, false
         machine.toast("Grade lock off: the slab follows the pan")
+    end
+    if lockPending and lift < 0.25 then
+        local _, y, _ = toWorld(0, PAN_Y - MOULD_O.y, LAY_Z - MOULD_O.z)
+        lockY = y + datum
+        lockOn, lockPending = true, false
+        machine.toast(string.format("Grade lock on: slab top held at %.2f m", lockY))
+        log(string.format("grade lock at %.3f (pan y %.3f + offset %.3f)", lockY, y, datum))
     end
 
     local paving = paveOn and machine.running() and machine.forward_speed() > 0.01 and lift < 0.25
@@ -1031,7 +1072,10 @@ function step(dt)
             warnOnce("guest", "Paving works only on the host's game")
         else
             machine.toast(string.format("Paving on: %.1f m x %.2f m", tune.slab_width, tune.slab_thickness))
-            log("paving on, width", tune.slab_width, "thickness", tune.slab_thickness, "lift", lift)
+            local _, y, _ = toWorld(0, PAN_Y - MOULD_O.y, LAY_Z - MOULD_O.z)
+            local p = mould:position()
+            log(string.format("paving on: width %.2f, thickness %.2f, lift %.2f, pan edge y %.3f (+ offset %.3f), terrain under the mould %.3f",
+                tune.slab_width, tune.slab_thickness, lift, y, datum, terrain.height(p.x, p.z) or -999))
         end
     elseif not paveOn and wasPaving then
         log(string.format("paving off: %d cells, %.1f m3 laid so far", cellsLaid, laidM3))
@@ -1075,7 +1119,7 @@ function step(dt)
             state = "Paving on: drive forward"
         end
         local slab = string.format("%.1f m x %.2f m, mould %+.2f m", tune.slab_width, tune.slab_thickness, lift)
-        local grade = lockOn and string.format("grade locked at %.2f", lockY) or "grade follows the pan (G locks)"
+        local grade = lockOn and string.format("grade locked at %.2f", lockY) or (lockPending and "grade lock waits for the mould" or "grade follows the pan (G locks)")
         pcall(loader.show, "bigdig_paver", string.format("%s | %s | %s | %.1f m3 laid", state, slab, grade, laidM3), 0.5)
     end
 
