@@ -31,8 +31,11 @@ local probing = false
 local probeNext = 1
 local probeRound = 0
 local probes = {}
-local frontDone, rearDone = {}, {}
-local doneCount = 0
+-- cells already queued, recent ones only: two generations each, the older dropped when the newer fills, so the
+-- script's memory stays small however far it paves (every cell ever kept ran it out of its 4 MB in ~175 m)
+local DONE_CAP = 3000
+local frontDone, rearDone, frontOld, rearOld = {}, {}, {}, {}
+local frontCount, rearCount = 0, 0
 local frontQ, rearQ = {}, {}
 local frontHead, rearHead = 1, 1
 local laidM3, dugM3 = 0, 0
@@ -176,14 +179,16 @@ local function sample(lz: number, rear: boolean)
         local top = lockOn and lockY or y
         local key, cx, cz = cellOf(x, z)
         if rear then
-            if not rearDone[key] then
+            if not rearDone[key] and not rearOld[key] then
                 rearDone[key] = true
-                doneCount += 1
+                rearCount += 1
+                if rearCount >= DONE_CAP then rearOld, rearDone, rearCount = rearDone, {}, 0 end
                 table.insert(rearQ, { cx, cz, top })
             end
-        elseif not frontDone[key] then
+        elseif not rear and not frontDone[key] and not frontOld[key] then
             frontDone[key] = true
-            doneCount += 1
+            frontCount += 1
+            if frontCount >= DONE_CAP then frontOld, frontDone, frontCount = frontDone, {}, 0 end
             table.insert(frontQ, { cx, cz, top - tune.slab_thickness })
         end
     end
@@ -349,9 +354,6 @@ function step(dt)
             work()
         end
         measure()
-        if doneCount > 60000 then
-            frontDone, rearDone, doneCount = {}, {}, 0
-        end
     end
 
     showWait -= dt
