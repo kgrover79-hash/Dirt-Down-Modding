@@ -81,6 +81,19 @@ local lastToast = {}
 local logWait = 0
 local lastWarnAt = -100      -- when the last paving warning went up, for the tablet's warning lamp
 local samples = {}           -- filled cells to measure: { x, z, h0, ask, top, at }
+-- The ground keeps at most 4 layers a cell, and a fill onto a full cell only thickens its top layer, whatever that
+-- is: where loads were dumped the cells are full, and concrete came up as road mix. So each filled cell is read back
+-- 90 ticks later; one not concrete on top is redone: dug and filled back to the slab's top in the same tick, one cell
+-- only (so the amounts are exact and no hole is left), the dig deeper each try (0.3, 0.6, 1.2, 2.4 m) until it takes
+-- the whole dumped layer off and the concrete gets a layer of its own.
+local verifyQ = {}           -- { x, z, top, tries, at }: a queue in time order, read at vHead, added at vTail
+local vHead, vTail = 1, 0
+local function verifyAdd(e)
+    vTail += 1
+    verifyQ[vTail] = e
+end
+local redone, redoFixed, redoFailed, checked = 0, 0, 0, 0
+local ONE_CELL = 0.13       -- under a ground cell: the edit reaches one cell, at full strength
 local gain = 0.80            -- metres the ground rises, on average, per metre of fill asked
 local clock = 0
 local now = 0                -- seconds, for rate-limited warnings
@@ -404,6 +417,9 @@ local function work()
             elseif need > 0.005 then
                 local ask = math.min(1.2, need / gain)
                 local v = terrain.fill(q[1], q[2], r, ask, concreteId)
+                if vTail - vHead < 1200 then
+                    verifyAdd({ x = q[1], z = q[2], top = q[3], tries = 0, at = clock })
+                end
                 local m3 = math.max(0, v or 0)
                 laidM3 += m3
                 pour.m3 += m3
@@ -438,6 +454,72 @@ local function work()
         budget -= 1
     end
     if jointHead > #jointQ then jointQ, jointHead = {}, 1 end
+end
+
+local function verify()
+    if concreteId == nil then return end
+    local edits = 0
+    while vHead <= vTail and edits < 16 do
+        local c = verifyQ[vHead]
+        if clock - c.at < 90 then break end      -- the rest are younger
+        verifyQ[vHead] = nil
+        vHead += 1
+        do
+            local h = terrain.height(c.x, c.z)
+            local name = h ~= nil and materialAt(c.x, h - 0.02, c.z) or nil
+            checked += 1
+            if checked % 500 == 1 then
+                note(string.format("checked %d filled cells: %d redos, %d took, %d gave up; queue %d", checked, redone, redoFixed, redoFailed, vTail - vHead + 1))
+            end
+            if h ~= nil and c.tries > 0 and h - c.top > 0.08 then
+                -- a redo left the cell high: the dig and fill did not stack as expected; stop here and say so
+                redoFailed += 1
+                note(string.format("redo left a bump at (%.2f, %.2f): %.2f m over the slab top, try %d", c.x, c.z, h - c.top, c.tries))
+            elseif h ~= nil and c.tries > 0 and c.top - h > 0.08 then
+                -- a redo left the cell low: fill it back up (onto whatever its top is) and stop
+                terrain.fill(c.x, c.z, ONE_CELL, c.top - h, concreteId)
+                edits += 1
+                redoFailed += 1
+                note(string.format("redo left a dip at (%.2f, %.2f): %.2f m under the slab top, filled back, try %d", c.x, c.z, c.top - h, c.tries))
+            elseif h ~= nil and name == "concrete" and c.tries > 0 then
+                redoFixed += 1
+                if redoFixed <= 10 or redoFixed % 100 == 0 then
+                    note(string.format("redo took at (%.2f, %.2f) on try %d (%d fixed, %d redos, %d gave up)",
+                        c.x, c.z, c.tries, redoFixed, redone, redoFailed))
+                end
+            elseif h ~= nil and name ~= nil and name ~= "concrete" and math.abs(h - c.top) < 0.5 then
+                if c.tries < 4 then
+                    local d = 0.3 * 2 ^ c.tries
+                    local back = d + (c.top - h)
+                    if back > 0 then
+                        terrain.dig(c.x, c.z, ONE_CELL, d)
+                        terrain.fill(c.x, c.z, ONE_CELL, back, concreteId)
+                        edits += 2
+                        redone += 1
+                        verifyAdd({ x = c.x, z = c.z, top = c.top, tries = c.tries + 1, at = clock })
+                        if redone <= 20 or redone % 100 == 0 then
+                            note(string.format("redo %d at (%.2f, %.2f): top %s, dug %.1f m and filled %.2f m back, try %d",
+                                redone, c.x, c.z, name, d, back, c.tries + 1))
+                        end
+                    end
+                else
+                    redoFailed += 1
+                    if redoFailed <= 10 or redoFailed % 50 == 0 then
+                        note(string.format("still %s after 4 tries at (%.2f, %.2f) (%d such)", name, c.x, c.z, redoFailed))
+                    end
+                end
+            elseif h ~= nil and name ~= nil and name ~= "concrete" and checked % 50 == 0 then
+                note(string.format("not concrete but left alone at (%.2f, %.2f): %s, %.2f m off the slab top", c.x, c.z, name, h - c.top))
+            end
+        end
+    end
+    if vHead > vTail then
+        verifyQ, vHead, vTail = {}, 1, 0
+    elseif vHead > 4000 then                      -- drop the spent front now and then, not every tick
+        local q = {}
+        for i = vHead, vTail do q[i - vHead + 1] = verifyQ[i] end
+        verifyQ, vTail, vHead = q, vTail - vHead + 1, 1
+    end
 end
 
 -- 1.5 s after a sampled cell was filled (its neighbours filled too), how far did the ground rise per metre asked?
@@ -702,6 +784,7 @@ function step(dt)
             work()
         end
         measure()
+        verify()
     end
 
     -- v19: the engine's coolant and the hydraulic oil (the console's bars run the same sums): they warm toward a
