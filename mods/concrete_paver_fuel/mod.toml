@@ -1,0 +1,9 @@
+format = 2
+id = "concrete_paver_fuel"
+name = "Concrete Paver with fuel"
+author = "Realistic Gaming Crew; multiplayer fuel"
+version = 8
+
+[[item]]
+id = "concrete_paver_fuel"
+file = "concrete_paver.toml"
