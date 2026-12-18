@@ -83,8 +83,27 @@ local L = math.sqrt((JZ-SZ)^2+(JY-SY)^2)
 local M = math.sqrt((KZ-JZ)^2+(KY-JY)^2)
 local rest = math.atan2(JY-SY,JZ-SZ)
 local ram = nil
+-- v26: the stick, driven here (no ask in the toml) so it can keep the Big Dig 395's out-stop: the stick's heel
+-- runs into the boom under ~25 deg, and the game (build of 2026-12-13) refuses a min_deg over 0, so the script
+-- stops it, easing in over the last 6 deg.
+local STICK_OUT = 25
+local stickRam: any = nil
+local function stick_step()
+    if stickRam == nil then
+        local ok, r = pcall(machine.ram, "stick_ram")
+        if not ok then note("stick_ram", r) stickRam = false return end
+        stickRam = r
+    end
+    if not stickRam then return end
+    local v = math.clamp(levier("reach"), -1, 1)
+    local room = (machine.joint("stick_joint") - STICK_OUT) / 6
+    v = math.max(v, -math.clamp(room, 0, 1))
+    stickRam:ask(v)
+end
+
 function step(dt)
     tourelle(dt)
+    stick_step()
     if ram == nil then ram = machine.ram("rocker_ram") end
     local a = -math.rad(machine.joint("bucket_joint"))
     local c,s = math.cos(a),math.sin(a)

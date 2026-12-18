@@ -2,16 +2,13 @@ format = 2
 id = "volvo_ec950e_fuel"
 name = "Volvo EC950E with fuel"
 author = "Volvo conversion; CAT base: Roughneck Modding Crew; fuel"
-version = 25
+version = 31
 
 [[item]]
 id = "volvo_ec950e_gp_fuel"
 file = "volvo_ec950e_gp.toml"
 
 [[item]]
-id = "volvo_ec950e_fuel_bucket"
-file = "volvo_ec950e_bucket.toml"
+id = "volvo_ec950e_gp_rake_fuel"
+file = "volvo_ec950e_gp_rake.toml"
 
-[[item]]
-id = "volvo_ec950e_fuel_rake"
-file = "volvo_ec950e_rake.toml"

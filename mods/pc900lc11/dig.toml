@@ -66,7 +66,6 @@ part = "rocker"
 
 [[body]]
 name = "bucket"
-solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the five chained swing hinges
 origin = [0, 2.1795705, 11.3342341]
 mass = 3590
 center_of_mass = [0, 2.3255705, 12.5442341]

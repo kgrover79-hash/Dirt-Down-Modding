@@ -9,7 +9,9 @@
 -- Every figure is read from [tune] each tick, so a change to the item file takes on RELOAD.
 
 local engine = machine.voice("moteur")
-local klonk = machine.voice("klonk")
+-- v28: no [[klonk]] row (this game build rings a klonk only on a pinned bucket), so a silent stand-in
+local okKlonk, foundKlonk = pcall(machine.voice, "klonk")
+local klonk = if okKlonk and foundKlonk then foundKlonk else { hit = function() end, wiggle = function() end, land = function() end }
 
 -- the boom and the arm clonk the bucket, the curl wiggles it
 local RAMS = { machine.ram("boom_ram"), machine.ram("stick_ram"), machine.ram("bucket_ram") }

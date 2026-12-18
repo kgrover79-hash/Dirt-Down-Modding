@@ -46,20 +46,22 @@ file = "volvo_ec950e_gp.mesh"
 axes = ["left", "up", "forward"]
 rig = "volvo_ec950e_gp_rig.toml"
 walk = "volvo_ec950e_gp.walk.toml"
-coarse = "volvo_ec950e_gp.coarse"    # the far copy, made by tools/mod_coarse.py from this .mesh
+coarse = "volvo_ec950e_gp.coarse"    # the far copy, made by tools/mod_coarse.py from this .mesh (both items share it)
 inside = ["cab_"]
 lit = ["cab_scr"]                    # the two screens draw self-lit
+leave_out = ["tool_rake"]   # v28: both tools hang on the pin in the one model; this machine draws its own
 
 [[body]]
 name = "frame"
+# v26: frame and house boxes meet the ground (ground = true), as the Big Dig 395's house does
 solver = { velocity_steps = 32, position_steps = 8 }
 damping = { linear = 0.05, angular = 0.6 }
 part = "base"
 origin = [0.0, 0.0, 0.0]
-mass = 30595.0
-shape = [{ box = [1.08, 0.3, 2.65], at = [0.0, 0.85, 0.0], ground = false }, { box = [0.45, 0.25, 2.6], at = [1.53, 0.65, 0.0], ground = false }, { box = [0.45, 0.25, 2.6], at = [-1.53, 0.65, 0.0], ground = false }]
+mass = 26595.0   # v30: 4 t moved into the counterweight
+shape = [{ box = [1.08, 0.3, 2.65], at = [0.0, 0.85, 0.0], ground = true }, { box = [0.45, 0.25, 2.6], at = [1.83, 0.65, 0.0], ground = true }, { box = [0.45, 0.25, 2.6], at = [-1.83, 0.65, 0.0], ground = true }]
 friction = 0.05
-center_of_mass = [0, 0.4, -0.15]
+center_of_mass = [0, 0.15, -0.15]   # v27: down at the rollers (was 0.4), lower and steadier
 inertia = [245000, 332000, 130000]
 
 [[body]]
@@ -67,10 +69,10 @@ name = "house"
 solver = { velocity_steps = 32, position_steps = 8 }
 part = "house"
 origin = [0.0, 1.324, -0.008]
-mass = 33645.0   # v25: +5 t counterweight, taken from the swing rings
-shape = [{ box = [0.501023, 0.587234, 0.919095], at = [-1.235997, 2.577486, -0.326677], ground = false }, { box = [0.536566, 0.381667, 0.569962], at = [-1.207673, 2.039558, 1.173446], ground = false }, { box = [0.489134, 0.975302, 1.351921], at = [-1.251525, 2.640384, -2.602829], ground = false }, { box = [1.190572, 0.149522, 1.189549], at = [0.431, 2.121153, -1.128107], ground = false }, { box = [1.181351, 0.646972, 0.20873], at = [0.447009, 2.618158, -1.010611], ground = false }, { box = [1.251817, 0.837919, 0.84088], at = [0.490603, 2.798738, -3.11473], ground = false }, { box = [0.545892, 0.969373, 0.804984], at = [1.243231, 2.622995, 1.202937], ground = false }, { box = [0.232343, 0.100879, 2.542413], at = [2.006117, 1.856115, -1.266071], ground = false }, { box = [0.23322, 0.103775, 2.198926], at = [-2.00155, 1.852806, -1.611936], ground = false }, { box = [1.74, 1.05, 0.42], at = [0.0, 2.754, -4.0], ground = false }]
+mass = 37645.0   # v30: +4 t counterweight from the frame; v25: +5 t counterweight, taken from the swing rings
+shape = [{ box = [0.501023, 0.587234, 0.919095], at = [-1.235997, 2.577486, -0.326677], ground = true }, { box = [0.536566, 0.381667, 0.569962], at = [-1.207673, 2.039558, 1.173446], ground = true }, { box = [0.489134, 0.975302, 1.351921], at = [-1.251525, 2.640384, -2.602829], ground = true }, { box = [1.190572, 0.149522, 1.189549], at = [0.431, 2.121153, -1.128107], ground = true }, { box = [1.181351, 0.646972, 0.20873], at = [0.447009, 2.618158, -1.010611], ground = true }, { box = [1.251817, 0.837919, 0.84088], at = [0.490603, 2.798738, -3.11473], ground = true }, { box = [0.545892, 0.969373, 0.804984], at = [1.243231, 2.622995, 1.202937], ground = true }, { box = [0.232343, 0.100879, 2.542413], at = [2.006117, 1.856115, -1.266071], ground = true }, { box = [0.23322, 0.103775, 2.198926], at = [-2.00155, 1.852806, -1.611936], ground = true }, { box = [1.74, 1.05, 0.42], at = [0.0, 2.754, -4.0], ground = true }]
 friction = 0.05
-center_of_mass = [0.0, 2.474, -2.7]   # v25: balances the spec-weight front
+center_of_mass = [0.0, 1.95, -2.8]   # v30: 2.8 m back, a full bucket at full reach no longer tips it; v25: balances the spec-weight front; v27: 2.15 m over the ground (was 2.67); v28: 2.2 m back (was 2.7), the Komatsu's: swung to the side, the house's weight no longer hangs far past the track
 
 [[body]]
 name = "boom"
@@ -88,18 +90,48 @@ origin = [0.0, 2.731, 8.624662]
 mass = 5400.0   # v25: spec 5424 kg (was 1650)
 shape = [{ box = [0.277924, 0.541169, 0.687636], at = [0.0, 3.210951, 7.830585], ground = true }, { box = [0.383934, 0.740028, 0.687636], at = [0.0, 3.2274, 9.205858], ground = true }, { box = [0.43, 0.45269, 0.687636], at = [0.0, 2.977798, 10.58113], ground = true }, { box = [0.296583, 0.351618, 0.687636], at = [0.0, 2.872207, 11.956403], ground = true }]
 
-# The quick coupler: the bracket the bucket (an attachment of its own, volvo_ec950e_bucket) hangs on.
+# v28: no quick coupler. The bucket is pinned straight on the stick's bucket pin, as a pin-on bucket is, its hook bar
+# (where the coupler held it) on the pin, and the rocker linkage curls it. A cutting body, so no `solver` or `sleeps` (the game's own).
 [[body]]
-name = "coupler"
+name = "bucket"
 part = "coupler"
 origin = [0.0, 2.731, 12.439252]
-mass = 900
+mass = 4600   # the spec GP bucket's 4.6 t
 inertia = "shapes"
-sleeps = false
-solver = { velocity_steps = 40, position_steps = 8 }   # as the game's loader bracket: steady between the arm and the bucket
-# v14: one block about the pin, clear of the hung bucket by 0.23 m (it sat 0.15 m inside the bucket's back plate and
-# the two fought each other every tick: the twitch). Off the ground, as the game's bracket boxes are.
-shape = [{ box = [0.3, 0.15, 0.15], at = [0.0, 2.781, 12.439252], ground = false }]
+cut = { sharpness = 0.02, face = { width = 1.98437, height = 1.119363, thickness = 0.05, at = [0.0, 2.0905, 14.569852] } }
+shape = [
+  { box = [0.95, 0.02, 0.2373], at = [0.0, 3.07, 12.485052], rot_deg = [-66.9745, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.3065], at = [0.0, 3.52, 12.710052], rot_deg = [-60.7512, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.2601], at = [0.0, 3.975, 12.975052], rot_deg = [-58.627, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.1633], at = [0.0, 4.25, 13.225052], rot_deg = [-29.2488, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.145], at = [0.0, 4.32, 13.475052], grains = true },
+  { box = [0.95, 0.02, 0.1658], at = [0.0, 4.245, 13.725052], rot_deg = [30.9638, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.2129], at = [0.0, 4.005, 13.950052], rot_deg = [58.7816, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.2858], at = [0.0, 3.585, 14.125052], rot_deg = [73.6105, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.3682], at = [0.0, 2.99, 14.275052], rot_deg = [77.5604, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.2841], at = [0.0, 2.4, 14.435052], rot_deg = [71.222, 0, 0], grains = true },
+  { box = [0.02, 0.2, 0.3576], at = [-0.955, 3.1815, 12.595052], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.6156], at = [-0.955, 3.3921, 12.777052], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.786], at = [-0.955, 3.5058, 12.972252], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.8593], at = [-0.955, 3.5064, 13.198652], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.864], at = [-0.955, 3.4269, 13.447152], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.16, 0.7866], at = [-0.955, 3.2602, 13.697052], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.135, 0.6159], at = [-0.955, 3.0019, 13.926952], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.135, 0.3583], at = [-0.955, 2.6508, 14.159852], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.2, 0.3576], at = [0.955, 3.1815, 12.595052], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.6156], at = [0.955, 3.3921, 12.777052], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.786], at = [0.955, 3.5058, 12.972252], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.8593], at = [0.955, 3.5064, 13.198652], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.864], at = [0.955, 3.4269, 13.447152], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.16, 0.7866], at = [0.955, 3.2602, 13.697052], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.135, 0.6159], at = [0.955, 3.0019, 13.926952], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.135, 0.3583], at = [0.955, 2.6508, 14.159852], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.09, 0.2, 0.1], at = [-0.91, 2.11, 14.495052] },
+  { box = [0.09, 0.2, 0.1], at = [-0.47, 2.11, 14.495052] },
+  { box = [0.09, 0.2, 0.1], at = [0.0, 2.11, 14.495052] },
+  { box = [0.09, 0.2, 0.1], at = [0.47, 2.11, 14.495052] },
+  { box = [0.09, 0.2, 0.1], at = [0.91, 2.11, 14.495052] },
+]
 
 [[body]]
 name = "rocker"
@@ -220,7 +252,7 @@ max_deg = 130
 name = "bucket_joint"
 kind = "hinge"
 parent = "stick"
-child = "coupler"
+child = "bucket"
 at = [0.0, 2.731, 12.439252]
 axis = [1, 0, 0]
 min_deg = -40
@@ -280,7 +312,7 @@ lever = 12.198875
 name = "stick_ram"
 joint = "stick_joint"
 pump = "pump"
-ask = "reach.value"
+# v26: no ask here: the step script drives the stick, with the 395's out-stop (its heel ran into the boom under ~25 deg)
 rate_deg = 16.697
 inertia = 12000
 force = 457000
@@ -292,15 +324,14 @@ joint = "bucket_joint"
 pump = "pump"
 ask = "tilt.value"
 rate_deg = 29.53
-inertia = 324          # the coupler's 900 kg x 0.36, as the game's loader curl; the bucket is added below
-hung_reach = 1.6       # the pinned bucket and its load carried 1.6 m out from the coupler pin (its centre of mass)
-damping = 8.0          # as the game's loader bracket: steadies the bucket hanging well out from the pin
+# v28: no inertia or hung_reach: the tool is a body of the machine now, the game works it out from it
+damping = 8.0          # steadies the tool well out from the pin
 force = 543600
 lever = 2.2
 
 [[track_pair]]
 name = "tracks"
-x = 1.53
+x = 1.83   # v31: 3.66 m gauge (was 3.06), steadier over the side
 axle_y = 0.16
 stations = 9
 spacing = 0.6
@@ -452,21 +483,6 @@ mud_hz = 2500
 snow_hz = 3000
 asphalt_gain = 2.0
 gravel_gain = 1.4
-
-[[klonk]]
-name = "klonk"
-pinned = true
-files = ["excavator_klonk_3.wav", "excavator_klonk_8.wav", "excavator_klonk_7.wav", "excavator_klonk_1.wav", "excavator_klonk_6.wav", "excavator_klonk_2.wav", "excavator_klonk_4.wav", "excavator_klonk_on_hard.wav", "excavator_klonk_5.wav"]
-spread = 0.35
-rattle_s = 0.12
-gain = 1.0
-pitch = 0.2
-wiggles = ["bucket_wiggle_1.wav", "bucket_wiggle_2.wav", "bucket_wiggle_3.wav", "bucket_wiggle_4.wav"]
-wiggle_gain = 0.35
-wiggle_pitch = 0.2
-slams = ["excavator_klonk_5.wav", "bucket_slam_3.wav", "bucket_slam_1.wav", "excavator_klonk_on_hard.wav", "bucket_slam_2.wav"]
-slam_gain = 1.0
-slam_pitch = 0.1
 
 [[ram_voice]]
 ram = "boom_ram"
@@ -630,22 +646,15 @@ kind = "tail"
 
 
 
-# ---- v13: quick coupler, tow lugs, things that swing in the cab ------------------------------------
-[[control]]
-name = "lock"
-label = "Attachment lock"
-kind = "press"
-key = "Y"
+# ---- v13: tow lugs, things that swing in the cab ------------------------------------
+# v28: no quick coupler, so no attachment lock and no [bracket]: the tool is pinned on.
+[[recovery]]
+body = "bucket"
+side = "rear"
+name = "hook"
+at = [0.0, 4.35, 13.149952]
+face = [0.0, 0.6, -0.8]
 
-# The bucket hangs on the coupler by its hooks and drops off with the arm fully out (stick at its stop) and Y pressed.
-[bracket]
-body = "coupler"
-bar = [0.0, 2.481, 12.889252]
-curl = "bucket_ram"
-release = { joint = "stick_joint", min_deg = -5.0, float_min_deg = 0.0 }
-lock = "lock.value"
-lock_reach = 0.3
-assist_s = 0.5
 
 [[recovery]]
 body = "frame"

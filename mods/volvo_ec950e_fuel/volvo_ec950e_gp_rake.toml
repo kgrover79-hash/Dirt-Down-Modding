@@ -1,0 +1,713 @@
+name = "Volvo EC950E grapple rake (fuel)"
+
+[scripts]
+step = "volvo_ec950e_gp_step.luau"
+cab = "volvo_ec950e_gp_cab.luau"     # joysticks, travel and safety levers, and the live screens
+render = "volvo_ec950e_gp_render.luau"   # the bucket's clonks and wiggles, landings, and the engine's heard load
+
+# The scripts' own figures: change a value here and press RELOAD on the Mods page.
+[tune]
+# ---- Fuel ----
+tank_l = { value = 1250, min = 10, max = 5000 }  # litres
+idle_lph = { value = 12, min = 0, max = 500 }  # litres an hour, engine idling
+full_lph = { value = 100, min = 0, max = 2000 }  # litres an hour, engine at full load
+burn_x = { value = 8, min = 0, max = 100 }  # game burn speed-up over real
+refuel_lps = { value = 8, min = 0.1, max = 100 }  # litres a second at the station
+station_m = { value = 20, min = 1, max = 100 }  # how near a forward station counts
+price_per_l = { value = 1.5, min = 0, max = 100 }  # charged by the host, with the loader
+can_l = { value = 62, min = 0, max = 500 }  # litres in the jerry can (engine stalled, fuel_stall mod)
+can_s = { value = 5, min = 0.5, max = 60 }  # seconds to hold Refuel to pour the jerry can
+refuel_anywhere_without_loader = { value = 1, min = 0, max = 1 }  # 1: without the loader, refuel anywhere while stopped
+fuel_log = { value = 1, min = 0, max = 1 }  # 1: fuel lines in modloader.log (0 to turn off)
+fuel_gauge = { value = 1, min = 0, max = 1 }  # 1: the level on screen while you drive it, on the Tracked Jaw HUD's FUEL panel or the loader's bar (0 hides it)
+fuel_gauge_m = { value = 10, min = 2, max = 50 }  # how far the body the gauge looks up may be from the machine's own place
+# ---- the machine's own ----
+lever_deg = { value = 18.0, min = 0.0, max = 40.0 }      # degrees a joystick tips at a full lever
+travel_deg = { value = 16.0, min = 0.0, max = 40.0 }     # degrees a travel lever swings at a full lever
+lock_deg = { value = 70.0, min = 0.0, max = 110.0 }      # degrees the safety lever lifts with the engine off
+lever_s = { value = 0.08, min = 0.01, max = 0.5 }        # s a lever takes to follow its input
+gauge_s = { value = 0.15, min = 0.01, max = 1.0 }        # s the rev readout takes to follow the engine
+ground_y = { value = -0.2, min = -1.0, max = 1.0 }       # m: the ground under the tracks, the Co-Pilot's depth datum
+swing_max = { value = 0.75, min = 0.2, max = 1.0 }       # top swing, of 41.4 deg/s (0.75: about 31 deg/s)
+swing_accel = { value = 0.45, min = 0.05, max = 5.0 }     # most speed gained a second, of full (lower: heavier start)
+swing_brake = { value = 1.2, min = 0.05, max = 5.0 }      # most speed shed a second, of full (higher: firmer stop; 1.2 stops from full in 0.8 s)
+swing_brake_jerk = { value = 4.0, min = 0.5, max = 20.0 } # how fast the braking builds (higher: a sharper stop)
+swing_jerk = { value = 1.2, min = 0.1, max = 20.0 }       # how fast the acceleration builds when starting (lower: a softer, heavier start)
+swing_deadband = { value = 0.04, min = 0.0, max = 0.3 }   # stick movement ignored around the middle
+swing_curve = { value = 1.8, min = 1.0, max = 3.0 }       # 1: straight; higher: finer, slower swing on small stick movements
+klonk_from = { value = 0.9, min = 0.0, max = 3.0 }       # a boom, arm or curl jerk over its full rate from which the bucket clonks
+klonk_hard = { value = 1.5, min = 0.1, max = 5.0 }       # the jerk the hardest clonk plays at
+land_from = { value = 0.4, min = 0.0, max = 5.0 }        # m/s a landing or a bang must have to clonk the bucket
+land_hard = { value = 1.5, min = 0.1, max = 10.0 }       # and at which it clonks hardest
+cut_grip = { value = 0.6, min = 0.1, max = 2.0 }         # the grip a cut is heard against, over the machine's weight
+
+[model]
+file = "volvo_ec950e_gp.mesh"
+axes = ["left", "up", "forward"]
+rig = "volvo_ec950e_gp_rig.toml"
+walk = "volvo_ec950e_gp_rake.walk.toml"
+coarse = "volvo_ec950e_gp.coarse"    # the far copy, made by tools/mod_coarse.py from this .mesh (both items share it)
+inside = ["cab_"]
+lit = ["cab_scr"]                    # the two screens draw self-lit
+leave_out = ["tool_bucket"]   # v28: both tools hang on the pin in the one model; this machine draws its own
+
+[[body]]
+name = "frame"
+# v26: frame and house boxes meet the ground (ground = true), as the Big Dig 395's house does
+solver = { velocity_steps = 32, position_steps = 8 }
+damping = { linear = 0.05, angular = 0.6 }
+part = "base"
+origin = [0.0, 0.0, 0.0]
+mass = 26595.0   # v30: 4 t moved into the counterweight
+shape = [{ box = [1.08, 0.3, 2.65], at = [0.0, 0.85, 0.0], ground = true }, { box = [0.45, 0.25, 2.6], at = [1.83, 0.65, 0.0], ground = true }, { box = [0.45, 0.25, 2.6], at = [-1.83, 0.65, 0.0], ground = true }]
+friction = 0.05
+center_of_mass = [0, 0.15, -0.15]   # v27: down at the rollers (was 0.4), lower and steadier
+inertia = [245000, 332000, 130000]
+
+[[body]]
+name = "house"
+solver = { velocity_steps = 32, position_steps = 8 }
+part = "house"
+origin = [0.0, 1.324, -0.008]
+mass = 37645.0   # v30: +4 t counterweight from the frame; v25: +5 t counterweight, taken from the swing rings
+shape = [{ box = [0.501023, 0.587234, 0.919095], at = [-1.235997, 2.577486, -0.326677], ground = true }, { box = [0.536566, 0.381667, 0.569962], at = [-1.207673, 2.039558, 1.173446], ground = true }, { box = [0.489134, 0.975302, 1.351921], at = [-1.251525, 2.640384, -2.602829], ground = true }, { box = [1.190572, 0.149522, 1.189549], at = [0.431, 2.121153, -1.128107], ground = true }, { box = [1.181351, 0.646972, 0.20873], at = [0.447009, 2.618158, -1.010611], ground = true }, { box = [1.251817, 0.837919, 0.84088], at = [0.490603, 2.798738, -3.11473], ground = true }, { box = [0.545892, 0.969373, 0.804984], at = [1.243231, 2.622995, 1.202937], ground = true }, { box = [0.232343, 0.100879, 2.542413], at = [2.006117, 1.856115, -1.266071], ground = true }, { box = [0.23322, 0.103775, 2.198926], at = [-2.00155, 1.852806, -1.611936], ground = true }, { box = [1.74, 1.05, 0.42], at = [0.0, 2.754, -4.0], ground = true }]
+friction = 0.05
+center_of_mass = [0.0, 1.95, -2.8]   # v30: 2.8 m back, a full bucket at full reach no longer tips it; v25: balances the spec-weight front; v27: 2.15 m over the ground (was 2.67); v28: 2.2 m back (was 2.7), the Komatsu's: swung to the side, the house's weight no longer hangs far past the track
+
+[[body]]
+name = "boom"
+solver = { velocity_steps = 32, position_steps = 8 }
+part = "boom"
+origin = [0.0, 2.731, 0.240377]
+mass = 9900.0   # v25: spec 9925 kg (was 2550)
+shape = [{ box = [0.54, 0.798203, 0.781476], at = [0.0, 3.268613, 0.759984], ground = true }, { box = [0.480281, 1.010083, 0.781476], at = [0.0, 4.064607, 2.322937], ground = true }, { box = [0.506642, 0.867867, 0.781476], at = [0.0, 4.285271, 3.885889], ground = true }, { box = [0.496033, 0.898388, 0.781476], at = [0.0, 4.089981, 5.448842], ground = true }, { box = [0.54, 0.517337, 0.781476], at = [0.0, 3.170383, 7.011795], ground = true }, { box = [0.54, 0.951804, 0.781476], at = [0.0, 2.413216, 8.574747], ground = true }]
+
+[[body]]
+name = "stick"
+solver = { velocity_steps = 32, position_steps = 8 }
+part = "stick"
+origin = [0.0, 2.731, 8.624662]
+mass = 5400.0   # v25: spec 5424 kg (was 1650)
+shape = [{ box = [0.277924, 0.541169, 0.687636], at = [0.0, 3.210951, 7.830585], ground = true }, { box = [0.383934, 0.740028, 0.687636], at = [0.0, 3.2274, 9.205858], ground = true }, { box = [0.43, 0.45269, 0.687636], at = [0.0, 2.977798, 10.58113], ground = true }, { box = [0.296583, 0.351618, 0.687636], at = [0.0, 2.872207, 11.956403], ground = true }]
+
+# v28: no quick coupler. The grapple rake is pinned straight on the stick's bucket pin, as a pin-on grapple rake is, its hook bar
+# (where the coupler held it) on the pin, and the rocker linkage curls it. A cutting body, so no `solver` or `sleeps` (the game's own).
+[[body]]
+name = "rake"
+part = "coupler"
+origin = [0.0, 2.731, 12.439252]
+mass = 2600   # the rake's 1.7 t and the 0.9 t coupler it hung on: the same weight out at the pin as before
+inertia = "shapes"
+cut = { sharpness = 0.03, face = { width = 1.9, height = 0.45, thickness = 0.05, at = [0.0, 2.2612, 14.485552] } }
+shape = [
+  { at = [0.0, 2.8812, 12.555552], profile = [[-0.0296, -0.1633], [0.3893, 0.0135], [0.8890, 0.2942], [1.3159, 0.5549]], width = 1.94, thickness = 0.05, grains = true },   # the back plate
+  { profile = [[1.0938, 0.4195], [1.3688, 0.6695], [1.4388, 0.9195], [1.3638, 1.1695], [1.1238, 1.3945], [0.7038, 1.5695], [0.1088, 1.7195], [-0.4812, 1.8795], [-0.8000, 1.9750]], width = 0.08, thickness = 0.13, at = [-0.9, 2.8812, 12.555552], grains = true },
+  { profile = [[1.0938, 0.4195], [1.3688, 0.6695], [1.4388, 0.9195], [1.3638, 1.1695], [1.1238, 1.3945], [0.7038, 1.5695], [0.1088, 1.7195], [-0.4812, 1.8795], [-0.8000, 1.9750]], width = 0.08, thickness = 0.13, at = [-0.6, 2.8812, 12.555552], grains = true },
+  { profile = [[1.0938, 0.4195], [1.3688, 0.6695], [1.4388, 0.9195], [1.3638, 1.1695], [1.1238, 1.3945], [0.7038, 1.5695], [0.1088, 1.7195], [-0.4812, 1.8795], [-0.8000, 1.9750]], width = 0.08, thickness = 0.13, at = [-0.3, 2.8812, 12.555552], grains = true },
+  { profile = [[1.0938, 0.4195], [1.3688, 0.6695], [1.4388, 0.9195], [1.3638, 1.1695], [1.1238, 1.3945], [0.7038, 1.5695], [0.1088, 1.7195], [-0.4812, 1.8795], [-0.8000, 1.9750]], width = 0.08, thickness = 0.13, at = [0.0, 2.8812, 12.555552], grains = true },
+  { profile = [[1.0938, 0.4195], [1.3688, 0.6695], [1.4388, 0.9195], [1.3638, 1.1695], [1.1238, 1.3945], [0.7038, 1.5695], [0.1088, 1.7195], [-0.4812, 1.8795], [-0.8000, 1.9750]], width = 0.08, thickness = 0.13, at = [0.3, 2.8812, 12.555552], grains = true },
+  { profile = [[1.0938, 0.4195], [1.3688, 0.6695], [1.4388, 0.9195], [1.3638, 1.1695], [1.1238, 1.3945], [0.7038, 1.5695], [0.1088, 1.7195], [-0.4812, 1.8795], [-0.8000, 1.9750]], width = 0.08, thickness = 0.13, at = [0.6, 2.8812, 12.555552], grains = true },
+  { profile = [[1.0938, 0.4195], [1.3688, 0.6695], [1.4388, 0.9195], [1.3638, 1.1695], [1.1238, 1.3945], [0.7038, 1.5695], [0.1088, 1.7195], [-0.4812, 1.8795], [-0.8000, 1.9750]], width = 0.08, thickness = 0.13, at = [0.9, 2.8812, 12.555552], grains = true },
+]
+
+[[body]]
+name = "rocker"
+part = "rocker"
+origin = [0.0, 2.778444, 11.761577]
+mass = 60
+center_of_mass = [0.0, 2.778444, 11.761577]
+inertia = [150, 150, 150]
+shape = [{ ground = false, box = [0.06, 0.06, 0.06], at = [0.0, 2.778444, 11.761577] }]
+
+[[body]]
+name = "slew_ring"
+solver = { velocity_steps = 32, position_steps = 8 }
+origin = [0.0, 1.324, -0.008]
+mass = 1500   # v25: was 6000; 18 t of hidden weight on the swing hinges moved into the boom, arm, bucket and house
+center_of_mass = [0.0, 1.324, -0.008]
+inertia = [20000, 60000, 20000]   # v25: as the Big Dig 395's rings
+shape = [{ ground = false, box = [0.02, 0.01, 0.02], at = [0.0, 1.3085, -0.008] }]
+
+[[body]]
+name = "slew_ring2"
+solver = { velocity_steps = 32, position_steps = 8 }
+origin = [0.0, 1.324, -0.008]
+mass = 1500   # v25: was 6000; 18 t of hidden weight on the swing hinges moved into the boom, arm, bucket and house
+center_of_mass = [0.0, 1.324, -0.008]
+inertia = [20000, 60000, 20000]   # v25: as the Big Dig 395's rings
+shape = [{ ground = false, box = [0.02, 0.01, 0.02], at = [0.08, 1.3085, -0.008] }]
+
+[[body]]
+name = "slew_ring3"
+solver = { velocity_steps = 32, position_steps = 8 }
+origin = [0.0, 1.324, -0.008]
+mass = 1500   # v25: was 6000; 18 t of hidden weight on the swing hinges moved into the boom, arm, bucket and house
+center_of_mass = [0.0, 1.324, -0.008]
+inertia = [20000, 60000, 20000]   # v25: as the Big Dig 395's rings
+shape = [{ ground = false, box = [0.02, 0.01, 0.02], at = [0.16, 1.3085, -0.008] }]
+
+[[body]]
+name = "slew_ring4"
+solver = { velocity_steps = 32, position_steps = 8 }
+origin = [0.0, 1.324, -0.008]
+mass = 1500   # v25: was 6000; 18 t of hidden weight on the swing hinges moved into the boom, arm, bucket and house
+center_of_mass = [0.0, 1.324, -0.008]
+inertia = [20000, 60000, 20000]   # v25: as the Big Dig 395's rings
+shape = [{ ground = false, box = [0.02, 0.01, 0.02], at = [0.24, 1.3085, -0.008] }]
+
+[[joint]]
+name = "slew_joint"
+kind = "hinge"
+parent = "frame"
+child = "slew_ring"
+at = [0.0, 1.324, -0.008]
+axis = [0, -1, 0]
+min_deg = -175
+max_deg = 175
+
+[[joint]]
+name = "slew3_joint"
+kind = "hinge"
+parent = "slew_ring"
+child = "slew_ring2"
+at = [0.0, 1.324, -0.008]
+axis = [0, -1, 0]
+min_deg = -175
+max_deg = 175
+
+[[joint]]
+name = "slew4_joint"
+kind = "hinge"
+parent = "slew_ring2"
+child = "slew_ring3"
+at = [0.0, 1.324, -0.008]
+axis = [0, -1, 0]
+min_deg = -175
+max_deg = 175
+
+[[joint]]
+name = "slew5_joint"
+kind = "hinge"
+parent = "slew_ring3"
+child = "slew_ring4"
+at = [0.0, 1.324, -0.008]
+axis = [0, -1, 0]
+min_deg = -175
+max_deg = 175
+
+[[joint]]
+name = "slew2_joint"
+kind = "hinge"
+parent = "slew_ring4"
+child = "house"
+at = [0.0, 1.324, -0.008]
+axis = [0, -1, 0]
+min_deg = -175
+max_deg = 175
+
+[[joint]]
+name = "boom_joint"
+kind = "hinge"
+parent = "house"
+child = "boom"
+at = [0.0, 2.731, 0.240377]
+axis = [-1, 0, 0]
+min_deg = -45
+max_deg = 65
+
+[[joint]]
+name = "stick_joint"
+kind = "hinge"
+parent = "boom"
+child = "stick"
+at = [0.0, 2.731, 8.624662]
+axis = [1, 0, 0]
+min_deg = 0
+max_deg = 130
+
+[[joint]]
+name = "bucket_joint"
+kind = "hinge"
+parent = "stick"
+child = "rake"
+at = [0.0, 2.731, 12.439252]
+axis = [1, 0, 0]
+min_deg = -40
+max_deg = 120
+
+[[ram]]
+name = "slew_ram"
+joint = "slew_joint"
+pump = "pump"
+rate_deg = 8.28          # v7: the five rings turn together, so the house tops out at 41.4 deg/s (6.9 rpm)
+inertia = 60000
+relief = 2000000        # v15: back to the original; at 343 kN m the house coasted ~40 degrees after the lever
+
+[[ram]]
+name = "slew3_ram"
+joint = "slew3_joint"
+pump = "pump"
+rate_deg = 8.28          # v7: the five rings turn together, so the house tops out at 41.4 deg/s (6.9 rpm)
+inertia = 60000
+relief = 2000000        # v15: back to the original; at 343 kN m the house coasted ~40 degrees after the lever
+
+[[ram]]
+name = "slew4_ram"
+joint = "slew4_joint"
+pump = "pump"
+rate_deg = 8.28          # v7: the five rings turn together, so the house tops out at 41.4 deg/s (6.9 rpm)
+inertia = 60000
+relief = 2000000        # v15: back to the original; at 343 kN m the house coasted ~40 degrees after the lever
+
+[[ram]]
+name = "slew5_ram"
+joint = "slew5_joint"
+pump = "pump"
+rate_deg = 8.28          # v7: the five rings turn together, so the house tops out at 41.4 deg/s (6.9 rpm)
+inertia = 60000
+relief = 2000000        # v15: back to the original; at 343 kN m the house coasted ~40 degrees after the lever
+
+[[ram]]
+name = "slew2_ram"
+joint = "slew2_joint"
+pump = "pump"
+rate_deg = 8.28          # v7: the five rings turn together, so the house tops out at 41.4 deg/s (6.9 rpm)
+inertia = 60000
+relief = 2000000        # v15: back to the original; at 343 kN m the house coasted ~40 degrees after the lever
+
+[[ram]]
+name = "boom_ram"
+joint = "boom_joint"
+pump = "pump"
+ask = "lift.value"
+rate_deg = 9.889
+inertia = 30000
+force = 440000
+lever = 12.198875
+
+[[ram]]
+name = "stick_ram"
+joint = "stick_joint"
+pump = "pump"
+# v26: no ask here: the step script drives the stick, with the 395's out-stop (its heel ran into the boom under ~25 deg)
+rate_deg = 16.697
+inertia = 12000
+force = 457000
+lever = 5.81459
+
+[[ram]]
+name = "bucket_ram"
+joint = "bucket_joint"
+pump = "pump"
+ask = "tilt.value"
+rate_deg = 29.53
+# v28: no inertia or hung_reach: the tool is a body of the machine now, the game works it out from it
+damping = 8.0          # steadies the tool well out from the pin
+force = 543600
+lever = 2.2
+
+[[track_pair]]
+name = "tracks"
+x = 1.83   # v31: 3.66 m gauge (was 3.06), steadier over the side
+axle_y = 0.16
+stations = 9
+spacing = 0.6
+radius = 0.36
+width = 1.3            # ground width: spreads the 92 t so it sinks far less in soft or wet ground
+longitudinal_friction = 2.25
+lateral_friction = 0.85
+keyed = 1.0
+shear_gain = 1.0
+flat_length = 0.6
+wear = 3
+rolling_resistance = 0.04
+compact_depth = 0.3   # v25: as the Big Dig 395 (was 0.6)
+
+[[seat]]
+name = "seat"
+body = "house"
+part = "cab_seat_sprung"
+spring = { hz = 1.6, damping = 0.35, travel = 0.03 }
+eye = [1.275985, 3.18, 1.00]                # v15: 0.66 m over the cushion and over its back, as the game's dozer seats Drive_Dozer: the head sat in the figure's chest
+fov_deg = 80
+
+[[engine]]
+name = "engine"
+seat = "seat"
+idle_rpm = 900
+rated_rpm = 1800
+power = 450000
+start_s = 1.5
+governor = { range = "range.position", range_rpm = [1450, 1700, 1700, 1700], demand = "pump.ask", load_rpm = 100, demand_free = 0.3, demand_full = 0.75 }   # 1 ECO, 2 POWER, 3 and 4 POWER + fast travel
+
+[[pump]]
+name = "pump"
+engine = "engine"
+
+[[hydrostatic_drive]]
+name = "drive"
+engine = "engine"
+tracks = "tracks"
+top_speed = 3.675    # v25: as the Big Dig 395 (was 5.5). With the range shares above: 1.1, 1.84, 2.74 and 3.675 m/s
+load_sense = 0.6     # the pumps make up most of the speed a load takes off
+rimpull = 1230000
+pivot_speed = 0.975
+turn_speed = 0.75
+stroke_s = 0.52
+brake_rise_s = 0.1
+left = "track_l.value"
+right = "track_r.value"
+range = { share = "range.value" }
+
+[[control]]
+name = "range"
+kind = "select"
+positions = [0.30, 0.50, 0.75, 1.0]   # 1 ECO 1.65 m/s, 2 POWER 2.75 m/s, 3 fast 4.1 m/s, 4 fastest 5.5 m/s (of top_speed 5.5)
+start = 1
+
+[[control]]
+name = "track_l"
+label = "Left track"
+kind = "axis"
+ends = ["back", "forward"]
+key = ["Up / Down", "Right / Left"]
+pad = "LT / LB"
+stick = "left button 1 / left button 2"
+
+[[control]]
+name = "track_r"
+label = "Right track"
+kind = "axis"
+ends = ["back", "forward"]
+key = ["Up / Down", "Left / Right"]
+pad = "RT / RB"
+stick = "right button 1 / right button 2"
+
+[[control]]
+name = "slew"
+label = "Swing"
+kind = "axis"
+ends = ["left", "right"]
+key = "D / A"
+pad = "LS x"
+stick = "left x"
+
+[[control]]
+name = "lift"
+label = "Boom"
+kind = "axis"
+ends = ["down", "up"]
+key = "K / I"
+pad = "RS y"
+stick = "right y"
+
+[[control]]
+name = "reach"
+label = "Stick"
+kind = "axis"
+ends = ["out", "in"]
+key = "S / W"
+pad = "LS y"
+stick = "left y"
+
+[[control]]
+name = "tilt"
+label = "Bucket"
+kind = "axis"
+ends = ["dump", "curl"]
+key = ["J / L", "LMB / RMB"]
+pad = "-RS x"
+stick = "-right x"
+
+[[control]]
+name = "horn"
+kind = "hold"
+label = "Horn"
+key = "M"
+
+[[engine_voice]]
+name = "moteur"
+engine = "engine"
+gain = 0.0
+load_lift = 0.45
+cylinders = 6
+samples = [{ file = "moteur_1.wav", rpm = 1000 }, { file = "moteur_2.wav", rpm = 1473, at_rpm = 1500 }, { file = "moteur_3.wav", rpm = 1745, at_rpm = 1800 }]
+sample_gain = 1.57
+sample_load_db = 3.0
+start = { file = "excavator_start.wav", gain = 1.6, fade_s = 0.5 }
+
+[[pump_voice]]
+pump = "pump"
+relief = { file = "relief_valve_hiss.wav", gain = 0.275 }
+whine = true
+
+[[track_voice]]
+speeds = { left = "drive.left_speed", right = "drive.right_speed" }
+hits = ["excavator_track_hit_1.wav", "excavator_track_hit_2.wav", "excavator_track_hit_3.wav", "excavator_track_hit_4.wav", "excavator_track_hit_5.wav", "excavator_track_hit_6.wav", "excavator_track_hit_7.wav", "excavator_track_hit_8.wav", "excavator_track_hit_9.wav", "excavator_track_hit_10.wav", "excavator_track_hit_11.wav", "excavator_track_hit_12.wav", "excavator_track_hit_13.wav", "excavator_track_hit_14.wav", "excavator_track_hit_15.wav", "excavator_track_hit_16.wav", "excavator_track_hit_17.wav", "excavator_track_hit_18.wav", "excavator_track_hit_19.wav", "excavator_track_hit_20.wav", "excavator_track_hit_21.wav", "excavator_track_hit_22.wav", "excavator_track_hit_23.wav", "excavator_track_hit_24.wav"]
+beds = [{ file = "excavator_track_bed_1.wav", speed = 1.5 }]
+hit_gain = 1.0
+bed_gain = 2.0
+bed_stretch = 1.25
+full_speed = 1.5
+pick_spread = 0.35
+pitch_spread = 0.075
+level_spread_db = 2.0
+asphalt_hz = 20000
+dirt_hz = 5000
+grass_hz = 4500
+gravel_hz = 8000
+mud_hz = 2500
+snow_hz = 3000
+asphalt_gain = 2.0
+gravel_gain = 1.4
+
+[[ram_voice]]
+ram = "boom_ram"
+hydraulic_raise = "hydraulic_raise.wav"
+hydraulic_lower = "hydraulic_lower.wav"
+hydraulic_gain = 0.04
+
+[[horn]]
+control = "horn"
+file = "horn_2.wav"
+release_s = 3.71
+pitch = 0.972
+
+[[joint]]
+name = "rocker_joint"
+kind = "hinge"
+parent = "stick"
+child = "rocker"
+at = [0.0, 2.778444, 11.761577]
+axis = [1, 0, 0]
+min_deg = -175
+max_deg = 175
+
+[[ram]]
+name = "rocker_ram"
+joint = "rocker_joint"
+pump = "pump"
+rate_deg = 200
+relief = 30000
+
+# ---- v12: hydraulic thumb ----------------------------------------------------------------------
+[[body]]
+name = "thumb"
+friction = 1.2
+part = "thumb"
+origin = [0.0, 2.4, 11.149]
+mass = 1200
+shape = [{ box = [0.03, 0.1, 1.15], at = [-0.4, 1.2466, 11.2305], rot_deg = [80.0, 0.0, 0.0] }, { box = [0.03, 0.1, 1.15], at = [0.4, 1.2466, 11.2305], rot_deg = [80.0, 0.0, 0.0] }]
+
+[[joint]]
+name = "thumb_joint"
+kind = "hinge"
+parent = "stick"
+child = "thumb"
+at = [0.0, 2.4, 11.149]
+axis = [-1, 0, 0]
+min_deg = -95
+max_deg = 35
+start_deg = -90
+
+[[ram]]
+name = "thumb_ram"
+joint = "thumb_joint"
+pump = "pump"
+ask = "thumb.value"
+rate_deg = 40
+force = 300000
+lever = 0.6
+
+[[control]]
+name = "thumb"
+label = "Thumb"
+kind = "axis"
+ends = ["open", "close"]
+key = "O / U"
+pad = "d-pad up / d-pad down"
+stick = "right button 3 / right button 4"
+
+# ---- v12: the driver, lamps, wipers, beacon, exhaust and cab warning lamps ---------------------
+[[driver]]
+seat = "seat"
+clip = "Drive_Dozer"
+on = "cab_seat_sprung"
+hands = [{ part = "cab_stick_l", mark = "grip" }, { part = "cab_stick_r", mark = "grip" }]
+feet = [{ part = "cab_travel_l", mark = "pad" }, { part = "cab_travel_r", mark = "pad" }]
+
+[wipers]
+sweep_deg = 80
+period_s = 1.3
+
+[warning_light]
+part = "house"
+at = [1.52, 2.3355, 0.62]
+
+[exhaust]
+part = "house"
+at = [-1.045, 3.0379, -1.8267]
+aim = [0.0, 0.8575, -0.5145]
+
+[[tell_tale]]
+part = "cab_tt_brake"
+when = "park_brake"
+
+[[tell_tale]]
+part = "cab_tt_warn"
+when = "warning_light"
+
+[[lamp]]
+part = "house"
+at = [0.9, 2.4152, -4.1472]
+aim = [0, -0.3304, -0.9439]
+
+[[lamp]]
+part = "house"
+at = [-0.9, 2.4152, -4.1472]
+aim = [0, -0.3304, -0.9439]
+
+[[lamp]]
+kind = "marker"
+part = "house"
+at = [1.7571, 0.62, -3.95]
+aim = [1, 0, 0]
+
+[[lamp]]
+kind = "marker"
+part = "house"
+at = [-1.7571, 0.62, -3.95]
+aim = [-1, 0, 0]
+
+[[lamp]]
+part = "house"
+at = [0.92, 2.345, 2.09]
+aim = [0, -0.1483, 0.9889]
+
+[[lamp]]
+part = "house"
+at = [1.5, 2.345, 2.09]
+aim = [0, -0.1483, 0.9889]
+
+[[lamp]]
+part = "boom"
+at = [0.334, 2.7582, 4.2447]
+aim = [0, -0.2425, 0.9701]
+
+[[lamp]]
+part = "boom"
+at = [-0.3319, 2.7582, 4.2447]
+aim = [0, -0.2425, 0.9701]
+
+[[lamp]]
+part = "house"
+at = [1.6645, 2.1628, 2.1929]
+aim = [0, -0.1961, 0.9806]
+
+[[lamp]]
+part = "house"
+at = [0.7476, 2.1628, 2.1929]
+aim = [0, -0.1961, 0.9806]
+
+[[lamp]]
+part = "house"
+at = [1.3169, 1.366, -4.3324]
+aim = [0.6353, 0.0, -0.7723]
+kind = "tail"
+
+[[lamp]]
+part = "house"
+at = [-1.3169, 1.366, -4.3324]
+aim = [-0.6353, 0.0, -0.7723]
+kind = "tail"
+
+
+
+# ---- v13: tow lugs, things that swing in the cab ------------------------------------
+# v28: no quick coupler, so no attachment lock and no [bracket]: the tool is pinned on.
+[[recovery]]
+body = "rake"
+side = "rear"
+name = "hook"
+at = [0.0, 4.35, 13.149952]
+face = [0.0, 0.6, -0.8]
+
+
+[[recovery]]
+body = "frame"
+side = "left"
+name = "tow lug"
+at = [1.857, 0.72, 1.25]
+face = [1, 0.0, 0.0]
+
+[[recovery]]
+body = "frame"
+side = "left"
+name = "tow lug"
+at = [1.857, 0.72, -1.25]
+face = [1, 0.0, 0.0]
+
+[[recovery]]
+body = "frame"
+side = "right"
+name = "tow lug"
+at = [-1.857, 0.72, 1.25]
+face = [-1, 0.0, 0.0]
+
+[[recovery]]
+body = "frame"
+side = "right"
+name = "tow lug"
+at = [-1.857, 0.72, -1.25]
+face = [-1, 0.0, 0.0]
+
+[[key_fob]]
+part = "cab_fob_vest"
+length = 0.25
+damping = 0.3
+max_deg = 25
+
+[[key_fob]]
+part = "cab_fob_key"
+length = 0.05
+damping = 0.08
+max_deg = 80
+
+[[key_fob]]
+part = "cab_fob_tree"
+length = 0.09
+damping = 0.1
+max_deg = 60
+
+# ---- Fuel (multiplayer-safe) ----
+# A 4 cm box hidden inside the frame: its hinge's angle is the fuel level, -88 deg empty, +88 deg full. The game
+# saves every hinge and sends it to every player.
+[[body]]
+name = "fuel_tank"
+mass = 5
+inertia = [0.05, 0.05, 0.05]
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.0, 0.85, -1.5], ground = false }]
+
+[[joint]]
+name = "fuel_level"
+kind = "hinge"
+parent = "frame"
+child = "fuel_tank"
+at = [0.0, 0.85, -1.5]
+axis = [0.0, 1.0, 0.0]
+min_deg = -88
+max_deg = 88
+start_deg = 88
+
+[[ram]]
+name = "fuel_ram"
+joint = "fuel_level"
+pump = "pump"
+rate_deg = 60
+
+[[control]]
+name = "refuel"
+label = "Refuel (hold, at the forward station)"
+kind = "hold"
+key = "R"
+pad = "Y"

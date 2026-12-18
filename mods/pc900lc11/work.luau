@@ -1,6 +1,9 @@
 -- Komatsu PC900LC-11. All angular speeds are degrees per second.
 local RAISE, CROWD, CURL = 14, 25, 46
 local CARRY_PITCH = -170
+-- v11: swing as the Volvo's: tops out at 0.75 of the 40.8 deg/s (about 31 deg/s), a progressive stick (small
+-- movements swing slowly) and a heavier start (full speed in about 1.3 s instead of 0.6 s).
+local SWING_MAX, SWING_CURVE, SWING_RISE = 0.75, 1.8, 0.6
 local grade = machine.grade("grade")
 local lifts = machine.ram("raise_ram")
 local arm = machine.ram("crowd_ram")
@@ -66,11 +69,12 @@ function step(dt)
     -- without assist. Keep the full rate for the empty return.
     local rolled=math.clamp((-pitch-128)/28,0,1)
     local handling=if carry then 1 else rolled
-    local demand=lever("slew")*(1-.28*handling)
+    local slew=lever("slew")
+    local demand=math.sign(slew)*math.abs(slew)^SWING_CURVE*SWING_MAX*(1-.28*handling)
     if demand==0 or demand*yaw<0 then
         yaw=0
     else
-        yaw=approach(yaw,demand,dt,1.65-.55*handling,3.15)
+        yaw=approach(yaw,demand,dt,SWING_RISE*(1-.33*handling),3.15)
     end
     local left=yaw
     for _,s in swing do
