@@ -1,0 +1,36 @@
+1174a1175,1201
+> // The top of whatever the game shows in the bottom-left corner (its machine card: name, RANGE, speed), so the chip
+> // can sit just above it instead of over it. The card is one of the game's own windows in this context: the lowest
+> // visible, non-RGC window whose left edge is in the left quarter and whose bottom is near the screen's bottom. Its
+> // height changes with the machine and it is gone on foot, so it is looked up every frame (last frame's rect is fine).
+> // Nothing found: disp.y, the chip goes back to the corner.
+> static float CornerCardTop(const ImVec2& disp, float k) {
+>     ImGuiContext* g = ImGui::GetCurrentContext();
+>     if (!g) return disp.y;
+>     float top = disp.y;
+>     static bool logged = false;
+>     for (ImGuiWindow* w : g->Windows) {
+>         if (!w || w->Hidden || !(w->Active || w->WasActive) || w->LastFrameActive < g->FrameCount - 1) continue;
+>         if (w->Flags & (ImGuiWindowFlags_ChildWindow | ImGuiWindowFlags_Tooltip | ImGuiWindowFlags_Popup)) continue;
+>         if (strncmp(w->Name, "##rgc", 5) == 0 || strncmp(w->Name, "##Foreground", 12) == 0 || strncmp(w->Name, "##Background", 12) == 0) continue;
+>         const ImRect r = w->Rect();
+>         if (r.GetWidth() < 20 * k || r.GetHeight() < 10 * k) continue;            // empty helpers
+>         if (r.Min.x > disp.x * 0.25f || r.Max.y < disp.y - 60 * k) continue;        // not in the bottom-left corner
+>         if (r.GetHeight() > disp.y * 0.5f) continue;                                // a big panel, not a card
+>         if (!logged && ml) {
+>             ml->Log(MOD, "chip: sits over the game's corner window '%s' (%.0f,%.0f to %.0f,%.0f)", w->Name, r.Min.x, r.Min.y, r.Max.x, r.Max.y);
+>             logged = true;
+>         }
+>         top = std::min(top, r.Min.y);
+>     }
+>     return top;
+> }
+> 
+1178a1206
+>     const float cardTop = CornerCardTop(disp, k);           // disp.y when the corner is clear
+1186c1214,1216
+<     const ImVec2 a(18 * k, disp.y - 18 * k - h), split(a.x + ms.x + 2 * pad, a.y), b(split.x + dot + ts.x + 2 * pad, a.y + h);
+---
+>     // just above the game's corner card (8 px clear of it), or in the corner as before when there is none
+>     const float bottom = cardTop < disp.y ? cardTop - 8 * k : disp.y - 18 * k;
+>     const ImVec2 a(18 * k, bottom - h), split(a.x + ms.x + 2 * pad, a.y), b(split.x + dot + ts.x + 2 * pad, a.y + h);
