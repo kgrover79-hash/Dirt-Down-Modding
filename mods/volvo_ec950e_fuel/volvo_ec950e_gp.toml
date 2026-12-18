@@ -67,17 +67,17 @@ name = "house"
 solver = { velocity_steps = 32, position_steps = 8 }
 part = "house"
 origin = [0.0, 1.324, -0.008]
-mass = 28645.0
+mass = 33645.0   # v25: +5 t counterweight, taken from the swing rings
 shape = [{ box = [0.501023, 0.587234, 0.919095], at = [-1.235997, 2.577486, -0.326677], ground = false }, { box = [0.536566, 0.381667, 0.569962], at = [-1.207673, 2.039558, 1.173446], ground = false }, { box = [0.489134, 0.975302, 1.351921], at = [-1.251525, 2.640384, -2.602829], ground = false }, { box = [1.190572, 0.149522, 1.189549], at = [0.431, 2.121153, -1.128107], ground = false }, { box = [1.181351, 0.646972, 0.20873], at = [0.447009, 2.618158, -1.010611], ground = false }, { box = [1.251817, 0.837919, 0.84088], at = [0.490603, 2.798738, -3.11473], ground = false }, { box = [0.545892, 0.969373, 0.804984], at = [1.243231, 2.622995, 1.202937], ground = false }, { box = [0.232343, 0.100879, 2.542413], at = [2.006117, 1.856115, -1.266071], ground = false }, { box = [0.23322, 0.103775, 2.198926], at = [-2.00155, 1.852806, -1.611936], ground = false }, { box = [1.74, 1.05, 0.42], at = [0.0, 2.754, -4.0], ground = false }]
 friction = 0.05
-center_of_mass = [0.0, 2.474, -2.55]
+center_of_mass = [0.0, 2.474, -2.7]   # v25: balances the spec-weight front
 
 [[body]]
 name = "boom"
 solver = { velocity_steps = 32, position_steps = 8 }
 part = "boom"
 origin = [0.0, 2.731, 0.240377]
-mass = 2550.0
+mass = 9900.0   # v25: spec 9925 kg (was 2550)
 shape = [{ box = [0.54, 0.798203, 0.781476], at = [0.0, 3.268613, 0.759984], ground = true }, { box = [0.480281, 1.010083, 0.781476], at = [0.0, 4.064607, 2.322937], ground = true }, { box = [0.506642, 0.867867, 0.781476], at = [0.0, 4.285271, 3.885889], ground = true }, { box = [0.496033, 0.898388, 0.781476], at = [0.0, 4.089981, 5.448842], ground = true }, { box = [0.54, 0.517337, 0.781476], at = [0.0, 3.170383, 7.011795], ground = true }, { box = [0.54, 0.951804, 0.781476], at = [0.0, 2.413216, 8.574747], ground = true }]
 
 [[body]]
@@ -85,7 +85,7 @@ name = "stick"
 solver = { velocity_steps = 32, position_steps = 8 }
 part = "stick"
 origin = [0.0, 2.731, 8.624662]
-mass = 1650.0
+mass = 5400.0   # v25: spec 5424 kg (was 1650)
 shape = [{ box = [0.277924, 0.541169, 0.687636], at = [0.0, 3.210951, 7.830585], ground = true }, { box = [0.383934, 0.740028, 0.687636], at = [0.0, 3.2274, 9.205858], ground = true }, { box = [0.43, 0.45269, 0.687636], at = [0.0, 2.977798, 10.58113], ground = true }, { box = [0.296583, 0.351618, 0.687636], at = [0.0, 2.872207, 11.956403], ground = true }]
 
 # The quick coupler: the bracket the bucket (an attachment of its own, volvo_ec950e_bucket) hangs on.
@@ -114,36 +114,36 @@ shape = [{ ground = false, box = [0.06, 0.06, 0.06], at = [0.0, 2.778444, 11.761
 name = "slew_ring"
 solver = { velocity_steps = 32, position_steps = 8 }
 origin = [0.0, 1.324, -0.008]
-mass = 6000
+mass = 1500   # v25: was 6000; 18 t of hidden weight on the swing hinges moved into the boom, arm, bucket and house
 center_of_mass = [0.0, 1.324, -0.008]
-inertia = [60000, 90000, 60000]
+inertia = [20000, 60000, 20000]   # v25: as the Big Dig 395's rings
 shape = [{ ground = false, box = [0.02, 0.01, 0.02], at = [0.0, 1.3085, -0.008] }]
 
 [[body]]
 name = "slew_ring2"
 solver = { velocity_steps = 32, position_steps = 8 }
 origin = [0.0, 1.324, -0.008]
-mass = 6000
+mass = 1500   # v25: was 6000; 18 t of hidden weight on the swing hinges moved into the boom, arm, bucket and house
 center_of_mass = [0.0, 1.324, -0.008]
-inertia = [60000, 90000, 60000]
+inertia = [20000, 60000, 20000]   # v25: as the Big Dig 395's rings
 shape = [{ ground = false, box = [0.02, 0.01, 0.02], at = [0.08, 1.3085, -0.008] }]
 
 [[body]]
 name = "slew_ring3"
 solver = { velocity_steps = 32, position_steps = 8 }
 origin = [0.0, 1.324, -0.008]
-mass = 6000
+mass = 1500   # v25: was 6000; 18 t of hidden weight on the swing hinges moved into the boom, arm, bucket and house
 center_of_mass = [0.0, 1.324, -0.008]
-inertia = [60000, 90000, 60000]
+inertia = [20000, 60000, 20000]   # v25: as the Big Dig 395's rings
 shape = [{ ground = false, box = [0.02, 0.01, 0.02], at = [0.16, 1.3085, -0.008] }]
 
 [[body]]
 name = "slew_ring4"
 solver = { velocity_steps = 32, position_steps = 8 }
 origin = [0.0, 1.324, -0.008]
-mass = 6000
+mass = 1500   # v25: was 6000; 18 t of hidden weight on the swing hinges moved into the boom, arm, bucket and house
 center_of_mass = [0.0, 1.324, -0.008]
-inertia = [60000, 90000, 60000]
+inertia = [20000, 60000, 20000]   # v25: as the Big Dig 395's rings
 shape = [{ ground = false, box = [0.02, 0.01, 0.02], at = [0.24, 1.3085, -0.008] }]
 
 [[joint]]
@@ -313,7 +313,7 @@ shear_gain = 1.0
 flat_length = 0.6
 wear = 3
 rolling_resistance = 0.04
-compact_depth = 0.6
+compact_depth = 0.3   # v25: as the Big Dig 395 (was 0.6)
 
 [[seat]]
 name = "seat"
@@ -340,7 +340,7 @@ engine = "engine"
 name = "drive"
 engine = "engine"
 tracks = "tracks"
-top_speed = 5.5      # with the range shares above: 1.65, 2.75, 4.1 and 5.5 m/s
+top_speed = 3.675    # v25: as the Big Dig 395 (was 5.5). With the range shares above: 1.1, 1.84, 2.74 and 3.675 m/s
 load_sense = 0.6     # the pumps make up most of the speed a load takes off
 rimpull = 1230000
 pivot_speed = 0.975

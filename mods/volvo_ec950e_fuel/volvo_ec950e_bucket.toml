@@ -6,7 +6,7 @@ name = "Volvo EC950E GP bucket"
 [[body]]
 name = "bucket"
 part = "bucket"
-mass = 1800
+mass = 3700   # v25: with the 900 kg coupler, the spec GP bucket's 4.6 t (was 1800)
 cut = { sharpness = 0.02, face = { width = 1.98437, height = 1.119363, thickness = 0.05, at = [0, -0.7907, 2.0143] } }
 shape = [
   { box = [0.95, 0.02, 0.2373], at = [0, 0.1888, -0.0705], rot_deg = [-66.9745, 0, 0], grains = true },

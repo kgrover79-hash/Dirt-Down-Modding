@@ -17,7 +17,9 @@ trim = [0.072, 0.172, 0.529]
 
 [[body]]
 name = "frame"
-mass = 36155
+solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the five chained swing hinges
+damping = { linear = 0.05, angular = 0.6 }   # v9: settles rocking, as the Big Dig 395
+mass = 34555   # v9: 1.6 t moved into the four swing rings
 center_of_mass = [0, 0.64, 0.0]
 shape = [{ at = [-1.765, 0.65, 0.0], box = [0.4325, 0.425, 2.775], ground = false }, { at = [1.765, 0.65, 0.0], box = [0.4325, 0.425, 2.775], ground = false }, { at = [0, 1.048, 0.0], box = [1.375, 0.22, 1.6825], ground = false }]
 friction = 0.08
@@ -26,23 +28,26 @@ part = "base"
 
 [[body]]
 name = "house"
+solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the five chained swing hinges
 origin = [0, 1.48, 0.0]
-mass = 36700
-center_of_mass = [0, 2.466, -3.0710627]
+mass = 33830   # v9: 2.87 t moved into the boom (spec boom ~9.5 t)
+center_of_mass = [0, 2.466, -2.2]   # v9: was -3.07, tail-heavy behind the rear idlers
 shape = [{ at = [0, 1.756, -1.03], box = [2.23, 0.156, 3.02], ground = true }, { at = [0, 2.706, -1.938], box = [1.719, 0.834, 1.78], ground = true }, { at = [0, 2.52, -4.018], box = [1.6545, 0.8715, 0.526], ground = true }, { at = [1.575, 2.83, 0.94], box = [0.6515, 0.9365, 1.041], ground = true }, { at = [-1.59, 2.252, 0.5], box = [0.645, 0.36, 0.654], ground = true }]
 inertia = [93301, 144301, 93500]
 part = "house"
 
 [[body]]
 name = "boom"
+solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the five chained swing hinges
 origin = [0, 2.34, 0.51]
-mass = 6630
+mass = 9500
 center_of_mass = [0, 4.4460839, 3.7551981]
 shape = [{ at = [0, 3.5259976, 1.8343998], box = [0.366, 0.421, 1.7778147], ground = true, rot_deg = [-41.8443876, 0, 0] }, { at = [0, 4.6836745, 5.8716989], box = [0.351, 0.3635, 2.7130472], ground = true, rot_deg = [0.5981044, 0, 0] }]
 part = "boom"
 
 [[body]]
 name = "stick"
+solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the five chained swing hinges
 origin = [0, 4.6553538, 8.5845982]
 mass = 5000
 center_of_mass = [0, 4.0859236, 9.2170145]
@@ -51,6 +56,7 @@ part = "stick"
 
 [[body]]
 name = "rocker"
+solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the five chained swing hinges
 origin = [0, 2.6397604, 10.9277549]
 mass = 225
 center_of_mass = [0, 3.0946592, 10.9373498]
@@ -60,6 +66,7 @@ part = "rocker"
 
 [[body]]
 name = "bucket"
+solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the five chained swing hinges
 origin = [0, 2.1795705, 11.3342341]
 mass = 4150
 center_of_mass = [0, 2.3255705, 12.5442341]
@@ -69,35 +76,39 @@ part = "bucket"
 
 [[body]]
 name = "ring0"
+solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the five chained swing hinges
 origin = [0, 1.48, 0.0]
-mass = 1100
+mass = 1500
 center_of_mass = [0, 1.48, 0.0]
 shape = [{ at = [0, 1.48, 0.0], box = [0.02, 0.01, 0.02], ground = false }]
-inertia = [9700, 22200, 9700]
+inertia = [20000, 60000, 20000]   # v9: as the Big Dig 395's rings
 
 [[body]]
 name = "ring1"
+solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the five chained swing hinges
 origin = [0, 1.48, 0.0]
-mass = 1100
+mass = 1500
 center_of_mass = [0, 1.48, 0.0]
 shape = [{ at = [0, 1.48, 0.0], box = [0.02, 0.01, 0.02], ground = false }]
-inertia = [9700, 22200, 9700]
+inertia = [20000, 60000, 20000]   # v9: as the Big Dig 395's rings
 
 [[body]]
 name = "ring2"
+solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the five chained swing hinges
 origin = [0, 1.48, 0.0]
-mass = 1100
+mass = 1500
 center_of_mass = [0, 1.48, 0.0]
 shape = [{ at = [0, 1.48, 0.0], box = [0.02, 0.01, 0.02], ground = false }]
-inertia = [9700, 22200, 9700]
+inertia = [20000, 60000, 20000]   # v9: as the Big Dig 395's rings
 
 [[body]]
 name = "ring3"
+solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the five chained swing hinges
 origin = [0, 1.48, 0.0]
-mass = 1100
+mass = 1500
 center_of_mass = [0, 1.48, 0.0]
 shape = [{ at = [0, 1.48, 0.0], box = [0.02, 0.01, 0.02], ground = false }]
-inertia = [9700, 22200, 9700]
+inertia = [20000, 60000, 20000]   # v9: as the Big Dig 395's rings
 
 [[joint]]
 name = "swing0"
