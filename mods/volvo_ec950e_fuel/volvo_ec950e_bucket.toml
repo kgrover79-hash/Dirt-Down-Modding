@@ -1,0 +1,60 @@
+# The EC950E's general-purpose bucket as an attachment of its own: it hangs on the excavator's quick coupler, and on
+# any bracket in the game, by its hooks; let go it stands on the site as a machine of its own. One body, its frame the
+# coupler's (+x left, +y up, +z forward) about the bucket's own origin, drawn by its own small mesh.
+name = "Volvo EC950E GP bucket"
+
+[[body]]
+name = "bucket"
+part = "bucket"
+mass = 1800
+cut = { sharpness = 0.02, face = { width = 1.98437, height = 1.119363, thickness = 0.05, at = [0, -0.7907, 2.0143] } }
+shape = [
+  { box = [0.95, 0.02, 0.2373], at = [0, 0.1888, -0.0705], rot_deg = [-66.9745, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.3065], at = [0, 0.6388, 0.1545], rot_deg = [-60.7512, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.2601], at = [0, 1.0938, 0.4195], rot_deg = [-58.627, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.1633], at = [0, 1.3688, 0.6695], rot_deg = [-29.2488, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.145], at = [0, 1.4388, 0.9195], grains = true },
+  { box = [0.95, 0.02, 0.1658], at = [0, 1.3638, 1.1695], rot_deg = [30.9638, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.2129], at = [0, 1.1238, 1.3945], rot_deg = [58.7816, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.2858], at = [0, 0.7038, 1.5695], rot_deg = [73.6105, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.3682], at = [0, 0.1088, 1.7195], rot_deg = [77.5604, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.2841], at = [0, -0.4812, 1.8795], rot_deg = [71.222, 0, 0], grains = true },
+  { box = [0.02, 0.2, 0.3576], at = [-0.955, 0.3003, 0.0395], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.6156], at = [-0.955, 0.5109, 0.2215], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.786], at = [-0.955, 0.6246, 0.4167], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.8593], at = [-0.955, 0.6252, 0.6431], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.864], at = [-0.955, 0.5457, 0.8916], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.16, 0.7866], at = [-0.955, 0.379, 1.1415], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.135, 0.6159], at = [-0.955, 0.1207, 1.3714], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.135, 0.3583], at = [-0.955, -0.2304, 1.6043], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.2, 0.3576], at = [0.955, 0.3003, 0.0395], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.6156], at = [0.955, 0.5109, 0.2215], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.786], at = [0.955, 0.6246, 0.4167], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.8593], at = [0.955, 0.6252, 0.6431], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.864], at = [0.955, 0.5457, 0.8916], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.16, 0.7866], at = [0.955, 0.379, 1.1415], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.135, 0.6159], at = [0.955, 0.1207, 1.3714], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.02, 0.135, 0.3583], at = [0.955, -0.2304, 1.6043], rot_deg = [-71.2413, 0, 0], grains = true },
+  { box = [0.09, 0.2, 0.1], at = [-0.91, -0.7712, 1.9395] },
+  { box = [0.09, 0.2, 0.1], at = [-0.47, -0.7712, 1.9395] },
+  { box = [0.09, 0.2, 0.1], at = [0, -0.7712, 1.9395] },
+  { box = [0.09, 0.2, 0.1], at = [0.47, -0.7712, 1.9395] },
+  { box = [0.09, 0.2, 0.1], at = [0.91, -0.7712, 1.9395] },
+]
+
+[hooks]
+offset = [0, -0.0998, 0.5663]
+bar = [0.0, -0.25, 0.45]
+ear_x = 0.45
+seat_radius = 0.08
+
+[[recovery]]
+body = "bucket"
+side = "rear"
+name = "hook"
+at = [0, 1.4688, 0.5944]
+face = [0.0, 0.6, -0.8]
+
+[model]
+file = "volvo_ec950e_bucket.mesh"
+coarse = "volvo_ec950e_bucket.coarse"

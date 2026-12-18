@@ -1,0 +1,586 @@
+[path]
+points = [[-2.515, 0.075], [2.515, 0.075], [2.5432139, 0.0756926], [2.5713599, 0.0777688], [2.59937, 0.0812235], [2.6271769, 0.0860485], [2.6547136, 0.092232], [2.6819137, 0.0997593], [2.7087117, 0.1086122], [2.735043, 0.1187693], [2.7608442, 0.1302062], [2.7860531, 0.1428953], [2.8106091, 0.156806], [2.8344529, 0.171905], [2.8575271, 0.1881557], [2.8797761, 0.205519], [2.9011464, 0.2239531], [2.9215864, 0.2434136], [2.9410469, 0.2638536], [2.959481, 0.2852239], [2.9768443, 0.3074729], [2.993095, 0.3305471], [3.008194, 0.3543909], [3.0221047, 0.3789469], [3.0347938, 0.4041558], [3.0462307, 0.429957], [3.0563878, 0.4562883], [3.0652407, 0.4830863], [3.072768, 0.5102864], [3.0789515, 0.5378231], [3.0837765, 0.56563], [3.0872312, 0.5936401], [3.0893074, 0.6217861], [3.09, 0.65], [3.0893074, 0.6782139], [3.0872312, 0.7063599], [3.0837765, 0.73437], [3.0789515, 0.7621769], [3.072768, 0.7897136], [3.0652407, 0.8169137], [3.0563878, 0.8437117], [3.0462307, 0.870043], [3.0347938, 0.8958442], [3.0221047, 0.9210531], [3.008194, 0.9456091], [2.993095, 0.9694529], [2.9768443, 0.9925271], [2.959481, 1.0147761], [2.9410469, 1.0361464], [2.9215864, 1.0565864], [2.9011464, 1.0760469], [2.8797761, 1.094481], [2.8575271, 1.1118443], [2.8344529, 1.128095], [2.8106091, 1.143194], [2.7860531, 1.1571047], [2.7608442, 1.1697938], [2.735043, 1.1812307], [2.7087117, 1.1913878], [2.6819137, 1.2002407], [2.6547136, 1.207768], [2.6271769, 1.2139515], [2.59937, 1.2187765], [2.5713599, 1.2222312], [2.5432139, 1.2243074], [2.515, 1.225], [-2.515, 1.225], [-2.5432139, 1.2243074], [-2.5713599, 1.2222312], [-2.59937, 1.2187765], [-2.6271769, 1.2139515], [-2.6547136, 1.207768], [-2.6819137, 1.2002407], [-2.7087117, 1.1913878], [-2.735043, 1.1812307], [-2.7608442, 1.1697938], [-2.7860531, 1.1571047], [-2.8106091, 1.143194], [-2.8344529, 1.128095], [-2.8575271, 1.1118443], [-2.8797761, 1.094481], [-2.9011464, 1.0760469], [-2.9215864, 1.0565864], [-2.9410469, 1.0361464], [-2.959481, 1.0147761], [-2.9768443, 0.9925271], [-2.993095, 0.9694529], [-3.008194, 0.9456091], [-3.0221047, 0.9210531], [-3.0347938, 0.8958442], [-3.0462307, 0.870043], [-3.0563878, 0.8437117], [-3.0652407, 0.8169137], [-3.072768, 0.7897136], [-3.0789515, 0.7621769], [-3.0837765, 0.73437], [-3.0872312, 0.7063599], [-3.0893074, 0.6782139], [-3.09, 0.65], [-3.0893074, 0.6217861], [-3.0872312, 0.5936401], [-3.0837765, 0.56563], [-3.0789515, 0.5378231], [-3.072768, 0.5102864], [-3.0652407, 0.4830863], [-3.0563878, 0.4562883], [-3.0462307, 0.429957], [-3.0347938, 0.4041558], [-3.0221047, 0.3789469], [-3.008194, 0.3543909], [-2.993095, 0.3305471], [-2.9768443, 0.3074729], [-2.959481, 0.2852239], [-2.9410469, 0.2638536], [-2.9215864, 0.2434136], [-2.9011464, 0.2239531], [-2.8797761, 0.205519], [-2.8575271, 0.1881557], [-2.8344529, 0.171905], [-2.8106091, 0.156806], [-2.7860531, 0.1428953], [-2.7608442, 0.1302062], [-2.735043, 0.1187693], [-2.7087117, 0.1086122], [-2.6819137, 0.0997593], [-2.6547136, 0.092232], [-2.6271769, 0.0860485], [-2.59937, 0.0812235], [-2.5713599, 0.0777688], [-2.5432139, 0.0756926]]
+length = 13.672468838572689
+[[wheel]]
+node = "roller_l0"
+side = 1
+radius_m = 0.496
+[[wheel]]
+node = "roller_l1"
+side = 1
+radius_m = 0.496
+[[wheel]]
+node = "roller_l2"
+side = 1
+radius_m = 0.192
+[[wheel]]
+node = "roller_l3"
+side = 1
+radius_m = 0.192
+[[wheel]]
+node = "roller_l4"
+side = 1
+radius_m = 0.192
+[[wheel]]
+node = "roller_l5"
+side = 1
+radius_m = 0.192
+[[wheel]]
+node = "roller_l6"
+side = 1
+radius_m = 0.192
+[[wheel]]
+node = "roller_l7"
+side = 1
+radius_m = 0.192
+[[wheel]]
+node = "roller_l8"
+side = 1
+radius_m = 0.192
+[[wheel]]
+node = "roller_l9"
+side = 1
+radius_m = 0.192
+[[wheel]]
+node = "roller_l10"
+side = 1
+radius_m = 0.192
+[[wheel]]
+node = "roller_l11"
+side = 1
+radius_m = 0.111
+[[wheel]]
+node = "roller_l12"
+side = 1
+radius_m = 0.111
+[[wheel]]
+node = "roller_l13"
+side = 1
+radius_m = 0.111
+[[track]]
+node = "pad_l00"
+side = 1
+phase_m = 0.0000000
+[[track]]
+node = "pad_l01"
+side = 1
+phase_m = 0.2680876
+[[track]]
+node = "pad_l02"
+side = 1
+phase_m = 0.5361752
+[[track]]
+node = "pad_l03"
+side = 1
+phase_m = 0.8042629
+[[track]]
+node = "pad_l04"
+side = 1
+phase_m = 1.0723505
+[[track]]
+node = "pad_l05"
+side = 1
+phase_m = 1.3404381
+[[track]]
+node = "pad_l06"
+side = 1
+phase_m = 1.6085257
+[[track]]
+node = "pad_l07"
+side = 1
+phase_m = 1.8766134
+[[track]]
+node = "pad_l08"
+side = 1
+phase_m = 2.1447010
+[[track]]
+node = "pad_l09"
+side = 1
+phase_m = 2.4127886
+[[track]]
+node = "pad_l10"
+side = 1
+phase_m = 2.6808762
+[[track]]
+node = "pad_l11"
+side = 1
+phase_m = 2.9489639
+[[track]]
+node = "pad_l12"
+side = 1
+phase_m = 3.2170515
+[[track]]
+node = "pad_l13"
+side = 1
+phase_m = 3.4851391
+[[track]]
+node = "pad_l14"
+side = 1
+phase_m = 3.7532267
+[[track]]
+node = "pad_l15"
+side = 1
+phase_m = 4.0213144
+[[track]]
+node = "pad_l16"
+side = 1
+phase_m = 4.2894020
+[[track]]
+node = "pad_l17"
+side = 1
+phase_m = 4.5574896
+[[track]]
+node = "pad_l18"
+side = 1
+phase_m = 4.8255772
+[[track]]
+node = "pad_l19"
+side = 1
+phase_m = 5.0936649
+[[track]]
+node = "pad_l20"
+side = 1
+phase_m = 5.3617525
+[[track]]
+node = "pad_l21"
+side = 1
+phase_m = 5.6298401
+[[track]]
+node = "pad_l22"
+side = 1
+phase_m = 5.8979277
+[[track]]
+node = "pad_l23"
+side = 1
+phase_m = 6.1660154
+[[track]]
+node = "pad_l24"
+side = 1
+phase_m = 6.4341030
+[[track]]
+node = "pad_l25"
+side = 1
+phase_m = 6.7021906
+[[track]]
+node = "pad_l26"
+side = 1
+phase_m = 6.9702782
+[[track]]
+node = "pad_l27"
+side = 1
+phase_m = 7.2383659
+[[track]]
+node = "pad_l28"
+side = 1
+phase_m = 7.5064535
+[[track]]
+node = "pad_l29"
+side = 1
+phase_m = 7.7745411
+[[track]]
+node = "pad_l30"
+side = 1
+phase_m = 8.0426287
+[[track]]
+node = "pad_l31"
+side = 1
+phase_m = 8.3107164
+[[track]]
+node = "pad_l32"
+side = 1
+phase_m = 8.5788040
+[[track]]
+node = "pad_l33"
+side = 1
+phase_m = 8.8468916
+[[track]]
+node = "pad_l34"
+side = 1
+phase_m = 9.1149792
+[[track]]
+node = "pad_l35"
+side = 1
+phase_m = 9.3830669
+[[track]]
+node = "pad_l36"
+side = 1
+phase_m = 9.6511545
+[[track]]
+node = "pad_l37"
+side = 1
+phase_m = 9.9192421
+[[track]]
+node = "pad_l38"
+side = 1
+phase_m = 10.1873297
+[[track]]
+node = "pad_l39"
+side = 1
+phase_m = 10.4554173
+[[track]]
+node = "pad_l40"
+side = 1
+phase_m = 10.7235050
+[[track]]
+node = "pad_l41"
+side = 1
+phase_m = 10.9915926
+[[track]]
+node = "pad_l42"
+side = 1
+phase_m = 11.2596802
+[[track]]
+node = "pad_l43"
+side = 1
+phase_m = 11.5277678
+[[track]]
+node = "pad_l44"
+side = 1
+phase_m = 11.7958555
+[[track]]
+node = "pad_l45"
+side = 1
+phase_m = 12.0639431
+[[track]]
+node = "pad_l46"
+side = 1
+phase_m = 12.3320307
+[[track]]
+node = "pad_l47"
+side = 1
+phase_m = 12.6001183
+[[track]]
+node = "pad_l48"
+side = 1
+phase_m = 12.8682060
+[[track]]
+node = "pad_l49"
+side = 1
+phase_m = 13.1362936
+[[track]]
+node = "pad_l50"
+side = 1
+phase_m = 13.4043812
+[[wheel]]
+node = "roller_r0"
+side = -1
+radius_m = 0.496
+[[wheel]]
+node = "roller_r1"
+side = -1
+radius_m = 0.496
+[[wheel]]
+node = "roller_r2"
+side = -1
+radius_m = 0.192
+[[wheel]]
+node = "roller_r3"
+side = -1
+radius_m = 0.192
+[[wheel]]
+node = "roller_r4"
+side = -1
+radius_m = 0.192
+[[wheel]]
+node = "roller_r5"
+side = -1
+radius_m = 0.192
+[[wheel]]
+node = "roller_r6"
+side = -1
+radius_m = 0.192
+[[wheel]]
+node = "roller_r7"
+side = -1
+radius_m = 0.192
+[[wheel]]
+node = "roller_r8"
+side = -1
+radius_m = 0.192
+[[wheel]]
+node = "roller_r9"
+side = -1
+radius_m = 0.192
+[[wheel]]
+node = "roller_r10"
+side = -1
+radius_m = 0.192
+[[wheel]]
+node = "roller_r11"
+side = -1
+radius_m = 0.111
+[[wheel]]
+node = "roller_r12"
+side = -1
+radius_m = 0.111
+[[wheel]]
+node = "roller_r13"
+side = -1
+radius_m = 0.111
+[[track]]
+node = "pad_r00"
+side = -1
+phase_m = 0.0000000
+[[track]]
+node = "pad_r01"
+side = -1
+phase_m = 0.2680876
+[[track]]
+node = "pad_r02"
+side = -1
+phase_m = 0.5361752
+[[track]]
+node = "pad_r03"
+side = -1
+phase_m = 0.8042629
+[[track]]
+node = "pad_r04"
+side = -1
+phase_m = 1.0723505
+[[track]]
+node = "pad_r05"
+side = -1
+phase_m = 1.3404381
+[[track]]
+node = "pad_r06"
+side = -1
+phase_m = 1.6085257
+[[track]]
+node = "pad_r07"
+side = -1
+phase_m = 1.8766134
+[[track]]
+node = "pad_r08"
+side = -1
+phase_m = 2.1447010
+[[track]]
+node = "pad_r09"
+side = -1
+phase_m = 2.4127886
+[[track]]
+node = "pad_r10"
+side = -1
+phase_m = 2.6808762
+[[track]]
+node = "pad_r11"
+side = -1
+phase_m = 2.9489639
+[[track]]
+node = "pad_r12"
+side = -1
+phase_m = 3.2170515
+[[track]]
+node = "pad_r13"
+side = -1
+phase_m = 3.4851391
+[[track]]
+node = "pad_r14"
+side = -1
+phase_m = 3.7532267
+[[track]]
+node = "pad_r15"
+side = -1
+phase_m = 4.0213144
+[[track]]
+node = "pad_r16"
+side = -1
+phase_m = 4.2894020
+[[track]]
+node = "pad_r17"
+side = -1
+phase_m = 4.5574896
+[[track]]
+node = "pad_r18"
+side = -1
+phase_m = 4.8255772
+[[track]]
+node = "pad_r19"
+side = -1
+phase_m = 5.0936649
+[[track]]
+node = "pad_r20"
+side = -1
+phase_m = 5.3617525
+[[track]]
+node = "pad_r21"
+side = -1
+phase_m = 5.6298401
+[[track]]
+node = "pad_r22"
+side = -1
+phase_m = 5.8979277
+[[track]]
+node = "pad_r23"
+side = -1
+phase_m = 6.1660154
+[[track]]
+node = "pad_r24"
+side = -1
+phase_m = 6.4341030
+[[track]]
+node = "pad_r25"
+side = -1
+phase_m = 6.7021906
+[[track]]
+node = "pad_r26"
+side = -1
+phase_m = 6.9702782
+[[track]]
+node = "pad_r27"
+side = -1
+phase_m = 7.2383659
+[[track]]
+node = "pad_r28"
+side = -1
+phase_m = 7.5064535
+[[track]]
+node = "pad_r29"
+side = -1
+phase_m = 7.7745411
+[[track]]
+node = "pad_r30"
+side = -1
+phase_m = 8.0426287
+[[track]]
+node = "pad_r31"
+side = -1
+phase_m = 8.3107164
+[[track]]
+node = "pad_r32"
+side = -1
+phase_m = 8.5788040
+[[track]]
+node = "pad_r33"
+side = -1
+phase_m = 8.8468916
+[[track]]
+node = "pad_r34"
+side = -1
+phase_m = 9.1149792
+[[track]]
+node = "pad_r35"
+side = -1
+phase_m = 9.3830669
+[[track]]
+node = "pad_r36"
+side = -1
+phase_m = 9.6511545
+[[track]]
+node = "pad_r37"
+side = -1
+phase_m = 9.9192421
+[[track]]
+node = "pad_r38"
+side = -1
+phase_m = 10.1873297
+[[track]]
+node = "pad_r39"
+side = -1
+phase_m = 10.4554173
+[[track]]
+node = "pad_r40"
+side = -1
+phase_m = 10.7235050
+[[track]]
+node = "pad_r41"
+side = -1
+phase_m = 10.9915926
+[[track]]
+node = "pad_r42"
+side = -1
+phase_m = 11.2596802
+[[track]]
+node = "pad_r43"
+side = -1
+phase_m = 11.5277678
+[[track]]
+node = "pad_r44"
+side = -1
+phase_m = 11.7958555
+[[track]]
+node = "pad_r45"
+side = -1
+phase_m = 12.0639431
+[[track]]
+node = "pad_r46"
+side = -1
+phase_m = 12.3320307
+[[track]]
+node = "pad_r47"
+side = -1
+phase_m = 12.6001183
+[[track]]
+node = "pad_r48"
+side = -1
+phase_m = 12.8682060
+[[track]]
+node = "pad_r49"
+side = -1
+phase_m = 13.1362936
+[[track]]
+node = "pad_r50"
+side = -1
+phase_m = 13.4043812
+[[cylinder]]
+base = "left_end"
+end = "left_base"
+barrel = "left_piston"
+shaft = "left_rev"
+barrel_length_m = 2.42
+pin_axis = [1,0,0]
+[[cylinder]]
+base = "left_base"
+end = "left_end"
+barrel = "left_tube"
+shaft = "left_shoe"
+barrel_length_m = 2.52
+pin_axis = [1,0,0]
+[[cylinder]]
+base = "right_end"
+end = "right_base"
+barrel = "right_piston"
+shaft = "right_rev"
+barrel_length_m = 2.42
+pin_axis = [1,0,0]
+[[cylinder]]
+base = "right_base"
+end = "right_end"
+barrel = "right_tube"
+shaft = "right_shoe"
+barrel_length_m = 2.52
+pin_axis = [1,0,0]
+[[cylinder]]
+base = "arm_end"
+end = "arm_base"
+barrel = "arm_piston"
+shaft = "arm_rev"
+barrel_length_m = 3.6
+pin_axis = [1,0,0]
+[[cylinder]]
+base = "arm_base"
+end = "arm_end"
+barrel = "arm_tube"
+shaft = "arm_shoe"
+barrel_length_m = 3.94
+pin_axis = [1,0,0]
+[[cylinder]]
+base = "tool_end"
+end = "tool_base"
+barrel = "tool_piston"
+shaft = "tool_rev"
+barrel_length_m = 2.04
+pin_axis = [1,0,0]
+[[cylinder]]
+base = "tool_base"
+end = "tool_end"
+barrel = "tool_tube"
+shaft = "tool_shoe"
+barrel_length_m = 2.21
+pin_axis = [1,0,0]
+[[cylinder]]
+base = "pull_base"
+end = "pull_end"
+barrel = "pull_tube"
+shaft = "pull_shoe"
+barrel_length_m = 0.8
+pin_axis = [1,0,0]
