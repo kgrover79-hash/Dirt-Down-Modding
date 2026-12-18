@@ -1,0 +1,9 @@
+format = 2
+id = "bigdig988_planer"
+name = "Big Dig 988 Planer"
+author = "CAT 988 V19 conversion (model); Big Dig 988 planer"
+version = 9
+
+[[item]]
+id = "bigdig988_planer"
+file = "bigdig988_planer.toml"
