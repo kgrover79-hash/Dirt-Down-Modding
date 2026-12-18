@@ -1,0 +1,9 @@
+format = 2
+id = "bigdig_planer"
+name = "Big Dig Cold Planer"
+author = "Big Dig (model and setup)"
+version = 12
+
+[[item]]
+id = "bigdig_cold_planer"
+file = "bigdig_cold_planer.toml"

@@ -1,0 +1,15 @@
+# The pods carry their own drawn shoes, so the belt here is only one tiny shoe a side hidden in the frame: with
+# a belt in the rig the game draws no plain tracks of its own.
+[path]
+points = [[-1.10000, 0.17000], [-0.90000, 0.17000], [-0.90000, 0.23000], [-1.10000, 0.23000]]
+length = 0.520000
+
+[[track]]
+node = "shoe_l"
+side = 1
+phase_m = 0.000000
+
+[[track]]
+node = "shoe_r"
+side = -1
+phase_m = 0.000000
