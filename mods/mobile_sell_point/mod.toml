@@ -1,0 +1,9 @@
+format = 2
+id = "mobile_sell_point"
+name = "Mobile Sell Point"
+author = "Big Dig"
+version = 2
+
+[[item]]
+id = "mobile_sell_point"
+file = "mobile_sell_point.toml"

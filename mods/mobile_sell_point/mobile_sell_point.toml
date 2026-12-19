@@ -1,0 +1,197 @@
+# Mobile Sell Point: a 5 x 5 m low deck on crawler tracks. Whatever loose material is dumped onto it is sold, at the
+# game's own material prices (materials.toml), times tune.pay: its step script takes the grains through the
+# crusher_rocks code mod and pays with world.add_money. Built by tools/build_sell_point.py.
+#
+# The item frame: +x left, +y up, +z forward, the origin the deck's middle 0.60 m over the ground.
+
+name = "Mobile Sell Point"
+
+[scripts]
+step = "mobile_sell_point_step.luau"
+
+[tune]
+pay = { value = 1.0, min = 0.0, max = 20.0 }             # times the game's price a cubic metre
+quiet_s = { value = 1.0, min = 0.2, max = 10.0 }         # a dump is sold once nothing more has come in for this long
+calls = { value = 16.0, min = 1.0, max = 64.0 }          # grains calls a tick (8 grains each)
+log = { value = 1.0, min = 0.0, max = 1.0 }
+
+[model]
+file = "mobile_sell_point.mesh"
+color = [0.12, 0.5, 0.24]
+trim = [0.33, 0.34, 0.37]
+station_color = [0.16, 0.16, 0.17]
+
+[[body]]
+name = "hull"
+part = "sell_hull"
+mass = 9000
+center_of_mass = [0.0, -0.25, -0.20]
+inertia_box = [2.50, 0.35, 2.90]
+friction = 0.6
+damping = { linear = 0.05, angular = 0.3 }
+hull = true
+sleeps = false
+shape = [
+  { box = [2.500, 0.075, 2.500], at = [0.000, 0.025, 0.000], grains = true },
+  { box = [2.500, 0.150, 0.040], at = [0.000, 0.250, 2.460], grains = true },
+  { box = [2.500, 0.150, 0.040], at = [0.000, 0.250, -2.460], grains = true },
+  { box = [0.040, 0.150, 2.420], at = [2.460, 0.250, 0.000], grains = true },
+  { box = [0.040, 0.150, 2.420], at = [-2.460, 0.250, 0.000], grains = true },
+  { box = [0.220, 0.185, 2.100], at = [1.900, -0.235, 0.000] },
+  { box = [0.220, 0.185, 2.100], at = [-1.900, -0.235, 0.000] },
+  { box = [1.000, 0.040, 0.500], at = [0.000, 0.040, -3.000], grains = true },
+  { box = [0.150, 0.485, 0.135], at = [0.650, 0.565, -3.065], grains = true },
+  { box = [0.275, 0.385, 0.275], at = [-0.725, 0.465, -3.175], grains = true }
+]
+
+[[track_pair]]
+name = "tracks"
+x = 1.9
+axle_y = -0.320
+stations = 7
+spacing = 0.7
+radius = 0.28
+width = 0.6
+seat = 0.002
+friction = 1.0
+keyed = 1.0
+shear_gain = 1
+wear = 2
+flat_length = 0.7
+longitudinal_friction = 2.0
+lateral_friction = 1.0
+rolling_resistance = 0.05
+compact_depth = 0.4
+
+[[engine]]
+name = "engine"
+seat = "stand"
+start_s = 0.83
+idle_rpm = 800
+rated_rpm = 2200
+power = 110000
+governor = { range = "range.position", range_rpm = [1300, 1800, 1800], load_rpm = 500, demand = "drive.push", demand_free = 0.3, demand_full = 0.75 }
+
+[[hydrostatic_drive]]
+name = "drive"
+engine = "engine"
+tracks = "tracks"
+left = "travel.left"
+right = "travel.right"
+brake = "brake.value"
+range = { share = "range.value" }
+rimpull = 200000
+top_speed = 2.5
+stroke_s = 0.52
+brake_rise_s = 0.1
+pivot_speed = 0.5
+turn_speed = 0.3
+load_sense = 1.0
+
+[[seat]]
+name = "stand"
+body = "hull"
+eye = [0.0, 1.80, -3.05]
+fov_deg = 80
+chase_focus = { body = "hull", at = [0.0, 0.0, 0.0], up = 1.5 }
+
+[[control]]
+name = "throttle"
+label = "Throttle"
+kind = "axis"
+ends = ["reverse", "forward"]
+key = "W / S"
+pad = "-LS y"
+stick = "-left y"
+
+[[control]]
+name = "steer"
+label = "Steer"
+kind = "axis"
+ends = ["left", "right"]
+key = "D / A"
+pad = "LS x"
+stick = "left x"
+
+[[control]]
+name = "brake"
+label = "Brake"
+kind = "hold"
+
+[[control]]
+name = "range"
+kind = "select"
+positions = [0.4, 0.7, 1.0]
+start = 2
+
+[[control]]
+name = "horn"
+label = "Horn"
+kind = "hold"
+key = "M"
+
+[[filter]]
+name = "travel"
+throttle = "throttle.value"
+steer = "steer.value"
+
+[[recovery]]
+body = "hull"
+side = "front"
+at = [0.0, -0.15, 2.55]
+through = [1.0, 0.0, 0.0]
+drawn = false
+
+[[recovery]]
+body = "hull"
+side = "rear"
+at = [0.0, -0.15, -3.55]
+through = [1.0, 0.0, 0.0]
+drawn = false
+
+[[engine_voice]]
+name = "engine_voice"
+engine = "engine"
+gain = 0.22
+load_lift = 0.45
+cylinders = 6
+pipe_m = 1.4
+muffler_m = 0.7
+stack_m = 1.1
+knock = 1.0
+block_modes_hz = [520, 910, 1480, 2250, 3400]
+valves = 1.0
+turbo = 1.0
+spool_s = 1.0
+fan = 1.0
+wander = 0.012
+samples = [{ file = "engine_dozer_1.wav", rpm = 850 }, { file = "engine_dozer_2.wav", rpm = 966, at_rpm = 1300 }, { file = "engine_dozer_3.wav", rpm = 982, at_rpm = 1800 }, { file = "engine_dozer_4.wav", rpm = 1238 }]
+sample_gain = 1.38
+sample_load_db = 3.0
+start = { file = "dozer_start.wav", gain = 1.6, fade_s = 0.3 }
+
+[[track_voice]]
+speeds = { left = "drive.left_speed", right = "drive.right_speed" }
+hits = ["track_hit_1.wav", "track_hit_2.wav", "track_hit_3.wav", "track_hit_4.wav", "track_hit_5.wav", "track_hit_6.wav", "track_hit_7.wav", "track_hit_8.wav", "track_hit_9.wav", "track_hit_10.wav", "track_hit_11.wav", "track_hit_12.wav", "track_hit_13.wav", "track_hit_14.wav", "track_hit_15.wav", "track_hit_16.wav", "track_hit_17.wav", "track_hit_18.wav", "track_hit_19.wav", "track_hit_20.wav", "track_hit_21.wav", "track_hit_22.wav", "track_hit_23.wav", "track_hit_24.wav"]
+beds = [{ file = "track_bed_1.wav", speed = 0.5 }, { file = "track_bed_2.wav", speed = 1.0 }, { file = "track_bed_3.wav", speed = 1.6 }, { file = "track_bed_4.wav", speed = 2.4 }]
+hit_gain = 0.8
+bed_gain = 1.6
+bed_stretch = 1.25
+full_speed = 1.5
+pick_spread = 0.35
+pitch_spread = 0.075
+level_spread_db = 2.0
+asphalt_hz = 20000
+dirt_hz = 5000
+grass_hz = 4500
+gravel_hz = 8000
+mud_hz = 2500
+snow_hz = 3000
+asphalt_gain = 2.0
+gravel_gain = 1.4
+
+[[horn]]
+control = "horn"
+file = "horn_2.wav"
+release_s = 3.71
+pitch = 0.954

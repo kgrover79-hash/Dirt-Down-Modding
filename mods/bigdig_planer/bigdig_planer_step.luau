@@ -222,6 +222,7 @@ local function pickLoose()
     end
 end
 
+local flatTried: { [string]: boolean } = {}
 local function mill()
     local budget = tune.max_edits
     while budget >= 1 and qHead <= qTail and held < tune.buffer do
@@ -237,6 +238,16 @@ local function mill()
                 local name, id = materialAt(q[1], h - 0.02, q[2])
                 local okd, v = pcall(terrain.dig, q[1], q[2], ONE_CELL, math.min(1.2, cut))
                 local m3 = if okd then math.abs(v or 0) else 0
+                if m3 <= 0 and name ~= nil and terrain.flatten ~= nil then
+                    -- the dig took nothing (some ground will not dig): bring the cell down to the drum instead.
+                    -- Only real ground (a named material): open air under a rock prop would be filled, not cut.
+                    local okf, fv = pcall(terrain.flatten, q[1], q[2], ONE_CELL, math.max(q[3], h - 1.2))
+                    if not flatTried[name] then
+                        flatTried[name] = true
+                        log(string.format("%s: dig took %s, flatten took %s", name, tostring(v), tostring(fv)))
+                    end
+                    if okf and type(fv) == "number" and fv < 0 then m3 = -fv end
+                end
                 if m3 > 0 then
                     milledM3 += m3
                     held += m3 * tune.swell
