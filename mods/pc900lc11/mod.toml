@@ -2,7 +2,7 @@ format = 2
 id = "pc900lc11"
 name = "Komatsu PC900LC-11"
 author = "Local workshop"
-version = 15
+version = 17
 
 [[item]]
 id = "pc900lc11_dig"

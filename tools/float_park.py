@@ -27,7 +27,7 @@ name = "float"
 label = "Boom float"
 kind = "toggle"
 key = "N"
-pad = "B"
+pad = "LS click"
 stick = "right button 4"
 
 # 1 while the travel brake is on: set by the step script, read by the drive's brake

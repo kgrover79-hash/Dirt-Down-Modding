@@ -1,0 +1,60 @@
+name = "90t GP bucket (Volvo)"
+
+# The EC950E's 4.6 t GP bucket less the coupler's 1.1 t.
+# An S70 tool: its frame is the coupler's (origin on the bucket pin, the carrier's axes with the bucket hinge at 0),
+# every box the carrier's old one moved by the pin and turned about the S pins' line. Made by tools/coupler_volvo.py.
+[[body]]
+name = "bucket"
+part = "tool"
+mass = 3500
+inertia = "shapes"
+cut = { sharpness = 0.02, face = { width = 1.98437, height = 1.119363, thickness = 0.05, at = [0.0, 0.593279, -1.726905] } }
+shape = [
+  { box = [0.95, 0.02, 0.2373], at = [0.0, 0.386073, -0.096035], rot_deg = [-79.8297, 0, 0], grains = true },   # moved 0.66 m off the coupler
+  { box = [0.95, 0.02, 0.3065], at = [0.0, 0.868463, 0.060541], rot_deg = [-86.053, 0, 0], grains = true },   # moved 0.56 m off the coupler
+  { box = [0.95, 0.02, 0.2601], at = [0.0, 1.297081, 0.639399], rot_deg = [-88.1772, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.1633], at = [0.0, 1.664077, 0.58076], rot_deg = [-117.5554, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.145], at = [0.0, 1.859529, 0.409884], rot_deg = [-146.8042, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.1658], at = [0.0, 1.933644, 0.159621], rot_deg = [-177.768, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.2129], at = [0.0, 1.855999, -0.160061], rot_deg = [-205.5858, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.2858], at = [0.0, 1.600354, -0.536452], rot_deg = [-220.4147, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.3682], at = [0.0, 1.184581, -0.987737], rot_deg = [-224.3646, 0, 0], grains = true },
+  { box = [0.95, 0.02, 0.2841], at = [0.0, 0.778467, -1.444651], rot_deg = [-218.0262, 0, 0], grains = true },
+  { box = [0.02, 0.2, 0.3576], at = [0.955, 0.425026, 0.522941], rot_deg = [-75.5629, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.6156], at = [0.955, 0.700902, 0.485947], rot_deg = [-75.5629, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.786], at = [0.955, 0.902919, 0.384854], rot_deg = [-75.5629, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.8593], at = [0.955, 1.027376, 0.19573], rot_deg = [-75.5629, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.864], at = [0.955, 1.096904, -0.055743], rot_deg = [-75.5629, 0, 0], grains = true },
+  { box = [0.02, 0.16, 0.7866], at = [0.955, 1.094229, -0.356129], rot_deg = [-75.5629, 0, 0], grains = true },
+  { box = [0.02, 0.135, 0.6159], at = [0.955, 1.003953, -0.68993], rot_deg = [-75.5629, 0, 0], grains = true },
+  { box = [0.02, 0.135, 0.3583], at = [0.955, 0.837665, -1.077049], rot_deg = [-75.5629, 0, 0], grains = true },
+  { box = [0.02, 0.2, 0.3576], at = [-0.955, 0.425026, 0.522941], rot_deg = [-75.5629, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.6156], at = [-0.955, 0.700902, 0.485947], rot_deg = [-75.5629, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.786], at = [-0.955, 0.902919, 0.384854], rot_deg = [-75.5629, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.8593], at = [-0.955, 1.027376, 0.19573], rot_deg = [-75.5629, 0, 0], grains = true },
+  { box = [0.02, 0.185, 0.864], at = [-0.955, 1.096904, -0.055743], rot_deg = [-75.5629, 0, 0], grains = true },
+  { box = [0.02, 0.16, 0.7866], at = [-0.955, 1.094229, -0.356129], rot_deg = [-75.5629, 0, 0], grains = true },
+  { box = [0.02, 0.135, 0.6159], at = [-0.955, 1.003953, -0.68993], rot_deg = [-75.5629, 0, 0], grains = true },
+  { box = [0.02, 0.135, 0.3583], at = [-0.955, 0.837665, -1.077049], rot_deg = [-75.5629, 0, 0], grains = true },
+  { box = [0.09, 0.2, 0.1], at = [0.91, 0.568643, -1.653635], rot_deg = [-146.8042, 0, 0] },
+  { box = [0.09, 0.2, 0.1], at = [0.47, 0.568643, -1.653635], rot_deg = [-146.8042, 0, 0] },
+  { box = [0.09, 0.2, 0.1], at = [0.0, 0.568643, -1.653635], rot_deg = [-146.8042, 0, 0] },
+  { box = [0.09, 0.2, 0.1], at = [-0.47, 0.568643, -1.653635], rot_deg = [-146.8042, 0, 0] },
+  { box = [0.09, 0.2, 0.1], at = [-0.91, 0.568643, -1.653635], rot_deg = [-146.8042, 0, 0] },
+]
+
+[s_pins]
+pins = [[0.0, -0.0711, 0.4007], [0.0, 0.5966, 0.5184]]
+
+[[recovery]]
+body = "bucket"
+drawn = false
+side = "rear"
+name = "hook"
+at = [0.0, 1.706641, 0.698355]
+face = [0.0, 0.064081, 0.997945]
+
+[model]
+file = "volvo_gp_bucket.mesh"
+coarse = "volvo_gp_bucket.coarse"
+axes = ["left", "up", "forward"]

@@ -1,0 +1,17 @@
+format = 2
+id = "bigdig_90t_tools"
+name = "90t excavator tools (S70)"
+author = "Big Dig"
+version = 8
+
+[[item]]
+id = "t90_rock_bucket"
+file = "t90_rock_bucket.toml"
+
+[[item]]
+id = "t90_sorting_bucket"
+file = "t90_sorting_bucket.toml"
+
+[[item]]
+id = "t90_rock_claw"
+file = "t90_rock_claw.toml"

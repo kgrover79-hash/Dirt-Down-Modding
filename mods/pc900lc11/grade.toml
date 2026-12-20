@@ -91,6 +91,7 @@ at = [0, 2.34, 0.51]
 axis = [-1, 0, 0]
 min_deg = -51
 max_deg = 45
+start_deg = 6.8   # spawns with the stick straight down and the bucket on the ground (tools/spawn_pose.py)
 
 [[joint]]
 name = "crowd"
@@ -101,6 +102,7 @@ at = [0, 4.6553538, 8.5845982]
 axis = [1, 0, 0]
 min_deg = -29
 max_deg = 82
+start_deg = 54.8   # spawns with the stick straight down and the bucket on the ground (tools/spawn_pose.py)
 
 [[joint]]
 name = "curl"
@@ -111,6 +113,7 @@ at = [0, 2.1795705, 11.3342341]
 axis = [1, 0, 0]
 min_deg = -5
 max_deg = 165
+start_deg = 68   # spawns with the stick straight down and the bucket on the ground (tools/spawn_pose.py)
 
 [[joint]]
 name = "link"
@@ -453,7 +456,7 @@ name = "float"
 label = "Boom float"
 kind = "toggle"
 key = "N"
-pad = "B"
+pad = "LS click"
 stick = "right button 4"
 
 # 1 while the travel brake is on: set by the step script, read by the drive's brake
