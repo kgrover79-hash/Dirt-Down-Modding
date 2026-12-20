@@ -1,0 +1,37 @@
+[h1]90t Excavator Tools (S70)[/h1]
+
+Three heavy tools for 90 tonne class excavators in Dirt Town. Each one hangs on an S70 quick coupler, so a machine with a coupler can pick it up, work it and set it down again with the Attachment lock. You'll find them at the station among the attachments.
+
+[list]
+[*][b]90t rock bucket[/b] (5.6 t): a narrow, heavy bucket with sharp teeth for hard digging and rock
+[*][b]90t sorting bucket[/b] (4.2 t): a ribbed skeleton bucket that lets loose dirt fall through and keeps the rocks, for sorting rock out of a pile
+[*][b]90t rock claw[/b]: a rotating claw for picking up, turning and placing boulders
+[/list]
+
+[h2]Machines[/h2]
+The tools are sized for 90 tonne machines and work with:
+[list]
+[*][b]Volvo EC950E with fuel[/b]
+[*][b]Big Dig 395 (CAT Yellow)[/b] and [b]Big Dig 395 CAT with fuel[/b], GP and Mass Excavation
+[/list]
+Any other machine with an S70 quick coupler can pin them too, including Dirt Town's own excavator, though they're much too big for it.
+
+[h2]Getting a tool on[/h2]
+[list]
+[*]Order the machine wearing a tool from its station card, and it's delivered with the tool pinned.
+[*]Or order the tool on its own. Lower the empty coupler onto its pins and press the Attachment lock to draw it home and lock it.
+[*]To set a tool down, rest it on the ground, hold the machine still and press the Attachment lock.
+[/list]
+
+[h2]Default controls[/h2]
+[list]
+[*]Attachment lock: Y (pad: d-pad left) on the Volvo and the 395s
+[*]Claw jaws: C / V (pad: hold B, left stick up/down)
+[*]Claw turn: E / Q (pad: hold B, left stick left/right)
+[/list]
+The buckets work on the machine's own bucket control. All of these can be rebound on the Controls page.
+
+[h2]Credits[/h2]
+The rock bucket is shaped from the GP bucket of the Volvo EC950E conversion, whose base model is by [b]Roughneck Modding Crew[/b], used with their permission. The rock claw is built from Dirt Town's example rock claw, scaled up for 90 tonne machines. The sorting bucket, the conversions and the rigging are by Big Dig.
+
+[i]Volvo, Cat, Caterpillar and their marks belong to their owners. This is a fan-made mod, not affiliated with or endorsed by them.[/i]
