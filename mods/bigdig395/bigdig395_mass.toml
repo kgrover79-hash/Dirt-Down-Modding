@@ -17,11 +17,10 @@ inside = ["cab_", "bd_wiper"]
 [[body]]
 name = "frame"
 part = "base"
-origin = [0.0, 0.0, 0.0]
-mass = 42850.5
+mass = 48850.5   # was 42850.5; +6000 kg from the four swing rings (one turning hinge now)
 shape = [{ box = [1.08, 0.3, 2.65], at = [0.0, 0.85, 0.0], ground = false }, { box = [0.45, 0.25, 2.6], at = [1.53, 0.65, 0.0], ground = false }, { box = [0.45, 0.25, 2.6], at = [-1.53, 0.65, 0.0], ground = false }]
 friction = 0.05
-center_of_mass = [0, 0.4, -0.15]
+center_of_mass = [0, 0.513489, -0.132559]   # was [0, 0.4, -0.15], with the rings' mass
 inertia = [340000, 460000, 180000]
 
 [[body]]
@@ -64,87 +63,14 @@ center_of_mass = [0.0, 2.796295, 10.038064]
 inertia = [150, 150, 150]
 shape = [{ ground = false, box = [0.06, 0.06, 0.06], at = [0.0, 2.796295, 10.038064] }]
 
-[[body]]
-name = "slew_ring"
-origin = [0.0, 1.324, -0.008]
-mass = 1500
-center_of_mass = [0.0, 1.324, -0.008]
-inertia = [20000, 60000, 20000]
-shape = [{ ground = false, box = [0.02, 0.01, 0.02], at = [0.0, 1.3085, -0.008] }]
-
-[[body]]
-name = "slew_ring2"
-origin = [0.0, 1.324, -0.008]
-mass = 1500
-center_of_mass = [0.0, 1.324, -0.008]
-inertia = [20000, 60000, 20000]
-shape = [{ ground = false, box = [0.02, 0.01, 0.02], at = [0.08, 1.3085, -0.008] }]
-
-[[body]]
-name = "slew_ring3"
-origin = [0.0, 1.324, -0.008]
-mass = 1500
-center_of_mass = [0.0, 1.324, -0.008]
-inertia = [20000, 60000, 20000]
-shape = [{ ground = false, box = [0.02, 0.01, 0.02], at = [0.16, 1.3085, -0.008] }]
-
-[[body]]
-name = "slew_ring4"
-origin = [0.0, 1.324, -0.008]
-mass = 1500
-center_of_mass = [0.0, 1.324, -0.008]
-inertia = [20000, 60000, 20000]
-shape = [{ ground = false, box = [0.02, 0.01, 0.02], at = [0.24, 1.3085, -0.008] }]
-
 [[joint]]
 name = "slew_joint"
 kind = "hinge"
 parent = "frame"
-child = "slew_ring"
-at = [0.0, 1.324, -0.008]
-axis = [0, -1, 0]
-min_deg = -175
-max_deg = 175
-
-[[joint]]
-name = "slew3_joint"
-kind = "hinge"
-parent = "slew_ring"
-child = "slew_ring2"
-at = [0.0, 1.324, -0.008]
-axis = [0, -1, 0]
-min_deg = -175
-max_deg = 175
-
-[[joint]]
-name = "slew4_joint"
-kind = "hinge"
-parent = "slew_ring2"
-child = "slew_ring3"
-at = [0.0, 1.324, -0.008]
-axis = [0, -1, 0]
-min_deg = -175
-max_deg = 175
-
-[[joint]]
-name = "slew5_joint"
-kind = "hinge"
-parent = "slew_ring3"
-child = "slew_ring4"
-at = [0.0, 1.324, -0.008]
-axis = [0, -1, 0]
-min_deg = -175
-max_deg = 175
-
-[[joint]]
-name = "slew2_joint"
-kind = "hinge"
-parent = "slew_ring4"
 child = "house"
 at = [0.0, 1.324, -0.008]
 axis = [0, -1, 0]
-min_deg = -175
-max_deg = 175
+turns = true             # the game's own slew ring: turns for ever (was five chained hinges)
 
 [[joint]]
 name = "boom_joint"
@@ -180,44 +106,13 @@ max_deg = 120
 name = "slew_ram"
 joint = "slew_joint"
 pump = "pump"
-rate_deg = 6.722
-inertia = 60000
-relief = 2000000
-
-[[ram]]
-name = "slew3_ram"
-joint = "slew3_joint"
-pump = "pump"
-rate_deg = 6.722
-inertia = 60000
-relief = 2000000
-
-[[ram]]
-name = "slew4_ram"
-joint = "slew4_joint"
-pump = "pump"
-rate_deg = 6.722
-inertia = 60000
-relief = 2000000
-
-[[ram]]
-name = "slew5_ram"
-joint = "slew5_joint"
-pump = "pump"
-rate_deg = 6.722
-inertia = 60000
-relief = 2000000
-
-[[ram]]
-name = "slew2_ram"
-joint = "slew2_joint"
-pump = "pump"
-rate_deg = 6.722
-inertia = 60000
-relief = 2000000
+rate_deg = 33.61   # the house's top speed, as the five rings gave together
+relief = 2000000   # swing torque: let go, the house slows at this, as before
+brake = 10000000   # the game's swing brake: holds the house where it stops
 
 [[ram]]
 name = "boom_ram"
+float_relief = 20000           # boom float: no pressure either way, the arm rests on its weight
 joint = "boom_joint"
 pump = "pump"
 ask = "lift.value"
@@ -265,6 +160,7 @@ compact_depth = 0.30
 
 [[seat]]
 name = "seat"
+float = "float"                  # the seat's Float: boom float (float_park.py)
 body = "house"
 part = "cab_seat_sprung"
 spring = { hz = 1.6, damping = 0.35, travel = 0.03 }
@@ -286,6 +182,7 @@ engine = "engine"
 
 [[hydrostatic_drive]]
 name = "drive"
+brake = "park.value"           # the travel motors' spring brake, on with the levers at rest
 engine = "engine"
 tracks = "tracks"
 top_speed = 3.675
@@ -511,3 +408,16 @@ through = [1.0000, 0.0000, 0.0000]
 face = [0.0000, 0.0000, -1.0000]
 drawn = false
 name = "clevis"
+
+# ---- Boom float and the travel parking brake (float_park.py) ----
+[[control]]
+name = "float"
+label = "Boom float"
+kind = "toggle"
+key = "N"
+pad = "B"
+stick = "right button 4"
+
+# 1 while the travel brake is on: set by the step script, read by the drive's brake
+[[value]]
+name = "park"

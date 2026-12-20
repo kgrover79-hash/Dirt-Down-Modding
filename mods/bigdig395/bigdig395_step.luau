@@ -19,10 +19,10 @@ local SWING_MAX = 0.8
 local SWING_DEADBAND = 0.04
 local SWING_CURVE = 1.8
 local FOLLOW = 3.0       -- how hard speed is pulled toward the lever
-local LIMIT = 175.0      -- each hinge's stop
+local LIMIT = 1e9        -- one hinge that turns for ever (2026-12-20 build): no stop
 local SOFT = 12.0        -- slow down over the last 12 deg of a hinge
 local LEVEL_GAIN = 0.08  -- ask per degree a ring is off the others' mean
-local NAMES = { "slew", "slew3", "slew4", "slew5", "slew2" }
+local NAMES = { "slew" }   -- one swing ram; the game brakes and holds the house
 local swing = 0.0       -- swing speed, -1..1
 local accel = 0.0       -- its rate of change, per s
 local rings: any = nil
@@ -153,4 +153,88 @@ function step(dt)
     target = (target+180)%360-180
     local e = target-machine.joint("rocker_joint")
     ram:ask(math.clamp(e/8,-1,1))
+end
+
+-- ======================================================================
+-- Boom float and the travel parking brake (float_park.py, 2026-12-20 build), wrapped round the step above.
+-- Float: the seat's Float toggle (N, pad B), latched until pressed again. While it is on, boom down lowers
+-- the boom, stick and bucket on their own weight with no down pressure (the ram's float position), metered
+-- to the lever's speed in the air; boom up and a released lever work as usual.
+-- Parking brake: the travel brake comes on by itself once both travel levers have rested a moment, and
+-- while the engine is off, as a real excavator's spring brake does with no drive pressure; it lets go the
+-- tick a travel lever moves.
+-- ======================================================================
+local FP_BOOM = "boom_ram"
+local FP_HOLD = "hold"
+local FP_PARK_S = 0.3     -- s both travel levers rest before the brake comes on
+local FP_DEAD = 0.04      -- travel lever share counted as rest
+local fpBoom: any = nil
+local fpHold: any = nil
+local fpPark: any = nil
+local fpRest = 0.0
+local fpWas = false
+local fpMeter = false
+local FP_BOOM_JOINT = "boom_joint"
+local FP_METER_OUT = 0.5  -- metering lets go once the boom lowers slower than this share of the lever's speed
+local FP_GROUND = 0.4     -- touching, float once the cylinder holds under this share of its load in the air
+local FP_PUSH = 1.6       -- or once it pushes over this share of it (the load reads either way)
+local FP_SINK = 1.5       -- touching and floating, meter again only if it sinks this much faster than asked
+local fpAir: number? = nil -- the cylinder's load while lowering in the air: the arm's own weight
+local fpMeterT = 0.0      -- s metering so far
+local fpStep = step
+function step(dt)
+    fpStep(dt)
+    if fpBoom == nil then
+        local ok, r = pcall(machine.ram, FP_BOOM)
+        fpBoom = if ok then r else false
+        local okh, h = pcall(machine.grade, FP_HOLD)
+        fpHold = if okh then h else false
+        local okp, p = pcall(machine.value, "park")
+        fpPark = if okp then p else false
+    end
+
+    -- v2 (user, 2026-12-20): float stays on until toggled off. In float, boom up raises as usual and no boom
+    -- lever holds (both left to the script above); boom down lowers on the arm's own weight alone, never
+    -- pushing down: the valve floats, and only while the boom would fall faster than the lever asks does
+    -- the ram meter it to that speed, so it comes down smoothly and stops pushing the tick it meets
+    -- the ground or slows.
+    local floating = machine.lever("float") > 0
+    local lift = machine.lever("lift")
+    if floating and fpBoom and lift < -FP_DEAD then
+        if fpHold then fpHold:let_go() end
+        local speed = machine.joint_speed(FP_BOOM_JOINT)    -- deg/s, negative lowering
+        local target = lift * fpBoom:rate()                   -- the lowering speed the lever asks
+        -- v3: the bucket touching the dirt no longer floats it at once (it dropped the last bit): metering goes
+        -- on until the ground carries most of the arm, read off the cylinder's load against what it held in
+        -- the air, or the cylinder starts to push, or the ground slows the boom.
+        local load = machine.joint_load(FP_BOOM_JOINT)       -- 0..1 of the relief, either way
+        local touching = machine.cut_force() > 0
+        if fpMeter then
+            fpMeterT += dt
+            -- the load reads the last tick's, so skip the metering's first moments, which still read the float
+            if not touching and fpMeterT > 0.1 then
+                fpAir = if fpAir then fpAir + (load - fpAir) * math.min(1, dt * 5) else load
+            end
+            local carried = touching and fpAir ~= nil and fpAir > 0.001
+                and (load < FP_GROUND * fpAir or load > FP_PUSH * fpAir)
+            if carried or speed > FP_METER_OUT * target then fpMeter = false end   -- the ground has it: float
+        elseif speed < (if touching then FP_SINK else 1) * target then
+            fpMeter = true                                    -- falling faster than asked: meter it
+            fpMeterT = 0
+        end
+        if fpMeter then fpBoom:ask(lift, 1) else fpBoom:float() end
+    else
+        fpMeter = false
+        fpAir = nil
+    end
+    if floating ~= fpWas then
+        fpWas = floating
+        machine.toast(if floating then "Boom float on" else "Boom float off")
+    end
+
+    if fpPark then
+        local moving = math.abs(machine.lever("track_l")) > FP_DEAD or math.abs(machine.lever("track_r")) > FP_DEAD
+        if moving then fpRest = 0 else fpRest += dt end
+        fpPark:set(if (fpRest >= FP_PARK_S or not machine.running()) then 1 else 0)
+    end
 end

@@ -1,5 +1,5 @@
 local motor=machine.voice("motor")
-local joints={"raise","crowd","curl","swing0","swing1","swing2","swing3","swing4"}
+local joints={"raise","crowd","curl","swing0"}
 local previous={}
 local load=0
 function render(dt)
@@ -8,7 +8,9 @@ function render(dt)
     -- A parked arm carries weight even with its valves closed.
     for _,j in joints do
         local angle=machine.joint(j)
-        local speed=math.abs(angle-(previous[j] or angle))/dt
+        local d=angle-(previous[j] or angle)
+        if d>180 then d-=360 elseif d<-180 then d+=360 end   -- the swing reads -180..180
+        local speed=math.abs(d)/dt
         previous[j]=angle
         local moving=math.clamp((speed-.08)/.8,0,1)
         effort=math.max(effort,moving*math.abs(machine.joint_load(j)))

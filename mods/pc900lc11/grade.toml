@@ -17,10 +17,10 @@ trim = [0.072, 0.172, 0.529]
 
 [[body]]
 name = "frame"
-solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the five chained swing hinges
+solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the machine
 damping = { linear = 0.05, angular = 0.6 }   # v9: settles rocking, as the Big Dig 395
-mass = 34555   # v9: 1.6 t moved into the four swing rings
-center_of_mass = [0, 0.64, 0.0]
+mass = 40555   # was 34555; +6000 kg from the four swing rings (one turning hinge now)
+center_of_mass = [0, 0.764276, 0]   # was [0, 0.64, 0.0], with the rings' mass
 shape = [{ at = [-1.765, 0.65, 0.0], box = [0.4325, 0.425, 2.775], ground = false }, { at = [1.765, 0.65, 0.0], box = [0.4325, 0.425, 2.775], ground = false }, { at = [0, 1.048, 0.0], box = [1.375, 0.22, 1.6825], ground = false }]
 friction = 0.08
 inertia = [194000, 302000, 134000]
@@ -28,7 +28,7 @@ part = "base"
 
 [[body]]
 name = "house"
-solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the five chained swing hinges
+solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the machine
 origin = [0, 1.48, 0.0]
 mass = 33830   # v9: 2.87 t moved into the boom (spec boom ~9.5 t)
 center_of_mass = [0, 2.466, -2.2]   # v9: was -3.07, tail-heavy behind the rear idlers
@@ -38,7 +38,7 @@ part = "house"
 
 [[body]]
 name = "boom"
-solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the five chained swing hinges
+solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the machine
 origin = [0, 2.34, 0.51]
 mass = 9500
 center_of_mass = [0, 4.4460839, 3.7551981]
@@ -47,7 +47,7 @@ part = "boom"
 
 [[body]]
 name = "stick"
-solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the five chained swing hinges
+solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the machine
 origin = [0, 4.6553538, 8.5845982]
 mass = 5000
 center_of_mass = [0, 4.0859236, 9.2170145]
@@ -56,7 +56,7 @@ part = "stick"
 
 [[body]]
 name = "rocker"
-solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the five chained swing hinges
+solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the machine
 origin = [0, 2.6397604, 10.9277549]
 mass = 225
 center_of_mass = [0, 3.0946592, 10.9373498]
@@ -73,91 +73,14 @@ shape = [{ at = [0, 2.3885705, 11.7622341], box = [0.555, 0.225, 0.155], ground 
 cut = { sharpness = 0.018, face = { at = [0, 2.0495705, 13.6682341], width = 3.2, height = 1.23, thickness = 0.068 } }
 part = "bucket"
 
-[[body]]
-name = "ring0"
-solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the five chained swing hinges
-origin = [0, 1.48, 0.0]
-mass = 1500
-center_of_mass = [0, 1.48, 0.0]
-shape = [{ at = [0, 1.48, 0.0], box = [0.02, 0.01, 0.02], ground = false }]
-inertia = [20000, 60000, 20000]   # v9: as the Big Dig 395's rings
-
-[[body]]
-name = "ring1"
-solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the five chained swing hinges
-origin = [0, 1.48, 0.0]
-mass = 1500
-center_of_mass = [0, 1.48, 0.0]
-shape = [{ at = [0, 1.48, 0.0], box = [0.02, 0.01, 0.02], ground = false }]
-inertia = [20000, 60000, 20000]   # v9: as the Big Dig 395's rings
-
-[[body]]
-name = "ring2"
-solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the five chained swing hinges
-origin = [0, 1.48, 0.0]
-mass = 1500
-center_of_mass = [0, 1.48, 0.0]
-shape = [{ at = [0, 1.48, 0.0], box = [0.02, 0.01, 0.02], ground = false }]
-inertia = [20000, 60000, 20000]   # v9: as the Big Dig 395's rings
-
-[[body]]
-name = "ring3"
-solver = { velocity_steps = 32, position_steps = 8 }   # v9: as the Big Dig 395, steadies the five chained swing hinges
-origin = [0, 1.48, 0.0]
-mass = 1500
-center_of_mass = [0, 1.48, 0.0]
-shape = [{ at = [0, 1.48, 0.0], box = [0.02, 0.01, 0.02], ground = false }]
-inertia = [20000, 60000, 20000]   # v9: as the Big Dig 395's rings
-
 [[joint]]
 name = "swing0"
 kind = "hinge"
 parent = "frame"
-child = "ring0"
-at = [0, 1.48, 0.0]
-axis = [0, -1, 0]
-min_deg = -175
-max_deg = 175
-
-[[joint]]
-name = "swing1"
-kind = "hinge"
-parent = "ring0"
-child = "ring1"
-at = [0, 1.48, 0.0]
-axis = [0, -1, 0]
-min_deg = -175
-max_deg = 175
-
-[[joint]]
-name = "swing2"
-kind = "hinge"
-parent = "ring1"
-child = "ring2"
-at = [0, 1.48, 0.0]
-axis = [0, -1, 0]
-min_deg = -175
-max_deg = 175
-
-[[joint]]
-name = "swing3"
-kind = "hinge"
-parent = "ring2"
-child = "ring3"
-at = [0, 1.48, 0.0]
-axis = [0, -1, 0]
-min_deg = -175
-max_deg = 175
-
-[[joint]]
-name = "swing4"
-kind = "hinge"
-parent = "ring3"
 child = "house"
 at = [0, 1.48, 0.0]
 axis = [0, -1, 0]
-min_deg = -175
-max_deg = 175
+turns = true             # the game's own slew ring: turns for ever (was five chained hinges)
 
 [[joint]]
 name = "raise"
@@ -203,49 +126,14 @@ max_deg = 110
 name = "swing0_ram"
 joint = "swing0"
 pump = "pump"
-rate_deg = 40.8
-relief = 3300000
-inertia = 65000
-damping = 1.4
-
-[[ram]]
-name = "swing1_ram"
-joint = "swing1"
-pump = "pump"
-rate_deg = 40.8
-relief = 3300000
-inertia = 65000
-damping = 1.4
-
-[[ram]]
-name = "swing2_ram"
-joint = "swing2"
-pump = "pump"
-rate_deg = 40.8
-relief = 3300000
-inertia = 65000
-damping = 1.4
-
-[[ram]]
-name = "swing3_ram"
-joint = "swing3"
-pump = "pump"
-rate_deg = 40.8
-relief = 3300000
-inertia = 65000
-damping = 1.4
-
-[[ram]]
-name = "swing4_ram"
-joint = "swing4"
-pump = "pump"
-rate_deg = 40.8
-relief = 3300000
-inertia = 65000
+rate_deg = 40.8   # the house's top speed, as the five rings gave together
+relief = 3300000   # swing torque: let go, the house slows at this, as before
+brake = 10000000   # the game's swing brake: holds the house where it stops
 damping = 1.4
 
 [[ram]]
 name = "raise_ram"
+float_relief = 20000           # boom float: no pressure either way, the arm rests on its weight
 joint = "raise"
 pump = "pump"
 rate_deg = 14
@@ -378,6 +266,7 @@ compact_depth = 0.035
 
 [[seat]]
 name = "seat"
+float = "float"                  # the seat's Float: boom float (float_park.py)
 body = "house"
 part = "cab_seat"
 eye = [1.575, 3.22, 0.91]
@@ -399,6 +288,7 @@ engine = "engine"
 
 [[hydrostatic_drive]]
 name = "drive"
+brake = "park.value"           # the travel motors' spring brake, on with the levers at rest
 engine = "engine"
 tracks = "belts"
 left = "track_l.value"
@@ -556,3 +446,16 @@ control = "horn"
 file = "horn_2.wav"
 release_s = 3.71
 pitch = 0.972
+
+# ---- Boom float and the travel parking brake (float_park.py) ----
+[[control]]
+name = "float"
+label = "Boom float"
+kind = "toggle"
+key = "N"
+pad = "B"
+stick = "right button 4"
+
+# 1 while the travel brake is on: set by the step script, read by the drive's brake
+[[value]]
+name = "park"

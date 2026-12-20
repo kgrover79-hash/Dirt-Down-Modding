@@ -82,7 +82,7 @@ local function lever(name, value, deg, k) levers[name] = ease(levers[name] or 0,
 local SL, SR = part("cab_stick_l"), part("cab_stick_r")
 local TL, TR = part("cab_travel_l"), part("cab_travel_r")
 local TOP = math.max(0.5, num(machine.top_speed))
-local SLEW = { "slew_joint", "slew2_joint", "slew3_joint", "slew4_joint", "slew5_joint" }
+local SLEW = { "slew_joint" }
 local RANGE = { 0.5, 0.75 }
 local function tracks()
 	local ok, l, r = pcall(machine.track_speed)
@@ -139,8 +139,7 @@ end
 -- ======================================================================
 -- Fuel gauge, added after the machine's own cab script above, which is unchanged: the
 -- cab it defines last is wrapped here. With the mod loader's extended Luau on it shows,
--- at a forward station, the price to fill, and the level too if tune.fuel_gauge is 1 (off by
--- default: the fuel HUD shows it). It also sets the dash's own fuel needle
+-- at a forward station, the price to fill. It also sets the dash's own fuel needle
 -- (the variable `fuel` above) to the real level.
 -- ======================================================================
 local fuelCabBody = machine.body("frame")
@@ -156,10 +155,7 @@ end
 local function fuelGauge(dt: number, fresh: boolean)
     if loader == nil or loader.gauge == nil then return end
     local l = fuelCLitres()
-    if tune.fuel_gauge >= 0.5 then
-        pcall(loader.gauge, "bigdig395_fuel", "Fuel (L)", math.floor(l + 0.5), 0, tune.tank_l, 0.5)
-    end
-
+    -- (the level itself is shown by the render script, in first and third person)
     if world == nil or world.nearest == nil or loader.show == nil then return end
     fuelCheck -= dt
     if fresh or fuelCheck <= 0 then

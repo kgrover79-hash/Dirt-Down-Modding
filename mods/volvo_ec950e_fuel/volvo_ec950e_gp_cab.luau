@@ -82,7 +82,7 @@ local function teethHeight(boom, stick, bucket)
 end
 
 local CONTROLS = { "reach", "slew", "lift", "tilt" }
-local SLEW = { "slew_joint", "slew3_joint", "slew4_joint", "slew5_joint", "slew2_joint" }
+local SLEW = { "slew_joint" }
 local levers = { 0, 0, 0, 0 }
 local tips = { 0, 0, 0, 0 }
 local shownTip = { 0, 0, 0, 0 }
