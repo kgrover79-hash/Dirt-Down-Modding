@@ -6,7 +6,8 @@ cab = "bigdig395_cab.luau"
 step = "bigdig395_mass_step.luau"
 
 [model]
-leave_out = ["bucket", "bd_ladder", "cab_scr3_house", "cab_scr3_tl", "cab_scr3_tr"]
+leave_out_named = ["bucket"]   # the bucket is a tool of its own and draws itself
+leave_out = ["bd_ladder", "cab_scr3_house", "cab_scr3_tl", "cab_scr3_tr"]
 lit = ["cab_scr", "cab_scr_rpm", "cab_scr_spd", "cab_scr_fuel", "cab_scr_temp", "cab_scr_hyd", "cab_scr_gear", "cab_scr_gnum", "cab_scr_att", "cab_scr_t1", "cab_scr_t2", "beacon_rot_1", "beacon_rot_2", "lit_ext", "cab_lit", "lamp_brake_l", "lamp_ind_l", "lamp_rev_l", "lamp_brake_r", "lamp_ind_r", "lamp_rev_r", "cab_scr2", "cab_scr2_boom", "cab_scr2_stick", "cab_scr2_bkt", "cab_scr3"]
 file = "bigdig395_mass.mesh"
 axes = ["left", "up", "forward"]
@@ -84,7 +85,7 @@ at = [0.0, 2.731, 0.240377]
 axis = [-1, 0, 0]
 min_deg = -45
 max_deg = 65
-start_deg = 18.5   # spawns with the stick straight down and the bucket on the ground (tools/spawn_pose.py)
+start_deg = 26.0   # spawns with the stick straight down and the empty coupler 3.3 m up (coupler_395.py)
 
 [[joint]]
 name = "stick_joint"
@@ -95,7 +96,7 @@ at = [0.0, 2.731, 7.69276]
 axis = [1, 0, 0]
 min_deg = 36   # v34: the stick heel clears the boom from here out (measured on the mesh); the 12-20 build takes a stop over 0
 max_deg = 130
-start_deg = 108.5   # spawns with the stick straight down and the bucket on the ground (tools/spawn_pose.py)
+start_deg = 116.0   # spawns with the stick straight down and the empty coupler 3.3 m up (coupler_395.py)
 
 [[joint]]
 name = "bucket_joint"
@@ -106,7 +107,7 @@ at = [0.0, 2.731, 10.58678]
 axis = [1, 0, 0]
 min_deg = -40
 max_deg = 120
-start_deg = 8   # spawns with the stick straight down and the bucket on the ground (tools/spawn_pose.py)
+start_deg = 100.0   # spawns with the stick straight down and the empty coupler 3.3 m up (coupler_395.py)
 
 [[ram]]
 name = "slew_ram"
@@ -474,7 +475,7 @@ stick = "right button 4"
 [[value]]
 name = "park"
 
-# ---- The S70 quick coupler (v13, tools/coupler_395.py) ----
+# ---- The S70 quick coupler (v16, tools/coupler_395.py) ----
 [[control]]
 name = "lock"
 label = "Attachment lock"

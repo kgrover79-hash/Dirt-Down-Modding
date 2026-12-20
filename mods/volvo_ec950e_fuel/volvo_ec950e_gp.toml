@@ -89,7 +89,7 @@ origin = [0.0, 2.731, 8.624662]
 mass = 5400.0   # v25: spec 5424 kg (was 1650)
 shape = [{ box = [0.277924, 0.541169, 0.687636], at = [0.0, 3.210951, 7.830585], ground = true }, { box = [0.383934, 0.740028, 0.687636], at = [0.0, 3.2274, 9.205858], ground = true }, { box = [0.43, 0.45269, 0.687636], at = [0.0, 2.977798, 10.58113], ground = true }, { box = [0.296583, 0.351618, 0.687636], at = [0.0, 2.872207, 11.956403], ground = true }]
 
-# v46: an S70 quick coupler on the bucket pin, curled by the rocker linkage. The buckets, the rake and the other
+# v47: an S70 quick coupler on the bucket pin, curled by the rocker linkage. The buckets, the rake and the other
 # tools are items of their own ([s_pins]) that it pins, lets go and draws home with the Attachment lock.
 [[body]]
 name = "coupler"
@@ -129,7 +129,7 @@ at = [0.0, 2.731, 0.240377]
 axis = [-1, 0, 0]
 min_deg = -45
 max_deg = 65
-start_deg = 20.5   # spawns with the stick straight down and the bucket on the ground (tools/spawn_pose.py)
+start_deg = 29.9   # spawns with the stick straight down, the empty coupler 3.3 m up and curled as the game\'s (station orders pin a tool in this pose)
 
 [[joint]]
 name = "stick_joint"
@@ -140,7 +140,7 @@ at = [0.0, 2.731, 8.624662]
 axis = [1, 0, 0]
 min_deg = 0
 max_deg = 130
-start_deg = 110.5   # spawns with the stick straight down and the bucket on the ground (tools/spawn_pose.py)
+start_deg = 119.9   # spawns with the stick straight down, the empty coupler 3.3 m up and curled as the game\'s (station orders pin a tool in this pose)
 
 [[joint]]
 name = "bucket_joint"
@@ -151,7 +151,7 @@ at = [0.0, 2.731, 12.439252]
 axis = [1, 0, 0]
 min_deg = -40
 max_deg = 120
-start_deg = 60   # spawns with the stick straight down and the bucket on the ground (tools/spawn_pose.py)
+start_deg = 100   # spawns with the stick straight down, the empty coupler 3.3 m up and curled as the game\'s (station orders pin a tool in this pose)
 
 [[ram]]
 name = "slew_ram"
@@ -611,7 +611,7 @@ stick = "right button 4"
 [[value]]
 name = "park"
 
-# ---- The S70 quick coupler (v46) ----
+# ---- The S70 quick coupler (v47) ----
 [[control]]
 name = "lock"
 label = "Attachment lock"

@@ -216,6 +216,19 @@ axes = ["left", "up", "forward"]
 ''' % (title, note, tool_mass, shapes, ", ".join("[%s, %s, %s]" % tuple(f(c) for c in p) for p in PINS), rec_rows, tool_mesh, stem))
 
     # -- the carrier
+    # The spawn pose: the stick straight down and the empty coupler's hinge HINGE_UP over the track bottom, high enough
+    # that the tallest S70 tool standing on the ground (2.55 m from its pins) fits under its seats with 0.3 m to spare.
+    HINGE_UP = 3.3
+    tp = re.search(r'(?m)^axle_y = ([\d.]+)\n(?:.*\n)*?radius = ([\d.]+)', text)
+    ground = float(tp.group(1)) - float(tp.group(2))
+    lb, ls = stick_at[2] - boom_at[2], pin[2] - stick_at[2]
+    phi = math.degrees(math.asin((ground + HINGE_UP - stick_at[1] + ls) / lb))
+    # The coupler curled to 100 deg, as the game's excavator spawns its own: the station's "new wearing" order pins the
+    # tool in the pose the machine spawns in, and gives up ("lift it clear of the ground") if the tool would not hang clear.
+    for jn, deg in (("boom_joint", phi), ("stick_joint", phi + 90.0), ("bucket_joint", 100.0)):
+        text, n = re.subn(r'(\[\[joint\]\]\nname = "%s"\n(?:(?!\[\[).*\n)*?)start_deg = [^\n]*\n' % jn,
+                          r'\g<1>start_deg = %.1f   # spawns with the stick straight down and the empty coupler %.1f m up (coupler_395.py)\n' % (deg, HINGE_UP), text)
+        assert n == 1, jn
     coupler = '''[[body]]
 name = "coupler"
 part = "coupler"          # the 395's own drawn quick coupler
@@ -237,7 +250,9 @@ solver = { velocity_steps = 40, position_steps = 8 }
     for ram, r in reach.items():
         text, n = re.subn(r'(\[\[ram\]\]\nname = "%s"\n)' % ram, r'\1hung_reach = %s   # the pinned tool and its load carried here\n' % f(r), text)
         assert n == 1, ram
-    text, n = re.subn(r'(?m)^(leave_out = \[)', r'\1"bucket", ', text, count=1)
+    # leave_out_named, not leave_out: a leave_out entry is a name beginning, and "bucket" hid bucket_barrel, bucket_rod,
+    # bucket_link and the cylinder's ends too (12-20: "the bucket cylinder and linkage are missing")
+    text, n = re.subn(r'(?m)^(\[model\]\n)', r'\1leave_out_named = ["bucket"]   # the bucket is a tool of its own and draws itself\n', text, count=1)
     assert n == 1
     text, n = re.subn(r'\[\[recovery\]\]\nbody = "bucket"\nside = "rear"\n(?:[^\[\n][^\n]*\n)*\n*', '', text)
     assert n == 1
@@ -245,7 +260,7 @@ solver = { velocity_steps = 40, position_steps = 8 }
     assert n == 1
     text, n = re.subn(r'(?m)^edge = \{ body = "bucket"[^\n]*$', 'edge = "pinned"   # the lip of the tool the coupler pins', text)
     assert n == 1
-    assert '"bucket"' not in re.sub(r'leave_out = \[[^\]]*\]', '', text), [l for l in text.split("\n") if '"bucket"' in l]
+    assert '"bucket"' not in re.sub(r'leave_out_named = \[[^\]]*\]', '', text), [l for l in text.split("\n") if '"bucket"' in l]
     text = text.rstrip("\n") + '''
 
 # ---- The S70 quick coupler (v%d, tools/coupler_395.py) ----

@@ -2,7 +2,7 @@ format = 2
 id = "volvo_ec950e_fuel"
 name = "Volvo EC950E with fuel"
 author = "Volvo conversion; CAT base: Roughneck Modding Crew; fuel"
-version = 46
+version = 47
 
 [[item]]
 id = "volvo_ec950e_gp_fuel"
