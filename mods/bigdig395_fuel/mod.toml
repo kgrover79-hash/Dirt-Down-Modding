@@ -2,7 +2,7 @@ format = 2
 id = "bigdig395_fuel"
 name = "Big Dig 395 CAT with fuel"
 author = "Model by Roughneck Modding Crew, with permission; Big Dig rig"
-version = 12
+version = 13
 
 [[item]]
 id = "bigdig395_fuel"
@@ -11,3 +11,11 @@ file = "bigdig395.toml"
 [[item]]
 id = "bigdig395_mass_fuel"
 file = "bigdig395_mass.toml"
+
+[[item]]
+id = "bigdig395_gp_bucket_fuel"
+file = "bd395_gp_bucket.toml"
+
+[[item]]
+id = "bigdig395_mass_bucket_fuel"
+file = "bd395_mass_bucket.toml"

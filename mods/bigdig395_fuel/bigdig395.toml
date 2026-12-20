@@ -6,7 +6,7 @@ cab = "bigdig395_cab.luau"
 step = "bigdig395_step.luau"
 
 [model]
-leave_out = ["bd_ladder", "cab_scr3_house", "cab_scr3_tl", "cab_scr3_tr"]
+leave_out = ["bucket", "bd_ladder", "cab_scr3_house", "cab_scr3_tl", "cab_scr3_tr"]
 lit = ["cab_scr", "cab_scr_rpm", "cab_scr_spd", "cab_scr_fuel", "cab_scr_temp", "cab_scr_hyd", "cab_scr_gear", "cab_scr_gnum", "cab_scr_att", "cab_scr_t1", "cab_scr_t2", "beacon_rot_1", "beacon_rot_2", "lit_ext", "cab_lit", "lamp_brake_l", "lamp_ind_l", "lamp_rev_l", "lamp_brake_r", "lamp_ind_r", "lamp_rev_r", "cab_scr2", "cab_scr2_boom", "cab_scr2_stick", "cab_scr2_bkt", "cab_scr3"]
 file = "bigdig395.mesh"
 axes = ["left", "up", "forward"]
@@ -47,12 +47,15 @@ mass = 1650.0
 shape = [{ box = [0.277924, 0.541169, 0.687636], at = [0.0, 3.210951, 7.830585], ground = true }, { box = [0.383934, 0.740028, 0.687636], at = [0.0, 3.2274, 9.205858], ground = true }, { box = [0.43, 0.45269, 0.687636], at = [0.0, 2.977798, 10.58113], ground = true }, { box = [0.296583, 0.351618, 0.687636], at = [0.0, 2.872207, 11.956403], ground = true }]
 
 [[body]]
-name = "bucket"
-part = "coupler"
+name = "coupler"
+part = "coupler"          # the 395's own drawn quick coupler
+tool_coat = true          # the coupler wears the pinned tool's coat, as the game's excavator's does
 origin = [0.0, 2.731, 12.439252]
-mass = 4130.0
-shape = [{ box = [0.25, 0.2, 0.3], at = [0.0, 2.731, 12.689252], ground = true }, { box = [0.783748, 0.1824673936408784, 0.035], at = [0.0, 2.6917560000000003, 13.0164745], rot_deg = [-31.353728535186704, 0.0, 0.0], grains = true }, { box = [0.783748, 0.03453780830209988, 0.035], at = [0.0, 2.8724795000000003, 12.9075895], rot_deg = [-29.44687044163453, 0.0, 0.0], grains = true }, { box = [0.783748, 0.6272333649904096, 0.035], at = [0.0, 3.4611615000000002, 13.1654], rot_deg = [25.966213386858186, 0.0, 0.0], grains = true }, { box = [0.783748, 0.06408444044108123, 0.035], at = [0.0, 4.0609, 13.486123], rot_deg = [50.90541313695173, 0.0, 0.0], grains = true }, { box = [0.783748, 0.318020056220235, 0.035], at = [0.0, 4.0752310000000005, 13.847621], rot_deg = [94.4038248371312, 0.0, 0.0], grains = true }, { box = [0.783748, 0.36562982012411777, 0.035], at = [0.0, 3.7575235000000005, 14.37466], rot_deg = [144.0389449162153, 0.0, 0.0], grains = true }, { box = [0.783748, 0.5359677807532084, 0.035], at = [0.0, 2.9570410000000003, 14.752054000000001], rot_deg = [162.02838115635745, 0.0, 0.0], grains = true }, { box = [0.783748, 0.31215718588527097, 0.035], at = [0.0, 2.1452685000000002, 14.9681705], rot_deg = [170.37861995110117, 0.0, 0.0], grains = true }, { box = [0.035, 0.10857, 0.555479], at = [-0.70223, 2.029938, 14.501388], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10857, 0.992093], at = [-0.70223, 2.307919, 14.037136], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10857, 1.042666], at = [-0.70223, 2.518865, 13.953061], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.108571, 1.04842], at = [-0.70223, 2.722028, 13.913123], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.108571, 0.983281], at = [-0.70223, 2.918645, 13.910311], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.108571, 0.904365], at = [-0.70223, 3.11296, 13.920552], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10857, 0.825449], at = [-0.70223, 3.307276, 13.930794], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10857, 0.746533], at = [-0.70223, 3.501591, 13.941035], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10857, 0.662258], at = [-0.70223, 3.696837, 13.945999], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.156856, 0.534762], at = [-0.70223, 3.94714, 13.916782], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10857, 0.555479], at = [0.70223, 2.029938, 14.501388], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10857, 0.992093], at = [0.70223, 2.307919, 14.037136], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10857, 1.042666], at = [0.70223, 2.518865, 13.953061], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.108571, 1.04842], at = [0.70223, 2.722028, 13.913123], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.108571, 0.983281], at = [0.70223, 2.918645, 13.910311], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.108571, 0.904365], at = [0.70223, 3.11296, 13.920552], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10857, 0.825449], at = [0.70223, 3.307276, 13.930794], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10857, 0.746533], at = [0.70223, 3.501591, 13.941035], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.10857, 0.662258], at = [0.70223, 3.696837, 13.945999], rot_deg = [9.999997, 0.0, 0.0], grains = true }, { box = [0.035, 0.156856, 0.534762], at = [0.70223, 3.94714, 13.916782], rot_deg = [9.999997, 0.0, 0.0], grains = true }]
-cut = { sharpness = 0.02, face = { width = 1.587496, height = 1.119363, thickness = 0.05, at = [0.0, 1.84046, 15.019842] } }
+mass = 1100               # the S70 coupler; its boxes are the standard's, laid by the game
+bears = true              # the game's coupler: Excavator::soilTools
+friction = 0.2
+sleeps = false            # as the game's own coupler body (an empty coupler chattered without, Volvo v45)
+solver = { velocity_steps = 40, position_steps = 8 }
 
 [[body]]
 name = "rocker"
@@ -98,7 +101,7 @@ start_deg = 113.6   # spawns with the stick straight down and the bucket on the 
 name = "bucket_joint"
 kind = "hinge"
 parent = "stick"
-child = "bucket"
+child = "coupler"
 at = [0.0, 2.731, 12.439252]
 axis = [1, 0, 0]
 min_deg = -40
@@ -107,6 +110,7 @@ start_deg = 8   # spawns with the stick straight down and the bucket on the grou
 
 [[ram]]
 name = "slew_ram"
+hung_reach = 12.447252   # the pinned tool and its load carried here
 joint = "slew_joint"
 pump = "pump"
 rate_deg = 28.505   # the house's top speed, as the five rings gave together
@@ -115,6 +119,7 @@ brake = 10000000   # the game's swing brake: holds the house where it stops
 
 [[ram]]
 name = "boom_ram"
+hung_reach = 8.384285   # the pinned tool and its load carried here
 float_relief = 20000           # boom float: no pressure either way, the arm rests on its weight
 joint = "boom_joint"
 pump = "pump"
@@ -126,6 +131,7 @@ lever = 12.198875
 
 [[ram]]
 name = "stick_ram"
+hung_reach = 3.81459   # the pinned tool and its load carried here
 joint = "stick_joint"
 pump = "pump"
 ask = "reach.value"
@@ -140,7 +146,8 @@ joint = "bucket_joint"
 pump = "pump"
 ask = "tilt.value"
 rate_deg = 29.530
-inertia = 4000
+inertia = 182.0   # as the coupler ram of the game: the coupler about its pin (1100 x 0.4068^2)
+rise_s = 0.25
 force = 383000
 lever = 2.7299
 
@@ -329,19 +336,10 @@ pump = "pump"
 rate_deg = 200.000
 relief = 30000
 
-[[recovery]]
-body = "bucket"
-side = "rear"
-at = [0.0, 4.00, 13.52]
-through = [1.0, 0.0, 0.0]
-face = [0.0, 1.0, 0.0]
-drawn = false
-name = "hook"
-
 [[grade_hold]]
 name = "hold"
 body = "house"
-edge = { body = "bucket", across = [1.0, 0.0, 0.0], width = 1.587 }
+edge = "pinned"   # the lip of the tool the coupler pins
 engine = "engine"
 step = 0.02
 offset_max = 3.0
@@ -387,7 +385,7 @@ drawn = false
 name = "link_clevis"
 
 [[recovery]]
-body = "bucket"
+body = "coupler"
 side = "front"
 at = [0.2320, 3.6868, 12.9523]
 through = [0.0000, -0.3401, 0.9404]
@@ -475,3 +473,17 @@ stick = "right button 4"
 # 1 while the travel brake is on: set by the step script, read by the drive's brake
 [[value]]
 name = "park"
+
+# ---- The S70 quick coupler (v13, tools/coupler_395.py) ----
+[[control]]
+name = "lock"
+label = "Attachment lock"
+kind = "press"
+key = "Y"
+pad = "d-pad left"
+
+[coupler]
+body = "coupler"
+ram = "bucket_ram"
+lock = "lock.value"
+meets = ["boom", "house"]
