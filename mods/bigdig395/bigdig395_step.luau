@@ -94,7 +94,7 @@ local arm: any = nil
 local GRADE_GAIN = 1.5      -- boom ask per metre the teeth stand off grade
 local GRADE_D = 0.12        -- damping: seconds of the error's rate added to it
 local GRADE_RELEASE = 0.15
-local STICK_OUT = 25        -- deg: the stick's furthest out (the joint's 0 is straight on along the boom)
+local STICK_OUT = 40        -- deg: the stick's furthest out, its min_deg (the heel clears the boom from here); eases in over 6 deg
 local hold: any = nil
 local lastErr: number? = nil
 

@@ -90,7 +90,7 @@ parent = "boom"
 child = "stick"
 at = [0.0, 2.731, 7.69276]
 axis = [1, 0, 0]
-min_deg = 0
+min_deg = 36   # v34: the stick heel clears the boom from here out (measured on the mesh); the 12-20 build takes a stop over 0
 max_deg = 130
 start_deg = 108.5   # spawns with the stick straight down and the bucket on the ground (tools/spawn_pose.py)
 
