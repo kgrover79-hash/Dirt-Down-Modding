@@ -3,9 +3,11 @@
 A Cat 395 large hydraulic excavator for Dirt Town, in CAT yellow, with two versions at the station:
 
 [list]
-[*][b]GP Bucket[/b]: a general purpose digging bucket
-[*][b]Mass Excavation[/b]: a wide mass excavation bucket with a quicker arm, for bulk loading
+[*][b]GP Bucket[/b]: the general purpose arm and bucket
+[*][b]Mass Excavation[/b]: a shorter, quicker arm with a wide mass excavation bucket, for bulk loading
 [/list]
+
+Both have an S70 quick coupler. Their buckets are tools of their own, the [b]395 GP bucket[/b] and the [b]395 Mass bucket[/b], and they also take the [b]90t Excavator Tools[/b] (rock bucket, sorting bucket and rock claw).
 
 [h2]Credits[/h2]
 [b]3D model by Roughneck Modding Crew[/b], used with their permission. All credit for the model goes to them. Please support their work.
@@ -14,11 +16,18 @@ Engine and horn sounds: Big Dig. Start, klonk, track and relief valve sounds: Di
 
 [h2]Features[/h2]
 [list]
-[*]Boom, stick, bucket and swing rated to the stock excavator's tip speeds, with a smoothed swing that eases in and out
+[*]Real Cat 395 speeds: a 6.3 rpm swing, with the boom, stick and bucket set from the 395's cylinders and footage from the operator's seat
+[*]Two-pump hydraulics from the 395's schematic: each function runs at full speed on its own, and slows when you run several at once. The swing has its own closed-loop pump, so it keeps its speed while you dig
+[*]A swing that eases in gently and stops firmly, and turns all the way round
+[*]Anti-rocking tracks and a heavier lever feel, as Dirt Town's own excavator has since the 12-20 update
+[*]S70 quick coupler: order it wearing a bucket or tool, or pick one up and set it down with the Attachment lock
+[*]Boom float: the boom comes down on its own weight, for finishing and cleanup
+[*]An automatic travel parking brake
 [*]A stick stop that keeps the stick off the boom when fully crowded in
 [*]A grade hold on the bucket teeth, with grade assist on the boom, a grade page on the cab screen and light bars on each side
 [*]Cab screens, working wipers, rotating beacons, and brake, reverse and indicator lamps
 [*]An exhaust flap that opens while the engine runs
+[*]Smooth in multiplayer: other players see the arm move as you do
 [/list]
 
 [h2]Default controls[/h2]
@@ -29,6 +38,8 @@ Engine and horn sounds: Big Dig. Start, klonk, track and relief valve sounds: Di
 [*]Stick: W / S (pad: left stick up/down)
 [*]Boom: I / K (pad: right stick up/down)
 [*]Bucket: J / L or LMB / RMB (pad: right stick left/right)
+[*]Boom float: N (pad: left stick click)
+[*]Attachment lock: Y (pad: d-pad left)
 [*]Wipers: V
 [*]Horn: the game's Horn key
 [/list]

@@ -1,0 +1,56 @@
+[h1]Big Dig 395 CAT with fuel[/h1]
+
+The Big Dig 395 (CAT Yellow) with a working fuel tank and servicing. It burns diesel as it works and has to be refuelled and serviced. Two versions are at the station:
+
+[list]
+[*][b]GP Bucket (fuel)[/b]: the general purpose arm and bucket
+[*][b]Mass Excavation (fuel)[/b]: a shorter, quicker arm with a wide mass excavation bucket, for bulk loading
+[/list]
+
+Both have an S70 quick coupler. Their buckets are tools of their own, and they also take the [b]90t Excavator Tools[/b] (rock bucket, sorting bucket and rock claw).
+
+[h2]Fuel and service[/h2]
+[list]
+[*]A 1100 L tank that burns more under load. The level is kept across a save, and in multiplayer
+[*]Refuel: hold R (pad: Y) at a forward station, an RGC fuel station's pumps or beside an RGC fuel truck
+[*]Service: engine hours count up, and the bucket teeth wear faster under hard work. Overdue or worn, it burns extra fuel. To service it, stop, switch the engine off and hold Refuel at the RGC workshop or beside a fuel or service truck
+[/list]
+Finding fuel trucks, pumps and the workshop needs the Dirt Town Mod Loader's extended Luau and the RGC site pack. Without them you can refuel anywhere while stopped.
+
+[h2]Credits[/h2]
+[b]3D model by Roughneck Modding Crew[/b], used with their permission. All credit for the model goes to them. Please support their work.
+
+Refuelling from RGC fuel trucks and pumps, fuel kept across a respawn, and the service and wear system: [b]Realistic Gaming Crew[/b]. Engine and horn sounds: Big Dig. Start, klonk, track and relief valve sounds: Dirt Town's own excavator. Conversion, rigging and scripting: Big Dig.
+
+[h2]Features[/h2]
+[list]
+[*]Real Cat 395 speeds: a 6.3 rpm swing, with the boom, stick and bucket set from the 395's cylinders and footage from the operator's seat
+[*]Two-pump hydraulics from the 395's schematic: each function runs at full speed on its own, and slows when you run several at once. The swing has its own closed-loop pump, so it keeps its speed while you dig
+[*]A swing that eases in gently and stops firmly, and turns all the way round
+[*]Anti-rocking tracks and a heavier lever feel, as Dirt Town's own excavator has since the 12-20 update
+[*]S70 quick coupler: order it wearing a bucket or tool, or pick one up and set it down with the Attachment lock
+[*]Boom float: the boom comes down on its own weight, for finishing and cleanup
+[*]An automatic travel parking brake
+[*]A stick stop that keeps the stick off the boom when fully crowded in
+[*]A grade hold on the bucket teeth, with grade assist on the boom, a grade page on the cab screen and light bars on each side
+[*]Cab screens with a working fuel gauge, working wipers, rotating beacons, and brake, reverse and indicator lamps
+[*]Smooth in multiplayer: other players see the arm move as you do
+[/list]
+
+[h2]Default controls[/h2]
+[list]
+[*]Left track: Up / Down (pad: LT / LB)
+[*]Right track: Up / Down (pad: RT / RB)
+[*]Swing: A / D (pad: left stick left/right)
+[*]Stick: W / S (pad: left stick up/down)
+[*]Boom: I / K (pad: right stick up/down)
+[*]Bucket: J / L or LMB / RMB (pad: right stick left/right)
+[*]Refuel / service: hold R (pad: Y)
+[*]Boom float: N (pad: left stick click)
+[*]Attachment lock: Y (pad: d-pad left)
+[*]Wipers: V
+[*]Horn: the game's Horn key
+[/list]
+All of these can be rebound on the Controls page.
+
+[i]Cat, Caterpillar and their marks belong to Caterpillar Inc. This is a fan-made mod, not affiliated with or endorsed by Caterpillar.[/i]
