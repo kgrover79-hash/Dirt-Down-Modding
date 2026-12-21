@@ -10,12 +10,14 @@
 -- Simulated at 60 Hz: 90 % of full speed after about 1.8 s, full speed to a standstill in
 -- about 2.1 s (most of it a gentle creep), the last step into the hold under 0.01 of full accel.
 local ACCEL_UP = 0.45    -- most speed gained per s while speeding up
-local ACCEL_DOWN = 1.0   -- most speed shed per s while slowing down
+local ACCEL_DOWN = 2.5   -- most speed shed per s while slowing down (12-21: "needs to stop faster", was 1.0)
 local JERK = 1.2         -- how fast the acceleration itself may change, per s
+local JERK_DOWN = 6.0    -- the same while slowing: the swing brake bites in about 0.4 s (12-21)
+local FOLLOW_DOWN = 6.0  -- and the last of the speed settles twice as fast (12-21)
 -- An operator's feedback (2026-12-14): "a bit too fast and a bit twitchy". The top swing is 80 % of the
 -- stock-matched rate, and the lever is read through a small dead band and a progressive curve, so small
 -- stick movements give a fine, slow swing and only a full stick the top speed.
-local SWING_MAX = 0.8
+local SWING_MAX = 1.0   -- 12-21: a full stick gives the spec sheet's 6.26 rpm (rate_deg); the curve keeps small sticks fine
 local SWING_DEADBAND = 0.04
 local SWING_CURVE = 1.8
 local FOLLOW = 3.0       -- how hard speed is pulled toward the lever
@@ -24,6 +26,8 @@ local SOFT = 12.0        -- slow down over the last 12 deg of a hinge
 local LEVEL_GAIN = 0.08  -- ask per degree a ring is off the others' mean
 local NAMES = { "slew" }   -- one swing ram; the game brakes and holds the house
 local swing = 0.0       -- swing speed, -1..1
+local slewAsk = 0.0     -- the swing ram's last ask, for the two pumps (arm_step)
+local slewRam: any = nil
 local accel = 0.0       -- its rate of change, per s
 local rings: any = nil
 
@@ -43,8 +47,9 @@ local function tourelle(dt: number)
     local want = math.sign(raw) * mag ^ SWING_CURVE * SWING_MAX
     local slowing = math.abs(want) < math.abs(swing) or want * swing < 0
     local amax = if slowing then ACCEL_DOWN else ACCEL_UP
-    local wanted_accel = math.clamp((want - swing) * FOLLOW, -amax, amax)
-    accel += math.clamp(wanted_accel - accel, -JERK * dt, JERK * dt)
+    local wanted_accel = math.clamp((want - swing) * (if slowing then FOLLOW_DOWN else FOLLOW), -amax, amax)
+    local jerk = if slowing then JERK_DOWN else JERK
+    accel += math.clamp(wanted_accel - accel, -jerk * dt, jerk * dt)
     local before = swing
     swing += accel * dt
     -- never shoot past the lever's speed (no overshoot, no rebound at the stop)
@@ -69,7 +74,9 @@ local function tourelle(dt: number)
         -- levelling fades out with speed, so at rest every ring holds where it is with no twitch
         local level = math.clamp((mean - angles[i]) * LEVEL_GAIN, -0.25, 0.25)
         level *= math.min(1, math.abs(s) * 10)
-        c.ram:ask(math.clamp(s + level, -1, 1))
+        slewAsk = math.clamp(s + level, -1, 1)
+        slewRam = c.ram
+        c.ram:ask(slewAsk)
     end
 end
 
@@ -85,7 +92,7 @@ local ram = nil
 
 -- Arm levers eased like the stock excavator's (its rise_s 0.15): each ram's ask follows its lever
 -- with a 0.15 s lag, so a stick flick doesn't snap the arm.
-local EASE_S = 0.15
+local EASE_S = 0.25   -- 12-21: the game's excavator's new rise_s (was 0.15), heavier and less snappy
 local arm: any = nil
 
 -- Grade assist (the item's [[grade_hold]] "hold", the game's Hold grade): while the hold is on, the boom
@@ -97,6 +104,44 @@ local GRADE_RELEASE = 0.15
 local STICK_OUT = 36        -- deg: the stick's furthest out, its min_deg (the heel clears the boom from here); eases in over 6 deg
 local hold: any = nil
 local lastErr: number? = nil
+
+-- The Cat 395's main pumps (12-21, from its hydraulic schematic, M0103227): two main pumps, Pump 1 and Pump 2, each
+-- with a spool for the boom, the stick and the bucket (Boom1/2, Stick1/2, Bucket1/2), so each can take both pumps'
+-- flow; the swing has its own closed-loop pump (Pump Gp - Piston Swing) and shares none of it. Pump 1 feeds the boom
+-- and the bucket first, Pump 2 the stick; boom up takes Pump 2's spare first (boom priority), then the bucket; the
+-- stick takes Pump 1's spare, but not while the boom rises (the schematic's Stick 2 cut solenoid). Flows are in one
+-- pump's 532 L/min: boom up and the stick need both for their full speed, the bucket 1.5, boom down one (it comes
+-- down on its weight). The shares ease in over PUMP_S, so a second function coming in slows the others smoothly. The
+-- [[pump]] power (the engine's) still caps the whole, the swing included.
+local PUMP_S = 0.2
+local FLOW_BOOM_UP, FLOW_BOOM_DOWN, FLOW_BUCKET, FLOW_STICK = 2.0, 1.0, 1.5, 2.0
+local pumpF = { boom = 1.0, bucket = 1.0, stick = 1.0, swing = 1.0 }
+
+local function pumps(dt: number, boom: number, stick: number, bucket: number, swingAsk: number)
+    local dB = math.abs(boom) * (if boom > 0 then FLOW_BOOM_UP else FLOW_BOOM_DOWN)
+    local dK = math.abs(bucket) * FLOW_BUCKET
+    local dS = math.abs(stick) * FLOW_STICK
+    -- each pump's own functions first, shared evenly if it is asked for more than it gives
+    local b1, k1 = math.min(dB, 1), math.min(dK, 1)
+    local f1 = if b1 + k1 > 1 then 1 / (b1 + k1) else 1
+    b1 *= f1
+    k1 *= f1
+    local s2 = math.min(dS, 1)
+    local spare1, spare2 = 1 - b1 - k1, 1 - s2
+    -- then the combining spools: the boom first from Pump 2, the bucket after it, the stick from Pump 1 unless the boom rises
+    local bx = math.min(dB - b1, spare2)
+    spare2 -= bx
+    local kx = math.min(dK - k1, spare2)
+    local sx = if boom > 0.05 then 0 else math.min(dS - s2, spare1)
+    local fB = if dB > 0.0001 then (b1 + bx) / dB else 1
+    local fK = if dK > 0.0001 then (k1 + kx) / dK else 1
+    local fS = if dS > 0.0001 then (s2 + sx) / dS else 1
+    local k = math.min(1, dt / PUMP_S)
+    pumpF.boom += (fB - pumpF.boom) * k
+    pumpF.bucket += (fK - pumpF.bucket) * k
+    pumpF.stick += (fS - pumpF.stick) * k
+    pumpF.swing = 1.0   -- its own pump
+end
 
 local function arm_step(dt: number)
     if arm == nil then
@@ -121,7 +166,6 @@ local function arm_step(dt: number)
             local rate = if lastErr then (err - lastErr) / math.max(dt, 0.001) else 0
             lastErr = err
             c.v = math.clamp(GRADE_GAIN * (err + GRADE_D * rate), -1, 1)
-            c.ram:ask(c.v, 1)
         else
             c.v += (want - c.v) * k
             if want == 0 and math.abs(c.v) < 0.01 then c.v = 0 end
@@ -131,9 +175,14 @@ local function arm_step(dt: number)
                 local room = (machine.joint("stick_joint") - STICK_OUT) / 6
                 c.v = math.max(c.v, -math.clamp(room, 0, 1))
             end
-            c.ram:ask(c.v)
         end
     end
+    -- the two pumps share their flow out (above), then every ram is asked its share
+    pumps(dt, arm[1].v, arm[2].v, arm[3].v, slewAsk)
+    if grading then arm[1].ram:ask(arm[1].v * pumpF.boom, 1) else arm[1].ram:ask(arm[1].v * pumpF.boom) end
+    arm[2].ram:ask(arm[2].v * pumpF.stick)
+    arm[3].ram:ask(arm[3].v * pumpF.bucket)
+    if slewRam then slewRam:ask(slewAsk * pumpF.swing) end
 end
 
 function step(dt)

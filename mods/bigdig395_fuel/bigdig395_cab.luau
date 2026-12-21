@@ -152,6 +152,48 @@ local function fuelCLitres(): number
     return math.clamp(s, 0, 1) * tune.tank_l
 end
 
+-- Where to refuel (RGC site set, asphalt_site_pack 1.6): beside an RGC fuel truck that has diesel in its tank (within
+-- tune.truck_m), or at the pumps of an RGC fuel station placed with CZ Site Build (within tune.pump_m of its middle).
+-- While a fuel station stands on the site and tune.pumps_only is 1, not at a forward station; with none placed, at a
+-- forward station as before.
+local FUEL_PUMPS, FUEL_TRUCK = "asp_rgc_fuel", "rgc_fuel_truck"
+local fuelHasPumps = false
+local fuelFromTruck = false
+local fuelPumpsSaid: boolean? = nil
+local function fuelTruckNear(pos): boolean
+    local ok, t, td = pcall(world.nearest, pos, FUEL_TRUCK)
+    if not ok or t == nil or type(td) ~= "number" or td > (tune.truck_m or 10) then return false end
+    local name = if type(t) == "table" then t.name else t
+    if type(name) ~= "string" then return true end
+    local okL, l = pcall(function() return store.get("rgc_fuel", "truck/" .. name .. "/l") end)
+    local litres = if okL then tonumber(l) else nil
+    return litres == nil or litres > 5
+end
+local function fuelNearPumps(pos): boolean
+    fuelFromTruck = fuelTruckNear(pos)
+    if fuelFromTruck then return true end
+    local okp, p, pd = pcall(world.nearest, pos, FUEL_PUMPS)
+    local has = okp and p ~= nil and type(pd) == "number"
+    if has ~= fuelPumpsSaid and loader ~= nil and loader.log ~= nil and (tune.fuel_log or 1) >= 0.5 then
+        fuelPumpsSaid = has
+        pcall(loader.log, if has then string.format("fuel: RGC fuel pumps on the site, %.0f m away", pd) else "fuel: no RGC fuel pumps on the site")
+    end
+    fuelHasPumps = has
+    local atPumps = has and pd <= (tune.pump_m or 12)
+    if atPumps or (has and (tune.pumps_only or 1) >= 0.5) then return atPumps end
+    local ok, name, dist = pcall(world.nearest, pos, "forward_station")
+    return ok and name ~= nil and dist ~= nil and dist <= tune.station_m
+end
+-- The site's fuel so far, from the RGC fuel log (kept by every fuel-system machine's render script on this game)
+local function fuelSiteLine(): string
+    local ok, l = pcall(function() return store.get("rgc_fuel", "site/l") end)
+    local ok2, c = pcall(function() return store.get("rgc_fuel", "site/$") end)
+    local litres = if ok then tonumber(l) else nil
+    local dollars = if ok2 then tonumber(c) else nil
+    if litres == nil or litres <= 0 then return "" end
+    return string.format("  |  site fuel %.0f L, $%.0f", litres, dollars or 0)
+end
+
 local function fuelGauge(dt: number, fresh: boolean)
     if loader == nil or loader.gauge == nil then return end
     local l = fuelCLitres()
@@ -160,11 +202,10 @@ local function fuelGauge(dt: number, fresh: boolean)
     fuelCheck -= dt
     if fresh or fuelCheck <= 0 then
         fuelCheck = 0.5
-        local ok, name, dist = pcall(world.nearest, fuelCabBody:position(), "forward_station")
-        fuelNear = ok and name ~= nil and dist ~= nil and dist <= tune.station_m
+        fuelNear = fuelNearPumps(fuelCabBody:position())
     end
     if fuelNear and l < tune.tank_l - 0.5 then
-        local cost = (tune.tank_l - l) * tune.price_per_l
+        local cost = if fuelFromTruck then 0 else (tune.tank_l - l) * tune.price_per_l
         pcall(loader.show, "bigdig395_fuel", string.format("Hold Refuel: $%.2f to fill", cost), 0.5)
     end
 end
@@ -174,4 +215,98 @@ function cab(dt, fresh)
     fuel = math.clamp(fuelCLitres() / tune.tank_l, 0.08, 1) -- the dash's own fuel needle reads it
     fuelOriginalCab(dt, fresh)
     fuelGauge(dt, fresh)
+end
+
+-- ======================================================================
+-- RGC service line (rgc_service_patch v3): hours to the next service and wear on the bucket teeth, read from the
+-- hidden hinges. Shown for a few seconds on getting in, then while the service is close or overdue, the part is
+-- over 75 % worn, or the machine stands at the RGC workshop or beside a fuel or service truck.
+-- ======================================================================
+local svcC: any = {
+    PART = "Bucket teeth", MIN = -88, MAX = 88, body = machine.body("frame"),
+    wait = 0, intro = 0, near = "", check = 0, noted = "",
+}
+
+function svcC.read(j: string, full: number): number?
+    local ok, d = pcall(machine.joint, j)
+    if not ok or type(d) ~= "number" then return nil end
+    return math.clamp((d - svcC.MIN) / (svcC.MAX - svcC.MIN), 0, 1) * full
+end
+
+function svcC.show(dt: number, fresh: boolean)
+    -- the cab line through the loader's show (Dirt Town Mod Loader), or a note on the RGC tablet (RGC ModLoader with
+    -- Tracked Jaw HUD), once each time what it says changes
+    if loader == nil or (loader.show == nil and loader.rgc_note == nil) then return end
+    if fresh then svcC.intro = 6 end
+    svcC.intro -= dt
+    svcC.wait -= dt
+    if not fresh and svcC.wait > 0 then return end
+    svcC.wait = 0.5
+    local due = tune.service_h or 50
+    local h = svcC.read("service_level", math.max(1, due * 2))
+    if h == nil then return end
+    local w = if svcC.PART ~= "" then svcC.read("wear_level", 100) else nil
+    svcC.check -= 0.5
+    if world == nil or world.nearest == nil then
+        svcC.near = if (tune.refuel_anywhere_without_loader or 1) >= 0.5 then "workshop" else ""
+    elseif fresh or svcC.check <= 0 then
+        svcC.check = 1
+        local pos = svcC.body:position()
+        svcC.near = ""
+        local ok, s, sd = pcall(world.nearest, pos, "asp_rgc_workshop")
+        local hasShop = ok and s ~= nil and type(sd) == "number"
+        local okf, f, fd = pcall(world.nearest, pos, "forward_station")
+        if hasShop and sd <= (tune.workshop_m or 18) then
+            svcC.near = "workshop"
+        elseif not hasShop and okf and f ~= nil and type(fd) == "number" and fd <= (tune.station_m or 20) then
+            svcC.near = "workshop"
+        else
+            for _, k in { "rgc_fuel_truck", "service_truck" } do
+                local ok2, t, td = pcall(world.nearest, pos, k)
+                if ok2 and t ~= nil and type(td) == "number" and td <= (tune.truck_m or 10) then svcC.near = "truck" end
+            end
+        end
+    end
+    local text = if h >= due then string.format("SERVICE OVERDUE %.0f h", h - due)
+        else string.format("Service in %.0f h", due - h)
+    if w ~= nil then text ..= string.format("  |  %s %.0f%%", svcC.PART, w) end
+    local canH = svcC.near ~= "" and h >= due * (tune.service_min or 0.5)
+    local canW = svcC.near == "workshop" and w ~= nil and w >= (tune.parts_min or 25)
+    if canH or canW then
+        local cost = (if canH then (tune.service_price or 0) else 0)
+            + (if canW then math.floor((tune.parts_price or 0) * (w :: number) / 100 + 0.5) else 0)
+        text ..= string.format("  |  Engine off, hold Refuel: %s $%d",
+            if canH and canW then "service + parts" elseif canW then "new parts" else "service", cost)
+    end
+    local want = svcC.intro > 0 or h >= due * 0.9 or (w ~= nil and w >= 75) or canH or canW
+    if loader.show ~= nil then
+        if want then pcall(loader.show, "rgc_service", text, 0.6) end
+    else
+        local key = (if canH or canW then "s" else "") .. (if h >= due then "o" elseif h >= due * 0.9 then "d" else "")
+            .. (if w ~= nil and w >= 75 then "w" else "")
+        if want and (fresh or key ~= svcC.noted) then pcall(loader.rgc_note, text, 0, 6, "RGC SERVICE") end
+        svcC.noted = key
+    end
+end
+
+local svcOriginalCab = cab
+function cab(dt, fresh)
+    svcOriginalCab(dt, fresh)
+    svcC.show(dt, fresh)
+end
+
+-- RGC ModLoader (rgc_ml_patch v1): with no loader.controlled the render script cannot tell who drives, so the cab
+-- (which runs only for the player in the seat) puts the level on Tracked Jaw HUD's fuel strip itself.
+local rgcCabWait = 0
+local rgcOriginalCab = cab
+function cab(dt, fresh)
+    rgcOriginalCab(dt, fresh)
+    if loader ~= nil and loader.controlled == nil and loader.tracked_jaw_fuel ~= nil and (tune.fuel_gauge or 1) >= 0.5 then
+        rgcCabWait -= dt
+        if fresh or rgcCabWait <= 0 then
+            rgcCabWait = 0.5
+            local l = fuelCLitres()
+            pcall(loader.tracked_jaw_fuel, l / tune.tank_l, l)
+        end
+    end
 end

@@ -27,6 +27,9 @@ inertia = [340000, 460000, 180000]
 [[body]]
 name = "house"
 part = "house"
+drawn = "joint"          # drawn off its joint, as the game draws its excavator (multiplayer)
+sleeps = false
+solver = { velocity_steps = 40, position_steps = 8 }
 origin = [0.0, 1.324, -0.008]
 mass = 23500.0
 shape = [{ box = [0.501023, 0.587234, 0.919095], at = [-1.235997, 2.577486, -0.326677], ground = true }, { box = [0.536566, 0.381667, 0.569962], at = [-1.207673, 2.039558, 1.173446], ground = true }, { box = [0.489134, 0.975302, 1.351921], at = [-1.251525, 2.640384, -2.602829], ground = true }, { box = [1.190572, 0.149522, 1.189549], at = [0.431, 2.121153, -1.128107], ground = true }, { box = [1.181351, 0.646972, 0.20873], at = [0.447009, 2.618158, -1.010611], ground = true }, { box = [1.251817, 0.837919, 0.84088], at = [0.490603, 2.798738, -3.11473], ground = true }, { box = [0.545892, 0.969373, 0.804984], at = [1.243231, 2.622995, 1.202937], ground = true }, { box = [0.232343, 0.100879, 2.542413], at = [2.006117, 1.856115, -1.266071], ground = true }, { box = [0.23322, 0.103775, 2.198926], at = [-2.00155, 1.852806, -1.611936], ground = true }, { box = [1.76, 1.08, 0.585], at = [0.0, 2.72, -4.165], ground = true }]
@@ -36,6 +39,9 @@ center_of_mass = [0.0, 2.474, -2.55]
 [[body]]
 name = "boom"
 part = "boom"
+drawn = "joint"          # drawn off its joint, as the game draws its excavator (multiplayer)
+sleeps = false
+solver = { velocity_steps = 40, position_steps = 8 }
 origin = [0.0, 2.731, 0.240377]
 mass = 2550.0
 shape = [{ box = [0.54, 0.798203, 0.781476], at = [0.0, 3.268613, 0.759984], ground = true }, { box = [0.480281, 1.010083, 0.781476], at = [0.0, 4.064607, 2.322937], ground = true }, { box = [0.506642, 0.867867, 0.781476], at = [0.0, 4.285271, 3.885889], ground = true }, { box = [0.496033, 0.898388, 0.781476], at = [0.0, 4.089981, 5.448842], ground = true }, { box = [0.54, 0.517337, 0.781476], at = [0.0, 3.170383, 7.011795], ground = true }, { box = [0.54, 0.951804, 0.781476], at = [0.0, 2.413216, 8.574747], ground = true }]
@@ -43,6 +49,9 @@ shape = [{ box = [0.54, 0.798203, 0.781476], at = [0.0, 3.268613, 0.759984], gro
 [[body]]
 name = "stick"
 part = "stick"
+drawn = "joint"          # drawn off its joint, as the game draws its excavator (multiplayer)
+sleeps = false
+solver = { velocity_steps = 40, position_steps = 8 }
 origin = [0.0, 2.731, 8.624662]
 mass = 1650.0
 shape = [{ box = [0.277924, 0.541169, 0.687636], at = [0.0, 3.210951, 7.830585], ground = true }, { box = [0.383934, 0.740028, 0.687636], at = [0.0, 3.2274, 9.205858], ground = true }, { box = [0.43, 0.45269, 0.687636], at = [0.0, 2.977798, 10.58113], ground = true }, { box = [0.296583, 0.351618, 0.687636], at = [0.0, 2.872207, 11.956403], ground = true }]
@@ -61,6 +70,9 @@ solver = { velocity_steps = 40, position_steps = 8 }
 [[body]]
 name = "rocker"
 part = "rocker"
+drawn = "joint"          # drawn off its joint, as the game draws its excavator (multiplayer)
+sleeps = false
+solver = { velocity_steps = 40, position_steps = 8 }
 origin = [0.0, 2.778444, 11.761577]
 mass = 60
 center_of_mass = [0.0, 2.778444, 11.761577]
@@ -114,7 +126,7 @@ name = "slew_ram"
 hung_reach = 12.447252   # the pinned tool and its load carried here
 joint = "slew_joint"
 pump = "pump"
-rate_deg = 28.505   # the house's top speed, as the five rings gave together
+rate_deg = 37.56   # the house's top speed: the Cat 395 spec sheet's 6.26 rpm swing (12-21)
 relief = 2000000   # swing torque: let go, the house slows at this, as before
 brake = 10000000   # the game's swing brake: holds the house where it stops
 
@@ -125,7 +137,7 @@ float_relief = 20000           # boom float: no pressure either way, the arm res
 joint = "boom_joint"
 pump = "pump"
 ask = "lift.value"
-rate_deg = 9.889
+rate_deg = 18.000   # 12-21: Cat 395: two 210 mm boom cylinders on both pumps (~14 deg/s up, faster down); video read 24
 inertia = 30000
 force = 440000
 lever = 12.198875
@@ -136,7 +148,7 @@ hung_reach = 3.81459   # the pinned tool and its load carried here
 joint = "stick_joint"
 pump = "pump"
 ask = "reach.value"
-rate_deg = 16.697
+rate_deg = 32.000   # 12-21: Cat 395 operator's-view video (Gemini's read), checked against the 225 mm stick cylinder on both pumps
 inertia = 12000
 force = 342000
 lever = 6.4569
@@ -146,7 +158,7 @@ name = "bucket_ram"
 joint = "bucket_joint"
 pump = "pump"
 ask = "tilt.value"
-rate_deg = 29.530
+rate_deg = 44.000   # 12-21: Cat 395 operator's-view video (Gemini's read), checked against the 200 mm HB2 bucket cylinder
 inertia = 182.0   # as the coupler ram of the game: the coupler about its pin (1100 x 0.4068^2)
 rise_s = 0.25
 force = 383000
@@ -168,6 +180,8 @@ flat_length = 0.60
 wear = 3
 rolling_resistance = 0.04
 compact_depth = 0.30
+ground_hold = 2.0   # 12-21: the game's excavator's: each station holds the ground as it starts to lift (no rocking onto the track ends)
+bearing_rows = true   # 12-21: the game's excavator's: the tracks answer the arm's push on the same tick (no bounce)
 
 [[seat]]
 name = "seat"
@@ -190,6 +204,9 @@ governor = { range = "range.position", range_rpm = [1500, 1500], demand = "pump.
 [[pump]]
 name = "pump"
 engine = "engine"
+power = 320000   # 12-21: the Cat 395's 404 kW less ~30 kW fan and ancillaries, at ~85 % pump efficiency: the rams share it,
+                 # so two at once slow down (an empty boom raise ~190 kW fits; a loaded one ~456 kW runs at ~70 %)
+swash_s = 0.3    # 12-21: the game's excavator's new pump_s
 
 [[hydrostatic_drive]]
 name = "drive"
@@ -438,14 +455,75 @@ joint = "fuel_level"
 pump = "pump"
 rate_deg = 60
 
+# ---- RGC service and wear (rgc_service_patch v3) ----
+# Two more 4 cm boxes hidden beside fuel_tank: service_level keeps the engine hours since the last service
+# (-88 deg none, +88 deg twice service_h), wear_level the wear on the wear part (-88 new, +88 worn out).
+[[body]]
+name = "service_state"
+mass = 5
+inertia = [0.05, 0.05, 0.05]
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.070, 0.85, -1.5], ground = false }]
+
+[[joint]]
+name = "service_level"
+kind = "hinge"
+parent = "frame"
+child = "service_state"
+at = [0.070, 0.85, -1.5]
+axis = [0.0, 1.0, 0.0]
+min_deg = -88
+max_deg = 88
+start_deg = -88
+
+[[ram]]
+name = "service_ram"
+joint = "service_level"
+pump = "pump"
+rate_deg = 60
+
+[[body]]
+name = "wear_state"
+mass = 5
+inertia = [0.05, 0.05, 0.05]
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.140, 0.85, -1.5], ground = false }]
+
+[[joint]]
+name = "wear_level"
+kind = "hinge"
+parent = "frame"
+child = "wear_state"
+at = [0.140, 0.85, -1.5]
+axis = [0.0, 1.0, 0.0]
+min_deg = -88
+max_deg = 88
+start_deg = -88
+
+[[ram]]
+name = "wear_ram"
+joint = "wear_level"
+pump = "pump"
+rate_deg = 60
+
 [[control]]
 name = "refuel"
-label = "Refuel (hold, at the forward station)"
+label = "Refuel / service (hold; engine off to service)"
 kind = "hold"
 key = "R"
 pad = "Y"
 
 [tune]
+hour_s = { value = 120, min = 10, max = 3600 }  # seconds of engine running per engine hour (service and wear)
+service_h = { value = 50, min = 5, max = 500 }  # engine hours between services
+service_min = { value = 0.5, min = 0, max = 1 }  # share of the interval before a service can be done
+service_s = { value = 8, min = 1, max = 60 }  # seconds holding Refuel, engine off, to service
+service_price = { value = 650, min = 0, max = 20000 }  # $ for a service (oil and filters), billed by the host
+overdue_x = { value = 0.5, min = 0, max = 5 }  # extra fuel when overdue, as a share of the idle burn
+service_log = { value = 1, min = 0, max = 1 }  # 1: RGC SERVICE LOG lines in modloader.log and the tablet
+wear_h = { value = 120, min = 1, max = 5000 }  # engine hours of hard work to wear out the bucket teeth
+parts_price = { value = 2400, min = 0, max = 100000 }  # $ for a full set of new bucket teeth, billed by the host
+parts_min = { value = 25, min = 0, max = 100 }  # % wear before the workshop will replace them
+worn_x = { value = 0.5, min = 0, max = 5 }  # extra fuel with worn parts (over 75 %), as a share of the idle burn
+workshop_m = { value = 18, min = 5, max = 60 }  # how near the RGC workshop counts for servicing
 # ---- Fuel ----
 tank_l = { value = 1100, min = 10, max = 5000 }  # litres
 idle_lph = { value = 12, min = 0, max = 500 }  # litres an hour, engine idling
@@ -453,6 +531,9 @@ full_lph = { value = 95, min = 0, max = 2000 }  # litres an hour, engine at full
 burn_x = { value = 8, min = 0, max = 100 }  # game burn speed-up over real
 refuel_lps = { value = 8, min = 0.1, max = 100 }  # litres a second at the station
 station_m = { value = 20, min = 1, max = 100 }  # how near a forward station counts
+pump_m = { value = 12, min = 2, max = 40 }  # how near the middle of an RGC fuel station its pumps count (the whole forecourt)
+pumps_only = { value = 1, min = 0, max = 1 }  # 1: with an RGC fuel station on the site, refuel only at its pumps or a fuel truck (0: the forward station too)
+truck_m = { value = 10, min = 3, max = 30 }  # how near an RGC fuel truck counts for refuelling from it
 price_per_l = { value = 1.5, min = 0, max = 100 }  # charged by the host, with the loader
 can_l = { value = 55, min = 0, max = 500 }  # litres in the jerry can (engine stalled, fuel_stall mod)
 can_s = { value = 5, min = 0.5, max = 60 }  # seconds to hold Refuel to pour the jerry can
@@ -475,7 +556,22 @@ stick = "right button 4"
 [[value]]
 name = "park"
 
-# ---- The S70 quick coupler (v16, tools/coupler_395.py) ----
+# ---- The arm held in the house's plane, as the game's excavator's (v17, tools/coupler_395.py) ----
+[[plane]]
+name = "plane_stick"
+parent = "house"
+child = "stick"
+at = [0.0, 2.731, 8.624662]
+normal = [1.0, 0.0, 0.0]
+
+[[plane]]
+name = "plane_coupler"
+parent = "house"
+child = "coupler"
+at = [0.0, 2.731, 12.439252]
+normal = [1.0, 0.0, 0.0]
+
+# ---- The S70 quick coupler (v17, tools/coupler_395.py) ----
 [[control]]
 name = "lock"
 label = "Attachment lock"

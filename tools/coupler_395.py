@@ -261,6 +261,25 @@ solver = { velocity_steps = 40, position_steps = 8 }
     text, n = re.subn(r'(?m)^edge = \{ body = "bucket"[^\n]*$', 'edge = "pinned"   # the lip of the tool the coupler pins', text)
     assert n == 1
     assert '"bucket"' not in re.sub(r'leave_out_named = \[[^\]]*\]', '', text), [l for l in text.split("\n") if '"bucket"' in l]
+    # Multiplayer (v17, 2026-12-21: "on other players' screens the machine was jumping all over the place and the joints
+    # were swinging wildly"): as the kit's crawler_excavator, the game's own excavator, the arm's parts are drawn off
+    # their joints' streamed angles, not where a watching game's copy of each body settles; the arm bodies never sleep and
+    # get the game's solver passes; and the stick and the coupler are held in the house's plane.
+    for body in ("house", "boom", "stick", "rocker"):
+        text, n = re.subn(r'(\[\[body\]\]\nname = "%s"\npart = "[^"\n]*"\n)' % body,
+                          r'\1drawn = "joint"          # drawn off its joint, as the game draws its excavator (multiplayer)\n'
+                          r'sleeps = false\nsolver = { velocity_steps = 40, position_steps = 8 }\n', text)
+        assert n == 1, body
+    def joint_at(name):
+        jm = re.search(r'\[\[joint\]\]\nname = "%s"\n(?:(?!\[\[).*\n)*?at = \[([^\]]+)\]' % name, text)
+        return jm.group(1)
+    planes = ""
+    for pname, child, jn in (("plane_stick", "stick", "stick_joint"), ("plane_coupler", "coupler", "bucket_joint")):
+        planes += '\n[[plane]]\nname = "%s"\nparent = "house"\nchild = "%s"\nat = [%s]\nnormal = [1.0, 0.0, 0.0]\n' % (
+            pname, child, joint_at(jn))
+    text = text.rstrip("\n") + '''
+
+# ---- The arm held in the house's plane, as the game's excavator's (v%d, tools/coupler_395.py) ----''' % version + planes
     text = text.rstrip("\n") + '''
 
 # ---- The S70 quick coupler (v%d, tools/coupler_395.py) ----
