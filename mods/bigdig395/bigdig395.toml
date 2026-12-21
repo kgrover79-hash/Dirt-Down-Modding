@@ -442,7 +442,7 @@ stick = "right button 4"
 [[value]]
 name = "park"
 
-# ---- The arm held in the house's plane, as the game's excavator's (v39, tools/coupler_395.py) ----
+# ---- The arm held in the house's plane, as the game's excavator's (v41, tools/coupler_395.py) ----
 [[plane]]
 name = "plane_stick"
 parent = "house"
@@ -457,7 +457,7 @@ child = "coupler"
 at = [0.0, 2.731, 12.439252]
 normal = [1.0, 0.0, 0.0]
 
-# ---- The S70 quick coupler (v39, tools/coupler_395.py) ----
+# ---- The S70 quick coupler (v41, tools/coupler_395.py) ----
 [[control]]
 name = "lock"
 label = "Attachment lock"

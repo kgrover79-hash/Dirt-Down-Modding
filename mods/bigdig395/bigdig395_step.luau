@@ -48,12 +48,19 @@ local function tourelle(dt: number)
     local slowing = math.abs(want) < math.abs(swing) or want * swing < 0
     local amax = if slowing then ACCEL_DOWN else ACCEL_UP
     local wanted_accel = math.clamp((want - swing) * (if slowing then FOLLOW_DOWN else FOLLOW), -amax, amax)
+    -- 12-21: speeding up never carries the brake's push: an accel left from slowing (or pointing the wrong
+    -- way) is dropped, and it is held to ACCEL_UP, so a reverse or a re-push eases in as from rest
+    if not slowing and accel * (want - swing) < 0 then accel = 0 end
     local jerk = if slowing then JERK_DOWN else JERK
     accel += math.clamp(wanted_accel - accel, -jerk * dt, jerk * dt)
+    if not slowing then accel = math.clamp(accel, -ACCEL_UP, ACCEL_UP) end
     local before = swing
     swing += accel * dt
     -- never shoot past the lever's speed (no overshoot, no rebound at the stop)
     if (before - want) * (swing - want) < 0 then swing = want accel = 0 end
+    -- 12-21: a reverse flows through zero into the new way with the brake's push cut to ACCEL_UP (it kept
+    -- the full brake push and snapped to full speed in v39; v40 stopped dead at zero, a pause)
+    if before * swing < 0 then accel = math.clamp(accel, -ACCEL_UP, ACCEL_UP) end
     if want == 0 and math.abs(swing) < 0.003 and math.abs(accel) < 0.05 then swing = 0 accel = 0 end
 
     local angles, sum, hi, lo = {}, 0.0, -1e9, 1e9

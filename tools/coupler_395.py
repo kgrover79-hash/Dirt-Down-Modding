@@ -295,7 +295,8 @@ body = "coupler"
 ram = "bucket_ram"
 lock = "lock.value"
 meets = ["boom", "house"]
-''' % version
+''' % (version,)
+# no start: this build's [coupler] start takes only excavator_bucket, planing_bucket or rock_bucket (a mod's tool is refused)
     wr(item, text)
     return tool_id, tool_toml
 
