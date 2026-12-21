@@ -2,7 +2,7 @@ format = 2
 id = "bigdig_d11_fuel"
 name = "Big Dig D11 CAT with fuel"
 author = "Model by PeteyJ / Roughneck Modding Crew, with permission; fuel"
-version = 3
+version = 4
 
 [[item]]
 id = "bigdig_d11_fuel"
