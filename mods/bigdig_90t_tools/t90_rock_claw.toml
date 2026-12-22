@@ -6,7 +6,7 @@ name = "90t rock claw"
 [[body]]
 name = "frame"
 part = "bucket"
-mass = 900
+mass = 1800
 center_of_mass = [0.0, 0.0, 0.03903]
 bears = { edge = 0.08 }
 tool_coat = true
@@ -22,7 +22,7 @@ shape = [
 name = "rotor"
 part = "claw_rotor"
 origin = [0.0, 0.0, 0.36]
-mass = 1350
+mass = 900
 bears = { edge = 0.12 }
 tool_coat = true
 shape = [
@@ -37,7 +37,7 @@ shape = [
 name = "jaw_a"
 part = "claw_jaw_a"
 origin = [0.0, -0.21, 0.912]
-mass = 1181
+mass = 800
 bears = { edge = 0.12 }
 grip_friction = 5.0
 tool_coat = true
@@ -90,7 +90,7 @@ shape = [
 name = "jaw_b"
 part = "claw_jaw_b"
 origin = [0.0, 0.21, 0.912]
-mass = 844
+mass = 570
 bears = { edge = 0.12 }
 grip_friction = 5.0
 tool_coat = true
@@ -179,6 +179,7 @@ ask = "turn.value"
 rate_deg = 34.37747
 relief = 116842
 inertia = 9226.82922
+damping = 3
 
 [[ram]]
 name = "jaw_a_ram"
@@ -188,6 +189,7 @@ rate_deg = 51.5662
 force = 205875
 lever = 3.39
 inertia = 3387.78678
+damping = 3
 
 [[ram]]
 name = "jaw_b_ram"
@@ -197,6 +199,7 @@ rate_deg = 51.5662
 force = 205875
 lever = 3.39
 inertia = 3387.78678
+damping = 3
 
 [catch]
 on = "rotor"

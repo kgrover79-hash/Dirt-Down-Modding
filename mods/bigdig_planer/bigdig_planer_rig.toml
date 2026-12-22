@@ -1,15 +1,779 @@
-# The pods carry their own drawn shoes, so the belt here is only one tiny shoe a side hidden in the frame: with
-# a belt in the rig the game draws no plain tracks of its own.
-[path]
-points = [[-1.10000, 0.17000], [-0.90000, 0.17000], [-0.90000, 0.23000], [-1.10000, 0.23000]]
-length = 0.520000
+# v22: the four road wheels at their hubs (front right, front left, rear right, rear left), spun by the game.
 
-[[track]]
-node = "shoe_l"
-side = 1
-phase_m = 0.000000
+[[road_wheel]]
+part = "wheel_0"
+wheel = 0
 
-[[track]]
-node = "shoe_r"
-side = -1
-phase_m = 0.000000
+[[road_wheel]]
+part = "wheel_1"
+wheel = 1
+
+[[road_wheel]]
+part = "wheel_2"
+wheel = 2
+
+[[road_wheel]]
+part = "wheel_3"
+wheel = 3
+
+[loop.load]
+parts = ["conv_boom"]
+points = [[4.72228, 0.33984, 0], [12.22459, 3.38340, 0], [12.25944, 3.39170, 0], [12.29527, 3.39203, 0], [12.33027, 3.38438, 0], [12.36269, 3.36914, 0], [12.39091, 3.34706, 0], [12.41351, 3.31926, 0], [12.42935, 3.28712, 0], [12.43765, 3.25227, 0], [12.43798, 3.21644, 0], [12.43033, 3.18144, 0], [12.41509, 3.14901, 0], [12.39301, 3.12079, 0], [12.36520, 3.09820, 0], [12.33307, 3.08235, 0], [4.72228, 0.01984, 0], [4.68087, 0.02529, 0], [4.64228, 0.04127, 0], [4.60914, 0.06670, 0], [4.58372, 0.09984, 0], [4.56773, 0.13842, 0], [4.56228, 0.17984, 0], [4.56773, 0.22125, 0], [4.58372, 0.25984, 0], [4.60914, 0.29297, 0], [4.64228, 0.31840, 0], [4.68087, 0.33438, 0]]
+length = 17.302838
+segments = 173
+thickness = 0.0200
+width = 1.1000
+
+[[load_segment]]
+node = "lbelt_000"
+index = 0
+
+[[load_segment]]
+node = "lbelt_001"
+index = 1
+
+[[load_segment]]
+node = "lbelt_002"
+index = 2
+
+[[load_segment]]
+node = "lbelt_003"
+index = 3
+
+[[load_segment]]
+node = "lbelt_004"
+index = 4
+
+[[load_segment]]
+node = "lbelt_005"
+index = 5
+
+[[load_segment]]
+node = "lbelt_006"
+index = 6
+
+[[load_segment]]
+node = "lbelt_007"
+index = 7
+
+[[load_segment]]
+node = "lbelt_008"
+index = 8
+
+[[load_segment]]
+node = "lbelt_009"
+index = 9
+
+[[load_segment]]
+node = "lbelt_010"
+index = 10
+
+[[load_segment]]
+node = "lbelt_011"
+index = 11
+
+[[load_segment]]
+node = "lbelt_012"
+index = 12
+
+[[load_segment]]
+node = "lbelt_013"
+index = 13
+
+[[load_segment]]
+node = "lbelt_014"
+index = 14
+
+[[load_segment]]
+node = "lbelt_015"
+index = 15
+
+[[load_segment]]
+node = "lbelt_016"
+index = 16
+
+[[load_segment]]
+node = "lbelt_017"
+index = 17
+
+[[load_segment]]
+node = "lbelt_018"
+index = 18
+
+[[load_segment]]
+node = "lbelt_019"
+index = 19
+
+[[load_segment]]
+node = "lbelt_020"
+index = 20
+
+[[load_segment]]
+node = "lbelt_021"
+index = 21
+
+[[load_segment]]
+node = "lbelt_022"
+index = 22
+
+[[load_segment]]
+node = "lbelt_023"
+index = 23
+
+[[load_segment]]
+node = "lbelt_024"
+index = 24
+
+[[load_segment]]
+node = "lbelt_025"
+index = 25
+
+[[load_segment]]
+node = "lbelt_026"
+index = 26
+
+[[load_segment]]
+node = "lbelt_027"
+index = 27
+
+[[load_segment]]
+node = "lbelt_028"
+index = 28
+
+[[load_segment]]
+node = "lbelt_029"
+index = 29
+
+[[load_segment]]
+node = "lbelt_030"
+index = 30
+
+[[load_segment]]
+node = "lbelt_031"
+index = 31
+
+[[load_segment]]
+node = "lbelt_032"
+index = 32
+
+[[load_segment]]
+node = "lbelt_033"
+index = 33
+
+[[load_segment]]
+node = "lbelt_034"
+index = 34
+
+[[load_segment]]
+node = "lbelt_035"
+index = 35
+
+[[load_segment]]
+node = "lbelt_036"
+index = 36
+
+[[load_segment]]
+node = "lbelt_037"
+index = 37
+
+[[load_segment]]
+node = "lbelt_038"
+index = 38
+
+[[load_segment]]
+node = "lbelt_039"
+index = 39
+
+[[load_segment]]
+node = "lbelt_040"
+index = 40
+
+[[load_segment]]
+node = "lbelt_041"
+index = 41
+
+[[load_segment]]
+node = "lbelt_042"
+index = 42
+
+[[load_segment]]
+node = "lbelt_043"
+index = 43
+
+[[load_segment]]
+node = "lbelt_044"
+index = 44
+
+[[load_segment]]
+node = "lbelt_045"
+index = 45
+
+[[load_segment]]
+node = "lbelt_046"
+index = 46
+
+[[load_segment]]
+node = "lbelt_047"
+index = 47
+
+[[load_segment]]
+node = "lbelt_048"
+index = 48
+
+[[load_segment]]
+node = "lbelt_049"
+index = 49
+
+[[load_segment]]
+node = "lbelt_050"
+index = 50
+
+[[load_segment]]
+node = "lbelt_051"
+index = 51
+
+[[load_segment]]
+node = "lbelt_052"
+index = 52
+
+[[load_segment]]
+node = "lbelt_053"
+index = 53
+
+[[load_segment]]
+node = "lbelt_054"
+index = 54
+
+[[load_segment]]
+node = "lbelt_055"
+index = 55
+
+[[load_segment]]
+node = "lbelt_056"
+index = 56
+
+[[load_segment]]
+node = "lbelt_057"
+index = 57
+
+[[load_segment]]
+node = "lbelt_058"
+index = 58
+
+[[load_segment]]
+node = "lbelt_059"
+index = 59
+
+[[load_segment]]
+node = "lbelt_060"
+index = 60
+
+[[load_segment]]
+node = "lbelt_061"
+index = 61
+
+[[load_segment]]
+node = "lbelt_062"
+index = 62
+
+[[load_segment]]
+node = "lbelt_063"
+index = 63
+
+[[load_segment]]
+node = "lbelt_064"
+index = 64
+
+[[load_segment]]
+node = "lbelt_065"
+index = 65
+
+[[load_segment]]
+node = "lbelt_066"
+index = 66
+
+[[load_segment]]
+node = "lbelt_067"
+index = 67
+
+[[load_segment]]
+node = "lbelt_068"
+index = 68
+
+[[load_segment]]
+node = "lbelt_069"
+index = 69
+
+[[load_segment]]
+node = "lbelt_070"
+index = 70
+
+[[load_segment]]
+node = "lbelt_071"
+index = 71
+
+[[load_segment]]
+node = "lbelt_072"
+index = 72
+
+[[load_segment]]
+node = "lbelt_073"
+index = 73
+
+[[load_segment]]
+node = "lbelt_074"
+index = 74
+
+[[load_segment]]
+node = "lbelt_075"
+index = 75
+
+[[load_segment]]
+node = "lbelt_076"
+index = 76
+
+[[load_segment]]
+node = "lbelt_077"
+index = 77
+
+[[load_segment]]
+node = "lbelt_078"
+index = 78
+
+[[load_segment]]
+node = "lbelt_079"
+index = 79
+
+[[load_segment]]
+node = "lbelt_080"
+index = 80
+
+[[load_segment]]
+node = "lbelt_081"
+index = 81
+
+[[load_segment]]
+node = "lbelt_082"
+index = 82
+
+[[load_segment]]
+node = "lbelt_083"
+index = 83
+
+[[load_segment]]
+node = "lbelt_084"
+index = 84
+
+[[load_segment]]
+node = "lbelt_085"
+index = 85
+
+[[load_segment]]
+node = "lbelt_086"
+index = 86
+
+[[load_segment]]
+node = "lbelt_087"
+index = 87
+
+[[load_segment]]
+node = "lbelt_088"
+index = 88
+
+[[load_segment]]
+node = "lbelt_089"
+index = 89
+
+[[load_segment]]
+node = "lbelt_090"
+index = 90
+
+[[load_segment]]
+node = "lbelt_091"
+index = 91
+
+[[load_segment]]
+node = "lbelt_092"
+index = 92
+
+[[load_segment]]
+node = "lbelt_093"
+index = 93
+
+[[load_segment]]
+node = "lbelt_094"
+index = 94
+
+[[load_segment]]
+node = "lbelt_095"
+index = 95
+
+[[load_segment]]
+node = "lbelt_096"
+index = 96
+
+[[load_segment]]
+node = "lbelt_097"
+index = 97
+
+[[load_segment]]
+node = "lbelt_098"
+index = 98
+
+[[load_segment]]
+node = "lbelt_099"
+index = 99
+
+[[load_segment]]
+node = "lbelt_100"
+index = 100
+
+[[load_segment]]
+node = "lbelt_101"
+index = 101
+
+[[load_segment]]
+node = "lbelt_102"
+index = 102
+
+[[load_segment]]
+node = "lbelt_103"
+index = 103
+
+[[load_segment]]
+node = "lbelt_104"
+index = 104
+
+[[load_segment]]
+node = "lbelt_105"
+index = 105
+
+[[load_segment]]
+node = "lbelt_106"
+index = 106
+
+[[load_segment]]
+node = "lbelt_107"
+index = 107
+
+[[load_segment]]
+node = "lbelt_108"
+index = 108
+
+[[load_segment]]
+node = "lbelt_109"
+index = 109
+
+[[load_segment]]
+node = "lbelt_110"
+index = 110
+
+[[load_segment]]
+node = "lbelt_111"
+index = 111
+
+[[load_segment]]
+node = "lbelt_112"
+index = 112
+
+[[load_segment]]
+node = "lbelt_113"
+index = 113
+
+[[load_segment]]
+node = "lbelt_114"
+index = 114
+
+[[load_segment]]
+node = "lbelt_115"
+index = 115
+
+[[load_segment]]
+node = "lbelt_116"
+index = 116
+
+[[load_segment]]
+node = "lbelt_117"
+index = 117
+
+[[load_segment]]
+node = "lbelt_118"
+index = 118
+
+[[load_segment]]
+node = "lbelt_119"
+index = 119
+
+[[load_segment]]
+node = "lbelt_120"
+index = 120
+
+[[load_segment]]
+node = "lbelt_121"
+index = 121
+
+[[load_segment]]
+node = "lbelt_122"
+index = 122
+
+[[load_segment]]
+node = "lbelt_123"
+index = 123
+
+[[load_segment]]
+node = "lbelt_124"
+index = 124
+
+[[load_segment]]
+node = "lbelt_125"
+index = 125
+
+[[load_segment]]
+node = "lbelt_126"
+index = 126
+
+[[load_segment]]
+node = "lbelt_127"
+index = 127
+
+[[load_segment]]
+node = "lbelt_128"
+index = 128
+
+[[load_segment]]
+node = "lbelt_129"
+index = 129
+
+[[load_segment]]
+node = "lbelt_130"
+index = 130
+
+[[load_segment]]
+node = "lbelt_131"
+index = 131
+
+[[load_segment]]
+node = "lbelt_132"
+index = 132
+
+[[load_segment]]
+node = "lbelt_133"
+index = 133
+
+[[load_segment]]
+node = "lbelt_134"
+index = 134
+
+[[load_segment]]
+node = "lbelt_135"
+index = 135
+
+[[load_segment]]
+node = "lbelt_136"
+index = 136
+
+[[load_segment]]
+node = "lbelt_137"
+index = 137
+
+[[load_segment]]
+node = "lbelt_138"
+index = 138
+
+[[load_segment]]
+node = "lbelt_139"
+index = 139
+
+[[load_segment]]
+node = "lbelt_140"
+index = 140
+
+[[load_segment]]
+node = "lbelt_141"
+index = 141
+
+[[load_segment]]
+node = "lbelt_142"
+index = 142
+
+[[load_segment]]
+node = "lbelt_143"
+index = 143
+
+[[load_segment]]
+node = "lbelt_144"
+index = 144
+
+[[load_segment]]
+node = "lbelt_145"
+index = 145
+
+[[load_segment]]
+node = "lbelt_146"
+index = 146
+
+[[load_segment]]
+node = "lbelt_147"
+index = 147
+
+[[load_segment]]
+node = "lbelt_148"
+index = 148
+
+[[load_segment]]
+node = "lbelt_149"
+index = 149
+
+[[load_segment]]
+node = "lbelt_150"
+index = 150
+
+[[load_segment]]
+node = "lbelt_151"
+index = 151
+
+[[load_segment]]
+node = "lbelt_152"
+index = 152
+
+[[load_segment]]
+node = "lbelt_153"
+index = 153
+
+[[load_segment]]
+node = "lbelt_154"
+index = 154
+
+[[load_segment]]
+node = "lbelt_155"
+index = 155
+
+[[load_segment]]
+node = "lbelt_156"
+index = 156
+
+[[load_segment]]
+node = "lbelt_157"
+index = 157
+
+[[load_segment]]
+node = "lbelt_158"
+index = 158
+
+[[load_segment]]
+node = "lbelt_159"
+index = 159
+
+[[load_segment]]
+node = "lbelt_160"
+index = 160
+
+[[load_segment]]
+node = "lbelt_161"
+index = 161
+
+[[load_segment]]
+node = "lbelt_162"
+index = 162
+
+[[load_segment]]
+node = "lbelt_163"
+index = 163
+
+[[load_segment]]
+node = "lbelt_164"
+index = 164
+
+[[load_segment]]
+node = "lbelt_165"
+index = 165
+
+[[load_segment]]
+node = "lbelt_166"
+index = 166
+
+[[load_segment]]
+node = "lbelt_167"
+index = 167
+
+[[load_segment]]
+node = "lbelt_168"
+index = 168
+
+[[load_segment]]
+node = "lbelt_169"
+index = 169
+
+[[load_segment]]
+node = "lbelt_170"
+index = 170
+
+[[load_segment]]
+node = "lbelt_171"
+index = 171
+
+[[load_segment]]
+node = "lbelt_172"
+index = 172
+
+[[load_support]]
+z = 4.72228
+y = 0.17984
+r = 0.16000
+kind = "plain"
+
+[[load_support]]
+z = 5.43031
+y = 0.56297
+r = 0.07000
+kind = "idler"
+
+[[load_support]]
+z = 6.35750
+y = 0.93757
+r = 0.07000
+kind = "idler"
+
+[[load_support]]
+z = 7.28468
+y = 1.31218
+r = 0.07000
+kind = "idler"
+
+[[load_support]]
+z = 8.21186
+y = 1.68679
+r = 0.07000
+kind = "idler"
+
+[[load_support]]
+z = 9.13905
+y = 2.06139
+r = 0.07000
+kind = "idler"
+
+[[load_support]]
+z = 10.06623
+y = 2.43600
+r = 0.07000
+kind = "idler"
+
+[[load_support]]
+z = 10.99342
+y = 2.81061
+r = 0.07000
+kind = "idler"
+
+[[load_support]]
+z = 12.27883
+y = 3.23288
+r = 0.16000
+kind = "drive"
+
+[[load_pulley]]
+node = "load_tail"
+radius_m = 0.1600
+
+[[load_pulley]]
+node = "load_head"
+radius_m = 0.1600

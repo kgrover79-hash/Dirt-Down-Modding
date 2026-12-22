@@ -1,0 +1,1486 @@
+# Big Dig tracked crusher rig, built by tools/build_track_crusher.py: the two belt loops and the stacker ram.
+# Loop points are [z, y, 0] in the model's frame (the item's, work mode), the top run toward the head.
+
+[loop.main]
+parts = ["frame"]
+points = [[-1.90000, 0.43000, 0], [1.60000, 0.43000, 0], [4.57844, 2.01095, 0], [4.59972, 2.01792, 0], [4.62202, 2.01998, 0], [4.64421, 2.01702, 0], [4.66520, 2.00920, 0], [4.68391, 1.99691, 0], [4.69942, 1.98076, 0], [4.71095, 1.96156, 0], [4.71792, 1.94028, 0], [4.71998, 1.91798, 0], [4.71702, 1.89579, 0], [4.70920, 1.87480, 0], [4.69691, 1.85609, 0], [4.68076, 1.84058, 0], [4.66156, 1.82905, 0], [1.64979, 0.23000, 0], [-1.90000, 0.23000, 0], [-1.92588, 0.23341, 0], [-1.95000, 0.24340, 0], [-1.97071, 0.25929, 0], [-1.98660, 0.28000, 0], [-1.99659, 0.30412, 0], [-2.00000, 0.33000, 0], [-1.99659, 0.35588, 0], [-1.98660, 0.38000, 0], [-1.97071, 0.40071, 0], [-1.95000, 0.41660, 0], [-1.92588, 0.42659, 0]]
+length = 14.458516
+segments = 145
+thickness = 0.0200
+width = 0.9000
+
+[[main_segment]]
+node = "mbelt_000"
+index = 0
+
+[[main_segment]]
+node = "mbelt_001"
+index = 1
+
+[[main_segment]]
+node = "mbelt_002"
+index = 2
+
+[[main_segment]]
+node = "mbelt_003"
+index = 3
+
+[[main_segment]]
+node = "mbelt_004"
+index = 4
+
+[[main_segment]]
+node = "mbelt_005"
+index = 5
+
+[[main_segment]]
+node = "mbelt_006"
+index = 6
+
+[[main_segment]]
+node = "mbelt_007"
+index = 7
+
+[[main_segment]]
+node = "mbelt_008"
+index = 8
+
+[[main_segment]]
+node = "mbelt_009"
+index = 9
+
+[[main_segment]]
+node = "mbelt_010"
+index = 10
+
+[[main_segment]]
+node = "mbelt_011"
+index = 11
+
+[[main_segment]]
+node = "mbelt_012"
+index = 12
+
+[[main_segment]]
+node = "mbelt_013"
+index = 13
+
+[[main_segment]]
+node = "mbelt_014"
+index = 14
+
+[[main_segment]]
+node = "mbelt_015"
+index = 15
+
+[[main_segment]]
+node = "mbelt_016"
+index = 16
+
+[[main_segment]]
+node = "mbelt_017"
+index = 17
+
+[[main_segment]]
+node = "mbelt_018"
+index = 18
+
+[[main_segment]]
+node = "mbelt_019"
+index = 19
+
+[[main_segment]]
+node = "mbelt_020"
+index = 20
+
+[[main_segment]]
+node = "mbelt_021"
+index = 21
+
+[[main_segment]]
+node = "mbelt_022"
+index = 22
+
+[[main_segment]]
+node = "mbelt_023"
+index = 23
+
+[[main_segment]]
+node = "mbelt_024"
+index = 24
+
+[[main_segment]]
+node = "mbelt_025"
+index = 25
+
+[[main_segment]]
+node = "mbelt_026"
+index = 26
+
+[[main_segment]]
+node = "mbelt_027"
+index = 27
+
+[[main_segment]]
+node = "mbelt_028"
+index = 28
+
+[[main_segment]]
+node = "mbelt_029"
+index = 29
+
+[[main_segment]]
+node = "mbelt_030"
+index = 30
+
+[[main_segment]]
+node = "mbelt_031"
+index = 31
+
+[[main_segment]]
+node = "mbelt_032"
+index = 32
+
+[[main_segment]]
+node = "mbelt_033"
+index = 33
+
+[[main_segment]]
+node = "mbelt_034"
+index = 34
+
+[[main_segment]]
+node = "mbelt_035"
+index = 35
+
+[[main_segment]]
+node = "mbelt_036"
+index = 36
+
+[[main_segment]]
+node = "mbelt_037"
+index = 37
+
+[[main_segment]]
+node = "mbelt_038"
+index = 38
+
+[[main_segment]]
+node = "mbelt_039"
+index = 39
+
+[[main_segment]]
+node = "mbelt_040"
+index = 40
+
+[[main_segment]]
+node = "mbelt_041"
+index = 41
+
+[[main_segment]]
+node = "mbelt_042"
+index = 42
+
+[[main_segment]]
+node = "mbelt_043"
+index = 43
+
+[[main_segment]]
+node = "mbelt_044"
+index = 44
+
+[[main_segment]]
+node = "mbelt_045"
+index = 45
+
+[[main_segment]]
+node = "mbelt_046"
+index = 46
+
+[[main_segment]]
+node = "mbelt_047"
+index = 47
+
+[[main_segment]]
+node = "mbelt_048"
+index = 48
+
+[[main_segment]]
+node = "mbelt_049"
+index = 49
+
+[[main_segment]]
+node = "mbelt_050"
+index = 50
+
+[[main_segment]]
+node = "mbelt_051"
+index = 51
+
+[[main_segment]]
+node = "mbelt_052"
+index = 52
+
+[[main_segment]]
+node = "mbelt_053"
+index = 53
+
+[[main_segment]]
+node = "mbelt_054"
+index = 54
+
+[[main_segment]]
+node = "mbelt_055"
+index = 55
+
+[[main_segment]]
+node = "mbelt_056"
+index = 56
+
+[[main_segment]]
+node = "mbelt_057"
+index = 57
+
+[[main_segment]]
+node = "mbelt_058"
+index = 58
+
+[[main_segment]]
+node = "mbelt_059"
+index = 59
+
+[[main_segment]]
+node = "mbelt_060"
+index = 60
+
+[[main_segment]]
+node = "mbelt_061"
+index = 61
+
+[[main_segment]]
+node = "mbelt_062"
+index = 62
+
+[[main_segment]]
+node = "mbelt_063"
+index = 63
+
+[[main_segment]]
+node = "mbelt_064"
+index = 64
+
+[[main_segment]]
+node = "mbelt_065"
+index = 65
+
+[[main_segment]]
+node = "mbelt_066"
+index = 66
+
+[[main_segment]]
+node = "mbelt_067"
+index = 67
+
+[[main_segment]]
+node = "mbelt_068"
+index = 68
+
+[[main_segment]]
+node = "mbelt_069"
+index = 69
+
+[[main_segment]]
+node = "mbelt_070"
+index = 70
+
+[[main_segment]]
+node = "mbelt_071"
+index = 71
+
+[[main_segment]]
+node = "mbelt_072"
+index = 72
+
+[[main_segment]]
+node = "mbelt_073"
+index = 73
+
+[[main_segment]]
+node = "mbelt_074"
+index = 74
+
+[[main_segment]]
+node = "mbelt_075"
+index = 75
+
+[[main_segment]]
+node = "mbelt_076"
+index = 76
+
+[[main_segment]]
+node = "mbelt_077"
+index = 77
+
+[[main_segment]]
+node = "mbelt_078"
+index = 78
+
+[[main_segment]]
+node = "mbelt_079"
+index = 79
+
+[[main_segment]]
+node = "mbelt_080"
+index = 80
+
+[[main_segment]]
+node = "mbelt_081"
+index = 81
+
+[[main_segment]]
+node = "mbelt_082"
+index = 82
+
+[[main_segment]]
+node = "mbelt_083"
+index = 83
+
+[[main_segment]]
+node = "mbelt_084"
+index = 84
+
+[[main_segment]]
+node = "mbelt_085"
+index = 85
+
+[[main_segment]]
+node = "mbelt_086"
+index = 86
+
+[[main_segment]]
+node = "mbelt_087"
+index = 87
+
+[[main_segment]]
+node = "mbelt_088"
+index = 88
+
+[[main_segment]]
+node = "mbelt_089"
+index = 89
+
+[[main_segment]]
+node = "mbelt_090"
+index = 90
+
+[[main_segment]]
+node = "mbelt_091"
+index = 91
+
+[[main_segment]]
+node = "mbelt_092"
+index = 92
+
+[[main_segment]]
+node = "mbelt_093"
+index = 93
+
+[[main_segment]]
+node = "mbelt_094"
+index = 94
+
+[[main_segment]]
+node = "mbelt_095"
+index = 95
+
+[[main_segment]]
+node = "mbelt_096"
+index = 96
+
+[[main_segment]]
+node = "mbelt_097"
+index = 97
+
+[[main_segment]]
+node = "mbelt_098"
+index = 98
+
+[[main_segment]]
+node = "mbelt_099"
+index = 99
+
+[[main_segment]]
+node = "mbelt_100"
+index = 100
+
+[[main_segment]]
+node = "mbelt_101"
+index = 101
+
+[[main_segment]]
+node = "mbelt_102"
+index = 102
+
+[[main_segment]]
+node = "mbelt_103"
+index = 103
+
+[[main_segment]]
+node = "mbelt_104"
+index = 104
+
+[[main_segment]]
+node = "mbelt_105"
+index = 105
+
+[[main_segment]]
+node = "mbelt_106"
+index = 106
+
+[[main_segment]]
+node = "mbelt_107"
+index = 107
+
+[[main_segment]]
+node = "mbelt_108"
+index = 108
+
+[[main_segment]]
+node = "mbelt_109"
+index = 109
+
+[[main_segment]]
+node = "mbelt_110"
+index = 110
+
+[[main_segment]]
+node = "mbelt_111"
+index = 111
+
+[[main_segment]]
+node = "mbelt_112"
+index = 112
+
+[[main_segment]]
+node = "mbelt_113"
+index = 113
+
+[[main_segment]]
+node = "mbelt_114"
+index = 114
+
+[[main_segment]]
+node = "mbelt_115"
+index = 115
+
+[[main_segment]]
+node = "mbelt_116"
+index = 116
+
+[[main_segment]]
+node = "mbelt_117"
+index = 117
+
+[[main_segment]]
+node = "mbelt_118"
+index = 118
+
+[[main_segment]]
+node = "mbelt_119"
+index = 119
+
+[[main_segment]]
+node = "mbelt_120"
+index = 120
+
+[[main_segment]]
+node = "mbelt_121"
+index = 121
+
+[[main_segment]]
+node = "mbelt_122"
+index = 122
+
+[[main_segment]]
+node = "mbelt_123"
+index = 123
+
+[[main_segment]]
+node = "mbelt_124"
+index = 124
+
+[[main_segment]]
+node = "mbelt_125"
+index = 125
+
+[[main_segment]]
+node = "mbelt_126"
+index = 126
+
+[[main_segment]]
+node = "mbelt_127"
+index = 127
+
+[[main_segment]]
+node = "mbelt_128"
+index = 128
+
+[[main_segment]]
+node = "mbelt_129"
+index = 129
+
+[[main_segment]]
+node = "mbelt_130"
+index = 130
+
+[[main_segment]]
+node = "mbelt_131"
+index = 131
+
+[[main_segment]]
+node = "mbelt_132"
+index = 132
+
+[[main_segment]]
+node = "mbelt_133"
+index = 133
+
+[[main_segment]]
+node = "mbelt_134"
+index = 134
+
+[[main_segment]]
+node = "mbelt_135"
+index = 135
+
+[[main_segment]]
+node = "mbelt_136"
+index = 136
+
+[[main_segment]]
+node = "mbelt_137"
+index = 137
+
+[[main_segment]]
+node = "mbelt_138"
+index = 138
+
+[[main_segment]]
+node = "mbelt_139"
+index = 139
+
+[[main_segment]]
+node = "mbelt_140"
+index = 140
+
+[[main_segment]]
+node = "mbelt_141"
+index = 141
+
+[[main_segment]]
+node = "mbelt_142"
+index = 142
+
+[[main_segment]]
+node = "mbelt_143"
+index = 143
+
+[[main_segment]]
+node = "mbelt_144"
+index = 144
+
+[[main_support]]
+z = -1.90000
+y = 0.33000
+r = 0.10000
+kind = "plain"
+
+[[main_support]]
+z = -1.00000
+y = 0.36000
+r = 0.07000
+kind = "idler"
+
+[[main_support]]
+z = 0.00000
+y = 0.36000
+r = 0.07000
+kind = "idler"
+
+[[main_support]]
+z = 1.00000
+y = 0.36000
+r = 0.07000
+kind = "idler"
+
+[[main_support]]
+z = 2.54918
+y = 0.78679
+r = 0.07000
+kind = "idler"
+
+[[main_support]]
+z = 3.62262
+y = 1.27732
+r = 0.07000
+kind = "idler"
+
+[[main_support]]
+z = 4.62000
+y = 1.92000
+r = 0.10000
+kind = "drive"
+
+[[main_pulley]]
+node = "main_tail"
+radius_m = 0.1000
+
+[[main_pulley]]
+node = "main_head"
+radius_m = 0.1000
+
+[loop.stack]
+parts = ["stacker"]
+points = [[4.55000, 1.07000, 0], [13.06784, 3.84525, 0], [13.10095, 3.85091, 0], [13.13449, 3.84906, 0], [13.16678, 3.83979, 0], [13.19619, 3.82357, 0], [13.22126, 3.80121, 0], [13.24072, 3.77384, 0], [13.25361, 3.74282, 0], [13.25926, 3.70971, 0], [13.25741, 3.67617, 0], [13.24815, 3.64389, 0], [13.23193, 3.61447, 0], [13.20957, 3.58940, 0], [13.18219, 3.56994, 0], [13.15117, 3.55706, 0], [4.55000, 0.77000, 0], [4.51118, 0.77511, 0], [4.47500, 0.79010, 0], [4.44393, 0.81393, 0], [4.42010, 0.84500, 0], [4.40511, 0.88118, 0], [4.40000, 0.92000, 0], [4.40511, 0.95882, 0], [4.42010, 0.99500, 0], [4.44393, 1.02607, 0], [4.47500, 1.04990, 0], [4.51118, 1.06489, 0]]
+length = 18.940151
+segments = 189
+thickness = 0.0200
+width = 0.8000
+
+[[stack_segment]]
+node = "sbelt_000"
+index = 0
+
+[[stack_segment]]
+node = "sbelt_001"
+index = 1
+
+[[stack_segment]]
+node = "sbelt_002"
+index = 2
+
+[[stack_segment]]
+node = "sbelt_003"
+index = 3
+
+[[stack_segment]]
+node = "sbelt_004"
+index = 4
+
+[[stack_segment]]
+node = "sbelt_005"
+index = 5
+
+[[stack_segment]]
+node = "sbelt_006"
+index = 6
+
+[[stack_segment]]
+node = "sbelt_007"
+index = 7
+
+[[stack_segment]]
+node = "sbelt_008"
+index = 8
+
+[[stack_segment]]
+node = "sbelt_009"
+index = 9
+
+[[stack_segment]]
+node = "sbelt_010"
+index = 10
+
+[[stack_segment]]
+node = "sbelt_011"
+index = 11
+
+[[stack_segment]]
+node = "sbelt_012"
+index = 12
+
+[[stack_segment]]
+node = "sbelt_013"
+index = 13
+
+[[stack_segment]]
+node = "sbelt_014"
+index = 14
+
+[[stack_segment]]
+node = "sbelt_015"
+index = 15
+
+[[stack_segment]]
+node = "sbelt_016"
+index = 16
+
+[[stack_segment]]
+node = "sbelt_017"
+index = 17
+
+[[stack_segment]]
+node = "sbelt_018"
+index = 18
+
+[[stack_segment]]
+node = "sbelt_019"
+index = 19
+
+[[stack_segment]]
+node = "sbelt_020"
+index = 20
+
+[[stack_segment]]
+node = "sbelt_021"
+index = 21
+
+[[stack_segment]]
+node = "sbelt_022"
+index = 22
+
+[[stack_segment]]
+node = "sbelt_023"
+index = 23
+
+[[stack_segment]]
+node = "sbelt_024"
+index = 24
+
+[[stack_segment]]
+node = "sbelt_025"
+index = 25
+
+[[stack_segment]]
+node = "sbelt_026"
+index = 26
+
+[[stack_segment]]
+node = "sbelt_027"
+index = 27
+
+[[stack_segment]]
+node = "sbelt_028"
+index = 28
+
+[[stack_segment]]
+node = "sbelt_029"
+index = 29
+
+[[stack_segment]]
+node = "sbelt_030"
+index = 30
+
+[[stack_segment]]
+node = "sbelt_031"
+index = 31
+
+[[stack_segment]]
+node = "sbelt_032"
+index = 32
+
+[[stack_segment]]
+node = "sbelt_033"
+index = 33
+
+[[stack_segment]]
+node = "sbelt_034"
+index = 34
+
+[[stack_segment]]
+node = "sbelt_035"
+index = 35
+
+[[stack_segment]]
+node = "sbelt_036"
+index = 36
+
+[[stack_segment]]
+node = "sbelt_037"
+index = 37
+
+[[stack_segment]]
+node = "sbelt_038"
+index = 38
+
+[[stack_segment]]
+node = "sbelt_039"
+index = 39
+
+[[stack_segment]]
+node = "sbelt_040"
+index = 40
+
+[[stack_segment]]
+node = "sbelt_041"
+index = 41
+
+[[stack_segment]]
+node = "sbelt_042"
+index = 42
+
+[[stack_segment]]
+node = "sbelt_043"
+index = 43
+
+[[stack_segment]]
+node = "sbelt_044"
+index = 44
+
+[[stack_segment]]
+node = "sbelt_045"
+index = 45
+
+[[stack_segment]]
+node = "sbelt_046"
+index = 46
+
+[[stack_segment]]
+node = "sbelt_047"
+index = 47
+
+[[stack_segment]]
+node = "sbelt_048"
+index = 48
+
+[[stack_segment]]
+node = "sbelt_049"
+index = 49
+
+[[stack_segment]]
+node = "sbelt_050"
+index = 50
+
+[[stack_segment]]
+node = "sbelt_051"
+index = 51
+
+[[stack_segment]]
+node = "sbelt_052"
+index = 52
+
+[[stack_segment]]
+node = "sbelt_053"
+index = 53
+
+[[stack_segment]]
+node = "sbelt_054"
+index = 54
+
+[[stack_segment]]
+node = "sbelt_055"
+index = 55
+
+[[stack_segment]]
+node = "sbelt_056"
+index = 56
+
+[[stack_segment]]
+node = "sbelt_057"
+index = 57
+
+[[stack_segment]]
+node = "sbelt_058"
+index = 58
+
+[[stack_segment]]
+node = "sbelt_059"
+index = 59
+
+[[stack_segment]]
+node = "sbelt_060"
+index = 60
+
+[[stack_segment]]
+node = "sbelt_061"
+index = 61
+
+[[stack_segment]]
+node = "sbelt_062"
+index = 62
+
+[[stack_segment]]
+node = "sbelt_063"
+index = 63
+
+[[stack_segment]]
+node = "sbelt_064"
+index = 64
+
+[[stack_segment]]
+node = "sbelt_065"
+index = 65
+
+[[stack_segment]]
+node = "sbelt_066"
+index = 66
+
+[[stack_segment]]
+node = "sbelt_067"
+index = 67
+
+[[stack_segment]]
+node = "sbelt_068"
+index = 68
+
+[[stack_segment]]
+node = "sbelt_069"
+index = 69
+
+[[stack_segment]]
+node = "sbelt_070"
+index = 70
+
+[[stack_segment]]
+node = "sbelt_071"
+index = 71
+
+[[stack_segment]]
+node = "sbelt_072"
+index = 72
+
+[[stack_segment]]
+node = "sbelt_073"
+index = 73
+
+[[stack_segment]]
+node = "sbelt_074"
+index = 74
+
+[[stack_segment]]
+node = "sbelt_075"
+index = 75
+
+[[stack_segment]]
+node = "sbelt_076"
+index = 76
+
+[[stack_segment]]
+node = "sbelt_077"
+index = 77
+
+[[stack_segment]]
+node = "sbelt_078"
+index = 78
+
+[[stack_segment]]
+node = "sbelt_079"
+index = 79
+
+[[stack_segment]]
+node = "sbelt_080"
+index = 80
+
+[[stack_segment]]
+node = "sbelt_081"
+index = 81
+
+[[stack_segment]]
+node = "sbelt_082"
+index = 82
+
+[[stack_segment]]
+node = "sbelt_083"
+index = 83
+
+[[stack_segment]]
+node = "sbelt_084"
+index = 84
+
+[[stack_segment]]
+node = "sbelt_085"
+index = 85
+
+[[stack_segment]]
+node = "sbelt_086"
+index = 86
+
+[[stack_segment]]
+node = "sbelt_087"
+index = 87
+
+[[stack_segment]]
+node = "sbelt_088"
+index = 88
+
+[[stack_segment]]
+node = "sbelt_089"
+index = 89
+
+[[stack_segment]]
+node = "sbelt_090"
+index = 90
+
+[[stack_segment]]
+node = "sbelt_091"
+index = 91
+
+[[stack_segment]]
+node = "sbelt_092"
+index = 92
+
+[[stack_segment]]
+node = "sbelt_093"
+index = 93
+
+[[stack_segment]]
+node = "sbelt_094"
+index = 94
+
+[[stack_segment]]
+node = "sbelt_095"
+index = 95
+
+[[stack_segment]]
+node = "sbelt_096"
+index = 96
+
+[[stack_segment]]
+node = "sbelt_097"
+index = 97
+
+[[stack_segment]]
+node = "sbelt_098"
+index = 98
+
+[[stack_segment]]
+node = "sbelt_099"
+index = 99
+
+[[stack_segment]]
+node = "sbelt_100"
+index = 100
+
+[[stack_segment]]
+node = "sbelt_101"
+index = 101
+
+[[stack_segment]]
+node = "sbelt_102"
+index = 102
+
+[[stack_segment]]
+node = "sbelt_103"
+index = 103
+
+[[stack_segment]]
+node = "sbelt_104"
+index = 104
+
+[[stack_segment]]
+node = "sbelt_105"
+index = 105
+
+[[stack_segment]]
+node = "sbelt_106"
+index = 106
+
+[[stack_segment]]
+node = "sbelt_107"
+index = 107
+
+[[stack_segment]]
+node = "sbelt_108"
+index = 108
+
+[[stack_segment]]
+node = "sbelt_109"
+index = 109
+
+[[stack_segment]]
+node = "sbelt_110"
+index = 110
+
+[[stack_segment]]
+node = "sbelt_111"
+index = 111
+
+[[stack_segment]]
+node = "sbelt_112"
+index = 112
+
+[[stack_segment]]
+node = "sbelt_113"
+index = 113
+
+[[stack_segment]]
+node = "sbelt_114"
+index = 114
+
+[[stack_segment]]
+node = "sbelt_115"
+index = 115
+
+[[stack_segment]]
+node = "sbelt_116"
+index = 116
+
+[[stack_segment]]
+node = "sbelt_117"
+index = 117
+
+[[stack_segment]]
+node = "sbelt_118"
+index = 118
+
+[[stack_segment]]
+node = "sbelt_119"
+index = 119
+
+[[stack_segment]]
+node = "sbelt_120"
+index = 120
+
+[[stack_segment]]
+node = "sbelt_121"
+index = 121
+
+[[stack_segment]]
+node = "sbelt_122"
+index = 122
+
+[[stack_segment]]
+node = "sbelt_123"
+index = 123
+
+[[stack_segment]]
+node = "sbelt_124"
+index = 124
+
+[[stack_segment]]
+node = "sbelt_125"
+index = 125
+
+[[stack_segment]]
+node = "sbelt_126"
+index = 126
+
+[[stack_segment]]
+node = "sbelt_127"
+index = 127
+
+[[stack_segment]]
+node = "sbelt_128"
+index = 128
+
+[[stack_segment]]
+node = "sbelt_129"
+index = 129
+
+[[stack_segment]]
+node = "sbelt_130"
+index = 130
+
+[[stack_segment]]
+node = "sbelt_131"
+index = 131
+
+[[stack_segment]]
+node = "sbelt_132"
+index = 132
+
+[[stack_segment]]
+node = "sbelt_133"
+index = 133
+
+[[stack_segment]]
+node = "sbelt_134"
+index = 134
+
+[[stack_segment]]
+node = "sbelt_135"
+index = 135
+
+[[stack_segment]]
+node = "sbelt_136"
+index = 136
+
+[[stack_segment]]
+node = "sbelt_137"
+index = 137
+
+[[stack_segment]]
+node = "sbelt_138"
+index = 138
+
+[[stack_segment]]
+node = "sbelt_139"
+index = 139
+
+[[stack_segment]]
+node = "sbelt_140"
+index = 140
+
+[[stack_segment]]
+node = "sbelt_141"
+index = 141
+
+[[stack_segment]]
+node = "sbelt_142"
+index = 142
+
+[[stack_segment]]
+node = "sbelt_143"
+index = 143
+
+[[stack_segment]]
+node = "sbelt_144"
+index = 144
+
+[[stack_segment]]
+node = "sbelt_145"
+index = 145
+
+[[stack_segment]]
+node = "sbelt_146"
+index = 146
+
+[[stack_segment]]
+node = "sbelt_147"
+index = 147
+
+[[stack_segment]]
+node = "sbelt_148"
+index = 148
+
+[[stack_segment]]
+node = "sbelt_149"
+index = 149
+
+[[stack_segment]]
+node = "sbelt_150"
+index = 150
+
+[[stack_segment]]
+node = "sbelt_151"
+index = 151
+
+[[stack_segment]]
+node = "sbelt_152"
+index = 152
+
+[[stack_segment]]
+node = "sbelt_153"
+index = 153
+
+[[stack_segment]]
+node = "sbelt_154"
+index = 154
+
+[[stack_segment]]
+node = "sbelt_155"
+index = 155
+
+[[stack_segment]]
+node = "sbelt_156"
+index = 156
+
+[[stack_segment]]
+node = "sbelt_157"
+index = 157
+
+[[stack_segment]]
+node = "sbelt_158"
+index = 158
+
+[[stack_segment]]
+node = "sbelt_159"
+index = 159
+
+[[stack_segment]]
+node = "sbelt_160"
+index = 160
+
+[[stack_segment]]
+node = "sbelt_161"
+index = 161
+
+[[stack_segment]]
+node = "sbelt_162"
+index = 162
+
+[[stack_segment]]
+node = "sbelt_163"
+index = 163
+
+[[stack_segment]]
+node = "sbelt_164"
+index = 164
+
+[[stack_segment]]
+node = "sbelt_165"
+index = 165
+
+[[stack_segment]]
+node = "sbelt_166"
+index = 166
+
+[[stack_segment]]
+node = "sbelt_167"
+index = 167
+
+[[stack_segment]]
+node = "sbelt_168"
+index = 168
+
+[[stack_segment]]
+node = "sbelt_169"
+index = 169
+
+[[stack_segment]]
+node = "sbelt_170"
+index = 170
+
+[[stack_segment]]
+node = "sbelt_171"
+index = 171
+
+[[stack_segment]]
+node = "sbelt_172"
+index = 172
+
+[[stack_segment]]
+node = "sbelt_173"
+index = 173
+
+[[stack_segment]]
+node = "sbelt_174"
+index = 174
+
+[[stack_segment]]
+node = "sbelt_175"
+index = 175
+
+[[stack_segment]]
+node = "sbelt_176"
+index = 176
+
+[[stack_segment]]
+node = "sbelt_177"
+index = 177
+
+[[stack_segment]]
+node = "sbelt_178"
+index = 178
+
+[[stack_segment]]
+node = "sbelt_179"
+index = 179
+
+[[stack_segment]]
+node = "sbelt_180"
+index = 180
+
+[[stack_segment]]
+node = "sbelt_181"
+index = 181
+
+[[stack_segment]]
+node = "sbelt_182"
+index = 182
+
+[[stack_segment]]
+node = "sbelt_183"
+index = 183
+
+[[stack_segment]]
+node = "sbelt_184"
+index = 184
+
+[[stack_segment]]
+node = "sbelt_185"
+index = 185
+
+[[stack_segment]]
+node = "sbelt_186"
+index = 186
+
+[[stack_segment]]
+node = "sbelt_187"
+index = 187
+
+[[stack_segment]]
+node = "sbelt_188"
+index = 188
+
+[[stack_support]]
+z = 4.55000
+y = 0.92000
+r = 0.15000
+kind = "plain"
+
+[[stack_support]]
+z = 4.99772
+y = 1.16010
+r = 0.06000
+kind = "idler"
+
+[[stack_support]]
+z = 5.94877
+y = 1.46912
+r = 0.06000
+kind = "idler"
+
+[[stack_support]]
+z = 6.89983
+y = 1.77814
+r = 0.06000
+kind = "idler"
+
+[[stack_support]]
+z = 7.85089
+y = 2.08715
+r = 0.06000
+kind = "idler"
+
+[[stack_support]]
+z = 8.80194
+y = 2.39617
+r = 0.06000
+kind = "idler"
+
+[[stack_support]]
+z = 9.75300
+y = 2.70519
+r = 0.06000
+kind = "idler"
+
+[[stack_support]]
+z = 10.70406
+y = 3.01421
+r = 0.06000
+kind = "idler"
+
+[[stack_support]]
+z = 11.65511
+y = 3.32322
+r = 0.06000
+kind = "idler"
+
+[[stack_support]]
+z = 12.60617
+y = 3.63224
+r = 0.06000
+kind = "idler"
+
+[[stack_support]]
+z = 13.10951
+y = 3.70115
+r = 0.15000
+kind = "drive"
+
+[[stack_pulley]]
+node = "stack_tail"
+radius_m = 0.1500
+
+[[stack_pulley]]
+node = "stack_head"
+radius_m = 0.1500
+
+[[cylinder]]
+base = "lift_base"
+end = "lift_end"
+barrel = "lift_barrel"
+shaft = "lift_rod"
+barrel_length_m = 2.000
+pin_axis = [1.0, 0.0, 0.0]

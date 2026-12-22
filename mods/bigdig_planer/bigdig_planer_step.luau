@@ -17,6 +17,7 @@ local PIVOT = { 0.000, -0.100, 4.350 }   -- the conveyor's slew and raise pivot
 local CONV_L = 8.600
 local CONV_P0 = 22.0
 local BELT_HALF = 0.55
+local BELT_AREA = 0.30                 -- v26: the belt's load cross-section, m2
 
 local CELL = 0.25                      -- the game's ground grid
 local ONE_CELL = 0.13                  -- a dig radius that reaches one cell alone: the exact amount, no soft edge
@@ -32,6 +33,39 @@ local warnDialRam = machine.ram("warn_dial_ram")
 local millDialRam = machine.ram("mill_switch_ram")
 local hasTerrain = terrain ~= nil and terrain.dig ~= nil and terrain.fill ~= nil and terrain.height ~= nil
 local hasBelt = crusher_rocks ~= nil and crusher_rocks.belt ~= nil and crusher_rocks.open ~= nil
+-- v14: the kit's own conveyor and cutting drum. The teeth cut soft ground loose and the drum intake lays it on the kit
+-- belt. Hard ground (below) the script cuts ahead of and under the drum, all but the last LEAVE of it ahead, which the
+-- chisels are left to try; once they are seen to cut a hard material it is left to them as well.
+local loadBelt = machine.belt("load")
+local wasBeltStopped = false
+local movingWait = 0
+local intakePaused = false
+local beltStopped = false
+local wasOnBelt = false
+local drumIntake = machine.intake("drum")
+local drumBody = machine.body("drum_unit")
+-- v22: the hammering tooth bars and their rams, and the bodies whose teeth meet the ground
+local banks = { machine.body("bank_a"), machine.body("bank_b") }
+local strikers = { machine.ram("striker_a"), machine.ram("striker_b") }
+local toothBodies = { drumBody, banks[1], banks[2] }
+local PULSE_HZ, PULSE_AMP, PULSE_RATE = 8, 0.020, 1.9
+local phase, pulseGain = 0, 0
+local spanA, spanB = { 1, -1 }, { 1, -1 }      -- each bar's travel since the last log line, for the log
+local HARD = { asphalt = true, concrete = true, rock = true, quartz = true, ice = true }
+local LEAVE = 0.03
+local BANDS = {
+    { dz = 0.55, leave = LEAVE, hardOnly = true },    -- ahead of the teeth: hard ground cut to LEAVE over the drum
+    { dz = 0.25, leave = 0, hardOnly = true },        -- under the drum's front and bottom: hard ground cut right down
+    { dz = 0.0, leave = 0, hardOnly = true },
+    { dz = -0.45, leave = 0, hardOnly = false },      -- behind it: whatever the teeth left, of any ground
+}
+local TRUST_YIELDS = 20     -- yields on a hard material before the script leaves it to the chisels
+local teethSeen = {}
+local teethCut = {}          -- hard materials the chisels are trusted with
+local teethYields = {}       -- yields seen on each hard material
+local contactWait = 0
+local diagLeft = 6          -- v15: the first cells' ground calls, logged
+local datumLogged = false
 
 local done, old, doneCount = {}, {}, 0
 local queue, qHead, qTail = {}, 1, 0
@@ -88,6 +122,13 @@ local function calibrate()
     local over = hull:height()
     if ok and th ~= nil and over ~= nil then
         datum = th - (p.y - over)
+        if not datumLogged then
+            datumLogged = true
+            log(string.format("ground datum %.3f: terrain.height %.3f under the hull, hull at %.3f, %.3f over the ground", datum, th, p.y, over))
+        end
+    elseif not datumLogged then
+        datumLogged = true
+        log("terrain.height under the hull failed: " .. tostring(th))
     end
 end
 
@@ -124,22 +165,25 @@ local function sample()
     -- Level across: every cell is cut to the drum's middle height, so a machine leaning on one track still mills flat
     -- side to side (the real machine levels on its four legs).
     local _, midY, _ = toWorld(0, ly, DRUM_Z)
-    for i = 0, n do
-        local lx = -HALF_CUT + 0.05 + (2 * HALF_CUT - 0.1) * i / n
-        local x, _, z = toWorld(lx, ly, DRUM_Z)
-        local y = midY
-        local ix, iz = math.floor(x / CELL), math.floor(z / CELL)
-        local key = ix * 1000003 + iz
-        if not done[key] and not old[key] then
-            if qTail - qHead + 1 >= QUEUE_CAP then
-                tooFast = 1.0          -- left uncut, so the drum still takes it if the machine is held back over it
-                return
+    for b, band in BANDS do
+        for i = 0, n do
+            local lx = -HALF_CUT + 0.05 + (2 * HALF_CUT - 0.1) * i / n
+            local x, _, z = toWorld(lx, ly, DRUM_Z + band.dz)
+            local y = (if lockOn then lockY else midY) + band.leave
+            local ix, iz = math.floor(x / CELL), math.floor(z / CELL)
+            local key = (ix * 1000003 + iz) * 4 + b
+            local prev = done[key] or old[key]
+            if prev == nil or y < prev - 0.01 then     -- new, or the drum has gone deeper since
+                if qTail - qHead + 1 >= QUEUE_CAP then
+                    tooFast = 1.0      -- left uncut, so the drum still takes it if the machine is held back over it
+                    return
+                end
+                done[key] = y
+                doneCount += 1
+                if doneCount >= DONE_CAP then old, done, doneCount = done, {}, 0 end
+                qTail += 1
+                queue[qTail] = { (ix + 0.5) * CELL, (iz + 0.5) * CELL, y, band.hardOnly }
             end
-            done[key] = true
-            doneCount += 1
-            if doneCount >= DONE_CAP then old, done, doneCount = done, {}, 0 end
-            qTail += 1
-            queue[qTail] = { (ix + 0.5) * CELL, (iz + 0.5) * CELL, if lockOn then lockY else y }
         end
     end
 end
@@ -230,14 +274,33 @@ local function mill()
         queue[qHead] = nil
         qHead += 1
         local ok, h = pcall(terrain.height, q[1], q[2])
+        if diagLeft > 0 and (not ok or h == nil) then
+            diagLeft -= 1
+            log(string.format("terrain.height at %.2f, %.2f failed: %s", q[1], q[2], tostring(h)))
+        end
         if ok and h ~= nil then
             local cut = h - q[3]
+            if diagLeft > 0 and cut <= 0.005 then
+                diagLeft -= 1
+                log(string.format("cell %.2f, %.2f: ground %.3f under the cut level %.3f, nothing to take (hull %.3f over the ground, datum %.3f)",
+                    q[1], q[2], h, q[3], hull:height(), datum))
+            end
             if cut > 1.5 then
                 log(string.format("skipped a cell %.2f m over the drum", cut))
             elseif cut > 0.005 then
                 local name, id = materialAt(q[1], h - 0.02, q[2])
+                if q[4] and (name == nil or not HARD[name] or teethCut[name]) then
+                    -- the teeth's ground: left to them (it goes up the kit belt)
+                    budget -= 1
+                    continue
+                end
                 local okd, v = pcall(terrain.dig, q[1], q[2], ONE_CELL, math.min(1.2, cut))
                 local m3 = if okd then math.abs(v or 0) else 0
+                if diagLeft > 0 then
+                    diagLeft -= 1
+                    log(string.format("cell %.2f, %.2f: ground %.3f, cut to %.3f (%.3f m), %s, dig %s %s", q[1], q[2], h, q[3], cut,
+                        tostring(name), if okd then "took" else "failed:", tostring(v)))
+                end
                 if m3 <= 0 and name ~= nil and terrain.flatten ~= nil then
                     -- the dig took nothing (some ground will not dig): bring the cell down to the drum instead.
                     -- Only real ground (a named material): open air under a rock prop would be filled, not cut.
@@ -365,14 +428,231 @@ local function heap(dt: number)
     if held <= 0 then lots = {} end
 end
 
-function step(dt)
-    local transport = machine.lever("transport_mode") >= 0.5
-    if transport and machine.occupied() and machine.joint("drum_lift") < 0.29 then
-        drumRam:ask(1, 1)      -- transport carries the drum right up
+-- v14: what the chisel teeth meet: per material, how often the ground gave way under them and the least it could hold
+local function teethWatch()
+  for _, body in toothBodies do
+    local ok, list = pcall(body.contacts, body)
+    if not ok or list == nil then continue end
+    for _, c in list do
+        if c.against == "ground" and c.material ~= nil then
+            local t = teethSeen[c.material]
+            if t == nil then
+                t = { n = 0, yielded = 0, cap = nil, total = 0 }
+                teethSeen[c.material] = t
+            end
+            t.n += 1
+            if c.cap ~= nil and c.cap >= 0 and (t.cap == nil or c.cap < t.cap) then t.cap = c.cap end
+            if c.yielded then
+                t.yielded += 1
+                if HARD[c.material] and not teethCut[c.material] then
+                    teethYields[c.material] = (teethYields[c.material] or 0) + 1
+                end
+            end
+        end
     end
+  end
+    for name, n in teethYields do
+        if not teethCut[name] and n >= TRUST_YIELDS then
+            teethCut[name] = true
+            log("the chisels cut " .. name .. ": the script leaves it to them")
+            machine.toast("The chisel teeth cut " .. name)
+        end
+    end
+end
+
+-- v22: the tooth bars hammer: the two driven against each other, PULSE_HZ times a second, PULSE_AMP either way along
+-- their slides, while the drum is down and milling; otherwise both are drawn back to the middle.
+local function pulse(dt: number, active: boolean)
+    local goal = 0
+    if active and dt > 0 and dt <= 0.035 then
+        phase = (phase + math.min(PULSE_HZ * dt, 0.24)) % 1
+        pulseGain = math.min(1, pulseGain + dt / 0.15)
+        goal = PULSE_AMP * pulseGain * math.sin(phase * 2 * math.pi)
+    else
+        phase, pulseGain = 0, 0
+    end
+    local t = PULSE_RATE * math.max(dt, 0.001)
+    strikers[1]:ask(math.clamp((goal - strikers[1]:stroke()) / t, -1, 1), 1)
+    strikers[2]:ask(math.clamp((-goal - strikers[2]:stroke()) / t, -1, 1), 1)
+    local a, b = machine.joint("pulse_a"), machine.joint("pulse_b")
+    spanA[1], spanA[2] = math.min(spanA[1], a), math.max(spanA[2], a)
+    spanB[1], spanB[2] = math.min(spanB[1], b), math.max(spanB[2], b)
+end
+
+-- v22: the drum's down-feed. While milling, the driver's lower is slowed as the drum ram's load climbs and stopped
+-- where it nears the relief or the machine's nose starts to lift; a lift past LIFT_RAISE raises the drum a touch.
+-- The nose is the hull's pitch over a baseline that follows the ground's slope over several seconds.
+local LOAD_SLOW, LOAD_STOP = 0.60, 0.85
+local LIFT_SLOW, LIFT_STOP, LIFT_RAISE = 0.3, 0.6, 1.2       -- degrees of nose-up over the baseline
+local pitchBase: number? = nil
+local pitchF: number? = nil       -- v23: the pitch averaged over about half a second, so a bounce is not a lift
+local feedState = "driver"
+local feedPeakLoad, feedPeakNose = 0, 0
+local bounceMax = 0             -- v24: the hull's fastest up or down speed since the last log line
+local function hullPitch(): number
+    local f = hull:forward()
+    return math.deg(math.asin(math.clamp(f.y, -1, 1)))
+end
+-- v30: the drum servo. Up / Down set the cut depth (0 to 0.35 m below the wheels); N on drives the drum to it and holds
+-- it there, pressing back down whenever the ground pushes it up; N off (or transport) takes the drum right up. Into
+-- the ground the feed is slowed to a share of the ram's rate, and slowed or held while the machine's nose lifts.
+local DEPTH_MAX, DEPTH_RATE = 0.35, 0.05     -- m, m/s while Up / Down is held
+local GROUND_LIFT = 0.02                      -- the drum's joint below this is in the ground: feed slowly
+local FEED_SHARE, FEED_SHARE_DEEP = 0.25, 0.15
+local cutDepth: number? = nil
+local depthShowWait = 0
+local function feedDrum(dt: number, cutMode: boolean)
+    local raw = hullPitch()
+    if pitchF == nil then pitchF = raw end
+    pitchF = (pitchF :: number) + (raw - (pitchF :: number)) * math.min(1, dt / 0.5)
+    local pitch = pitchF :: number
+    if pitchBase == nil then pitchBase = pitch end
+    local nose = pitch - (pitchBase :: number)
+    pitchBase = (pitchBase :: number) + (pitch - (pitchBase :: number)) * math.min(1, dt / (if nose > LIFT_SLOW then 8 else 3))
+
+    if cutDepth == nil then cutDepth = math.clamp(tune.cut_depth, 0, DEPTH_MAX) end
+    local adj = machine.lever("drum_height")       -- -1 deeper .. 1 shallower
+    if math.abs(adj) > 0.05 then
+        cutDepth = math.clamp((cutDepth :: number) - adj * DEPTH_RATE * dt, 0, DEPTH_MAX)
+        depthShowWait = 0.6
+    elseif depthShowWait > 0 then
+        depthShowWait -= dt
+        if depthShowWait <= 0 and machine.occupied() then
+            machine.toast(string.format("Cut depth %.2f m", cutDepth :: number))
+        end
+    end
+
+    local lift = machine.joint("drum_lift")
+    if not machine.running() then
+        feedState = "engine off"
+        return
+    end
+    if not cutMode then
+        feedState = "up"
+        drumRam:ask(math.clamp((0.30 - lift) / 0.02, 0, 1))
+        return
+    end
+    local load = machine.joint_load("drum_lift")
+    feedPeakLoad = math.max(feedPeakLoad, load)
+    feedPeakNose = math.max(feedPeakNose, nose)
+    local err = -(cutDepth :: number) - lift        -- below zero: the drum is above its depth
+    if err >= 0 then
+        drumRam:ask(math.clamp(err / 0.02, 0, 1))
+        feedState = if err > 0.01 then "up to depth" else "at depth"
+        return
+    end
+    if nose > LIFT_RAISE then
+        drumRam:ask(0.25)
+        feedState = "raising (nose up)"
+        return
+    end
+    local share = math.clamp(-err / 0.02, 0, 1)
+    local cap = 1
+    if lift < GROUND_LIFT then
+        cap = if -lift > 0.20 then FEED_SHARE_DEEP else FEED_SHARE
+        if nose > LIFT_SLOW then cap = math.min(cap, 0.1) end
+        if nose > LIFT_STOP then cap = 0 end
+    end
+    share = math.min(share, cap)
+    feedState = if err > -0.01 then "at depth" elseif cap == 0 then "held (nose up)" elseif lift < GROUND_LIFT then "feeding down" else "lowering"
+    drumRam:ask(-share)
+end
+
+-- v35: what the drum may take, m3/s: the belt's pour or the tune's cap, the lesser
+local function takeRate(): number
+    return math.min(beltSpeed() * BELT_AREA, tune.intake_max)
+end
+
+-- v34: the rear leg levels the machine. With N on, the hull's pitch when the cut began is kept: as the rear wheels
+-- drop into the cut (nose up) the leg lets them down, and back up as they climb out. N off brings the leg home slowly.
+local rearRam = machine.ram("rear_leg_ram")
+local levelRef: number? = nil
+local levelState = "home"
+local LEVEL_GAIN, LEVEL_BAND = 1.0, 0.05          -- share of the ram's rate a degree, degrees left alone
+local function levelRear(cutMode: boolean)
+    local leg = machine.joint("rear_lift")
+    if not machine.running() then
+        levelState = "engine off"
+        return
+    end
+    if not cutMode then
+        levelRef = nil
+        rearRam:ask(math.clamp(-leg / 0.03, -0.3, 0.3))
+        levelState = if math.abs(leg) < 0.01 then "home" else "going home"
+        return
+    end
+    local pitch = pitchF or 0
+    if levelRef == nil then levelRef = pitch end
+    local err = pitch - (levelRef :: number)        -- above zero: the nose is up, the rear is low
+    if math.abs(err) < LEVEL_BAND then
+        rearRam:ask(0)
+        levelState = "level"
+        return
+    end
+    rearRam:ask(math.clamp(-err * LEVEL_GAIN, -1, 1))
+    levelState = if err > 0 then "letting down" else "lifting"
+end
+
+-- v28: the travel speed hold. The select picks one of four speeds, the throttle a share of it; the script sets the
+-- drive's pedal toward that speed, full down while the cut holds the machine back.
+local pedal = machine.value("pedal")
+local RANGE_SPEEDS = { 0.22, 0.66, 2.2, 10.0 }
+local RANGE_NAMES = { "1: 13 m/min, milling", "2: 40 m/min", "3: 8 km/h", "4: 36 km/h, transport" }
+local DRIVE_TOP = 10.0
+local driveI = 0
+local lastRange = 0
+local function rangeIndex(): number
+    local share = machine.lever("range")
+    return math.clamp(math.floor((share - 0.97) / 0.01 + 0.5) + 1, 1, 4)
+end
+local cruiseOn = false
+local speedCap: number? = nil         -- v36: the travel speed the cut is held to so the drum takes no more than intake_max
+local function drive(dt: number)
+    local r = rangeIndex()
+    if machine.pressed("cruise") then
+        cruiseOn = not cruiseOn and machine.running()
+        if machine.occupied() then machine.toast(if cruiseOn then "Cruise on (J or brake or reverse to stop)" else "Cruise off") end
+    end
+    if cruiseOn and (not machine.running() or machine.lever("brake") > 0.1 or machine.lever("throttle") < -0.1) then
+        cruiseOn = false
+        if machine.occupied() then machine.toast("Cruise off") end
+    end
+    if r ~= lastRange then
+        if lastRange ~= 0 and machine.occupied() then machine.toast("Range " .. RANGE_NAMES[r]) end
+        lastRange = r
+    end
+    local lever = machine.lever("throttle")
+    if cruiseOn then lever = 1 end
+    if math.abs(lever) < 0.03 or not machine.running() then
+        driveI = 0
+        pedal:set(0)
+        return
+    end
+    local want = lever * RANGE_SPEEDS[r]
+    -- v36: while cutting, no faster than the drum may take what it cuts (1.3 times the solid, loose)
+    speedCap = nil
+    local depth = -machine.joint("drum_lift")
+    if machine.lever("mill") >= 0.5 and machine.lever("transport_mode") < 0.5 and depth > 0.03 then
+        local cap = math.max(0.03, takeRate() * 0.95 / (1.3 * 2 * HALF_CUT * depth))
+        if want > cap then
+            want = cap
+            speedCap = cap
+        end
+    end
+    local v = machine.forward_speed()
+    local err = want - v
+    driveI = math.clamp(driveI + err * dt * 1.5, -1, 1)
+    local p = want / DRIVE_TOP + err * 3.0 + driveI
+    if want > 0 then p = math.clamp(p, 0, 1) else p = math.clamp(p, -1, 0) end
+    pedal:set(p)
+end
+
+function step(dt)
+    drive(dt)
+    local transport = machine.lever("transport_mode") >= 0.5
     adjustBelt(dt)
     -- the dashboard's two script-turned dials: belt speed (degrees = m/s, 0 while the engine is off) and the warning
-    local beltShown = if machine.running() then beltSpeed() else 0
+    local beltShown = if machine.running() and not beltStopped and machine.lever("transport_mode") < 0.5 then beltSpeed() else 0
     beltDialRam:ask(math.clamp((beltShown - machine.joint("belt_dial")) * 0.5, -1, 1), 1)
     local warnOn = tooFast > 0 or (held >= tune.buffer and machine.lever("mill") >= 0.5)
     warnDialRam:ask(math.clamp(((if warnOn then 10 else 0) - machine.joint("warn_dial")) * 0.25, -1, 1), 1)
@@ -396,24 +676,58 @@ function step(dt)
 
     if on and not wasOn then
         if not hasTerrain then
-            warnOnce("noloader", "Milling needs the mod loader's extended Luau")
+            warnOnce("noloader", "No mod loader: the drum mills soft ground only")
         elseif not host then
             warnOnce("guest", "Milling works only on the host's game")
         else
-            machine.toast(string.format("Milling on: drum %.2f m below the tracks", math.max(0, -lift)))
-            if not hasBelt then warnOnce("nobelt", "No crusher_rocks code mod: the millings are heaped under the conveyor") end
+            machine.toast(string.format("Cutting to %.2f m (Up / Down sets the depth)", cutDepth or tune.cut_depth))
+            if not hasBelt then warnOnce("nobelt", "No crusher_rocks: hard ground the script cuts is heaped at the tip") end
         end
     end
+    if not on and wasOn and machine.occupied() then machine.toast("Cut off: drum up") end
     wasOn = on
 
     local milling = on and not transport and machine.running() and machine.forward_speed() > 0.01 and lift < 0.05
-    if milling ~= wasMilling then
-        log(string.format("milling %s: %d cells, %.1f m3 milled, %.1f m3 out", if milling then "on" else "off", cells, milledM3, pouredM3))
-    end
     wasMilling = milling
 
+    -- v14: the kit belt runs with the engine (out of transport) at the dashboard's speed; the intake takes while cutting
+    local cutting = on and not transport and machine.running() and lift < 0.05
+    -- v26: cutting more than the belt carries (a loose cut, 1.3 times the solid) says SLOW DOWN
+    if cutting and -lift > 0.03 then
+        local cutRate = 1.3 * 2 * HALF_CUT * (-lift) * math.max(0, machine.forward_speed())
+        if cutRate > takeRate() * 0.9 then tooFast = 1.0 end
+    end
+    pulse(dt, cutting and machine.lever("hammer_off") < 0.5)
+    local vy = hull:velocity().y
+    bounceMax = math.max(bounceMax, math.abs(vy))
+    feedDrum(dt, on and not transport)
+    levelRear(on and not transport)
+    -- v33: B stops the conveyor (its own toggle; N is the drum): what rides it waits there until B runs it again
+    if machine.pressed("conveyor_stop") then beltStopped = not beltStopped end
+    if on and not wasOnBelt then beltStopped = false end      -- the drum going down starts the conveyor
+    wasOnBelt = on
+    if beltStopped ~= wasBeltStopped and machine.occupied() then
+        machine.toast(if beltStopped then "Conveyor stopped (B runs it)" else "Conveyor running")
+    end
+    wasBeltStopped = beltStopped
+    loadBelt:run(if machine.running() and not transport and not beltStopped then math.clamp(beltSpeed() / 10, 0, 1) else 0)
+    -- v31: the intake takes no faster than the belt pours (speed x area over its 5000 l/s); taking more queued a
+    -- backlog that kept pouring long after the cut stopped
+    -- v39: the intake takes only while the machine moves forward (and a second after): stood with the drum down it
+    -- took the loose pile round the drum for as long as it stood, and the conveyor poured it out
+    if machine.forward_speed() > 0.03 then movingWait = 1.0 else movingWait = math.max(0, movingWait - dt) end
+    intakePaused = cutting and movingWait <= 0
+    drumIntake:run(if cutting and not intakePaused then math.clamp(takeRate() / 5.0, 0, 1) else 0)
+    if cutting then
+        contactWait -= dt
+        if contactWait <= 0 then
+            contactWait = 0.25
+            teethWatch()
+        end
+    end
+
     if hasTerrain and host then
-        if milling and held < tune.buffer then sample() end
+        if cutting and held < tune.buffer then sample() end
         if qHead <= qTail then mill() end
         if hasBelt then
             openSlot(dt)
@@ -433,23 +747,25 @@ function step(dt)
         if transport then
             state = "TRANSPORT (Y for work)"
         elseif tooFast > 0 and on then
-            state = "SLOW DOWN: the conveyor can't keep up"
+            state = "SLOW DOWN: the conveyor can't keep up (low range)"
         elseif not on then
-            state = "Milling off (N)"
+            state = "Cut off, drum up (N cuts)"
         elseif not hasTerrain then
             state = "Milling needs the mod loader"
         elseif held >= tune.buffer then
             state = if full then "CONVEYOR FULL: clear the pile" else "Conveyor catching up..."
         elseif lift >= 0.05 then
-            state = "Lower the drum to mill"
+            state = "Drum going down to the cut depth"
+        elseif intakePaused then
+            state = "Stopped: drum intake paused till you drive on"
         elseif milling then
-            state = "MILLING"
+            state = if speedCap then string.format("MILLING, speed held to %.0f m/min (intake_max)", (speedCap :: number) * 60) else "MILLING"
         else
             state = "Milling on: drive forward"
         end
         local depth = if lockOn then string.format("grade locked at %.2f m", lockY)
-            else string.format("drum %.2f m %s the tracks (G locks)", math.abs(lift), if lift <= 0 then "below" else "above")
-        local out = if hasBelt then (if slot ~= nil then string.format("belt %.1f m/s, Home/End", beltSpeed()) else "belt starting") else "heap"
+            else string.format("cut %.2f m (Up/Down), drum %.2f m %s the wheels", cutDepth or 0, math.abs(lift), if lift <= 0 then "below" else "above")
+        local out = if beltStopped then "conveyor STOPPED (B)" elseif hasBelt then (if slot ~= nil then string.format("belt %.1f m/s, Home/End", beltSpeed()) else "belt starting") else "heap"
         pcall(loader.show, "bigdig_planer", string.format("%s | %s | conveyor %+.0f deg, %.0f deg up (%s) | %.1f m3 milled, %.1f m3 out",
             state, depth, machine.joint("conv_swing"), CONV_P0 + machine.joint("conv_raise"), out, milledM3, pouredM3), 0.5)
     end
@@ -457,11 +773,30 @@ function step(dt)
     logWait -= dt
     if logWait <= 0 then
         logWait = 5
-        if milling or held > 0.05 then
-            log(string.format("milling: speed %.2f m/s, %d cells (%d concrete), %.2f m3 milled, held %.2f, out %.2f, queue %d, belt %s at %.1f m/s, took %.2f m3/s, waiting %d, loose %.2f m3, lots %s",
-                machine.forward_speed(), cells, concreteCells, milledM3, held, pouredM3, qTail - qHead + 1, tostring(slot), beltSpeed(), takenM3 / 5, lastWaiting,
+        if milling or held > 0.05 or on then
+            log(string.format("milling: drum %.2f m down, speed %.2f m/s, %d cells (%d concrete), %.2f m3 milled, held %.2f, out %.2f, queue %d, belt %s at %.1f m/s, took %.2f m3/s, waiting %d, loose %.2f m3, lots %s",
+                -machine.joint("drum_lift"), machine.forward_speed(), cells, concreteCells, milledM3, held, pouredM3, qTail - qHead + 1, tostring(slot), beltSpeed(), takenM3 / 5, lastWaiting,
                 looseM3, lotsText()))
         end
+        if on then
+            log(string.format("level: rear leg %.3f m (%s), pitch %.2f deg, held to %s", machine.joint("rear_lift"), levelState,
+                pitchF or 0, if levelRef then string.format("%.2f", levelRef :: number) else "-"))
+            log(string.format("hammer: bars travel A %.0f mm, B %.0f mm | feed %s, target %.2f m, peak ram load %.0f%%, peak nose %.2f deg",
+                1000 * math.max(0, spanA[2] - spanA[1]), 1000 * math.max(0, spanB[2] - spanB[1]), feedState, cutDepth or 0,
+                100 * feedPeakLoad, feedPeakNose))
+        end
+        if math.abs(machine.forward_speed()) > 0.05 or milling then
+            log(string.format("bounce: hull up/down speed peak %.2f m/s, hammer %s", bounceMax,
+                if machine.lever("hammer_off") >= 0.5 then "off (H)" else "on"))
+        end
+        bounceMax = 0
+        spanA, spanB = { 1, -1 }, { 1, -1 }
+        feedPeakLoad, feedPeakNose = 0, 0
         takenM3 = 0
+        for name, t in teethSeen do
+            log(string.format("teeth on %s: %d contacts, %d gave way, least cap %s N%s", name, t.n, t.yielded,
+                if t.cap == nil then "-" else string.format("%.0f", t.cap), if teethCut[name] then " (chisels trusted)" else ""))
+        end
+        teethSeen = {}
     end
 end

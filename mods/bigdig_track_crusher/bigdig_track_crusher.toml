@@ -1,0 +1,593 @@
+# Big Dig tracked crusher v7: a low, wide-input tracked crusher on the game's own crusher rows, with a transport
+# mode. Built by tools/build_track_crusher.py. The item frame: +x left, +y up, +z forward, the origin on the ground under
+# the middle of the tracks; the file draws WORK mode (the plant down on its tracks, the wings and flap folded down).
+#
+# Work: material tipped or dumped into the funnel (the wings, the rear flap and the floor) drains through the slot under
+# the grizzly plate into the chamber, where the feed intake lays it crushed on the main belt; rocks dropping through the
+# plate are taken by the jaw, a big one broken first. The main belt climbs through the housing and pours onto the
+# stacker's chute; the transfer intake lays it on the stacker, which pours it off its head.
+# Transport: the wings and flap fold up, then the plant rises 0.60 m on its four lift rams.
+
+name = "Big Dig Tracked Crusher"
+
+[scripts]
+step = "bigdig_track_crusher_step.luau"
+render = "bigdig_track_crusher_render.luau"
+
+[tune]
+spin_up = { value = 4.0, min = 0.1, max = 30.0 }        # s the plant takes to full run, and to stop
+jaw_rpm = { value = 280, min = 1, max = 2000 }          # the flywheels' revs at full run
+stacker_rate = { value = 1.0, min = 0.1, max = 1.0 }    # share of the stacker ram's rate at a full lever
+
+[model]
+file = "bigdig_track_crusher.mesh"
+rig = "bigdig_track_crusher_rig.toml"
+walk = "bigdig_track_crusher.walk.toml"
+axes = ["left", "up", "forward"]
+color = [1.0, 0.804, 0.067]
+trim = [0.19, 0.19, 0.19]
+station_color = [0.16, 0.16, 0.17]
+
+# The undercarriage: the tracks' frames and cross beams, the lift rams' barrels.
+[[body]]
+name = "tracks"
+part = "undercarriage"
+mass = 11000
+center_of_mass = [0.0, 0.45, 0.0]
+inertia_box = [1.50, 0.30, 2.60]
+friction = 0.6
+damping = { linear = 0.05, angular = 0.3 }
+sleeps = false
+solver = { velocity_steps = 40, position_steps = 8 }
+gripped = false
+shape = [
+  { box = [0.220, 0.230, 2.240], at = [1.300, 0.430, 0.000] },
+  { box = [0.220, 0.230, 2.240], at = [-1.300, 0.430, 0.000] },
+  { box = [1.100, 0.080, 0.150], at = [0.000, 0.500, -2.350] },
+  { box = [1.100, 0.080, 0.175], at = [0.000, 0.500, 2.175] }
+]
+
+# The plant, on its four lift rams.
+[[body]]
+name = "frame"
+part = "frame"
+origin = [0.000, 0.600, 0.000]
+drawn = "joint"
+mass = 23000
+center_of_mass = [0.0, 1.20, 0.80]
+inertia_box = [{ box = [1.20, 0.80, 3.40], at = [0.0, 1.20, 1.00] }]
+friction = 0.6
+damping = { linear = 0.05, angular = 0.3 }
+sleeps = false
+solver = { velocity_steps = 40, position_steps = 8 }
+gripped = false
+shape = [
+  { box = [0.050, 0.030, 1.675], at = [0.750, 0.630, -0.275], grains = true },
+  { box = [0.050, 0.030, 1.675], at = [-0.750, 0.630, -0.275], grains = true },
+  { box = [0.800, 0.060, 0.035], at = [0.000, 0.600, -1.985], grains = true },
+  { box = [0.800, 0.060, 0.050], at = [0.000, 0.600, 1.450], grains = true },
+  { box = [0.050, 0.030, 2.675], at = [0.750, 0.630, -0.875], grains = true },
+  { box = [0.050, 0.030, 2.675], at = [-0.750, 0.630, -0.875], grains = true },
+  { box = [0.025, 0.573, 0.300], at = [0.725, 1.233, 1.700], grains = true },
+  { box = [0.025, 0.573, 0.300], at = [-0.725, 1.233, 1.700], grains = true },
+  { box = [0.700, 0.030, 1.675], at = [0.000, 0.630, -0.275], grains = true, passes = ["rocks", "grains"], walk = true },
+  { box = [0.720, 0.662, 0.040], at = [0.000, 1.233, 1.871], rot_deg = [30.00, 0, 0.00], grains = true },
+  { box = [0.800, 0.030, 1.755], at = [0.000, 0.370, -0.275], grains = true },
+  { box = [0.050, 0.100, 1.755], at = [0.750, 0.500, -0.275], grains = true },
+  { box = [0.050, 0.100, 1.755], at = [-0.750, 0.500, -0.275], grains = true },
+  { box = [0.700, 0.100, 0.040], at = [0.000, 0.500, -1.990], grains = true },
+  { box = [0.700, 0.100, 0.040], at = [0.000, 0.500, 1.440], grains = true },
+  { box = [0.120, 0.080, 3.575], at = [0.920, 0.520, 1.275] },
+  { box = [0.120, 0.080, 3.575], at = [-0.920, 0.520, 1.275] },
+  { box = [0.800, 0.920, 1.125], at = [0.000, 1.680, 2.975] },
+  { box = [0.750, 0.070, 0.375], at = [0.000, 0.550, 4.475] },
+  { box = [0.350, 0.755, 1.000], at = [1.200, 1.555, 2.950] },
+  { box = [0.400, 0.040, 1.000], at = [-1.250, 1.140, 2.950], walk = true },
+  { box = [0.200, 0.535, 0.160], at = [-1.120, 1.715, 2.560] }
+]
+
+[[body]]
+name = "wing_l"
+part = "wing_l"
+origin = [0.750, 0.660, 0.000]
+drawn = "joint"
+mass = 1900
+center_of_mass = [1.875, 0.858, -0.875]
+inertia_box = [{ box = [1.142, 0.10, 2.675], at = [1.875, 0.858, -0.875], rot_deg = [0, 0, 10.00] }]
+sleeps = false
+gripped = false
+shape = [
+  { box = [1.142, 0.030, 2.675], at = [1.880, 0.829, -0.875], rot_deg = [0.00, 0, 10.00], ground = false, grains = true, walk = true },
+  { box = [1.142, 0.200, 0.030], at = [1.840, 1.055, 1.770], rot_deg = [0.00, 0, 10.00], ground = false, grains = true },
+  { box = [0.030, 0.290, 2.675], at = [2.993, 1.269, -0.875], rot_deg = [0.00, 0, 10.00], ground = false, grains = true },
+  { box = [0.500, 0.250, 0.030], at = [2.464, 1.216, 1.770], rot_deg = [0.00, 0, 10.00], ground = false, grains = true },
+  { box = [0.500, 0.250, 0.030], at = [2.464, 1.216, -3.520], rot_deg = [0.00, 0, 10.00], ground = false, grains = true }
+]
+
+[[body]]
+name = "wing_r"
+part = "wing_r"
+origin = [-0.750, 0.660, 0.000]
+drawn = "joint"
+mass = 1900
+center_of_mass = [-1.875, 0.858, -0.875]
+inertia_box = [{ box = [1.142, 0.10, 2.675], at = [-1.875, 0.858, -0.875], rot_deg = [0, 0, -10.00] }]
+sleeps = false
+gripped = false
+shape = [
+  { box = [1.142, 0.030, 2.675], at = [-1.880, 0.829, -0.875], rot_deg = [0.00, 0, -10.00], ground = false, grains = true, walk = true },
+  { box = [1.142, 0.200, 0.030], at = [-1.840, 1.055, 1.770], rot_deg = [0.00, 0, -10.00], ground = false, grains = true },
+  { box = [0.030, 0.290, 2.675], at = [-2.993, 1.269, -0.875], rot_deg = [0.00, 0, -10.00], ground = false, grains = true },
+  { box = [0.500, 0.250, 0.030], at = [-2.464, 1.216, 1.770], rot_deg = [0.00, 0, -10.00], ground = false, grains = true },
+  { box = [0.500, 0.250, 0.030], at = [-2.464, 1.216, -3.520], rot_deg = [0.00, 0, -10.00], ground = false, grains = true }
+]
+
+[[body]]
+name = "flap"
+part = "flap"
+origin = [0.000, 0.660, -2.000]
+drawn = "joint"
+mass = 700
+center_of_mass = [0.000, 0.660, -2.750]
+inertia_box = [{ box = [0.720, 0.10, 0.750], at = [0.000, 0.660, -2.750], rot_deg = [0.00, 0, 0] }]
+sleeps = false
+gripped = false
+shape = [
+  { box = [0.740, 0.030, 0.750], at = [0.000, 0.630, -2.750], rot_deg = [0.00, 0, 0.00], ground = false, grains = true, walk = true },
+  { box = [0.720, 0.100, 0.030], at = [0.000, 0.720, -3.530], rot_deg = [0.00, 0, 0.00], ground = false, grains = true }
+]
+
+[[body]]
+name = "stacker"
+part = "stacker"
+origin = [0.000, 0.920, 4.550]
+drawn = "joint"
+mass = 3500
+center_of_mass = [0.000, 2.170, 8.560]
+inertia_box = [{ box = [0.520, 0.25, 4.800], at = [0.000, 2.311, 8.830], rot_deg = [-18.0, 0, 0] }]
+damping = { linear = 0.05, angular = 1.0 }
+sleeps = false
+gripped = false
+shape = [
+  { box = [0.520, 0.180, 4.850], at = [0.000, 2.263, 8.845], rot_deg = [-18.00, 0, 0.00], ground = false },
+  { box = [0.430, 0.020, 0.680], at = [0.000, 1.199, 4.827], rot_deg = [-18.00, 0, 0.00], ground = false, grains = true },
+  { box = [0.025, 0.300, 0.700], at = [0.430, 1.456, 4.744], rot_deg = [-18.00, 0, 0.00], ground = false, grains = true },
+  { box = [0.025, 0.300, 0.700], at = [-0.430, 1.456, 4.744], rot_deg = [-18.00, 0, 0.00], ground = false, grains = true },
+  { box = [0.450, 0.300, 0.025], at = [0.000, 1.246, 4.097], rot_deg = [-18.00, 0, 0.00], ground = false, grains = true }
+]
+
+# The plant's lift: 0 sat down on the tracks (work), 0.60 up (transport, where a new one is built).
+[[joint]]
+name = "lift"
+kind = "slider"
+parent = "tracks"
+child = "frame"
+at = [0.000, 0.600, 0.000]
+axis = [0, 1, 0]
+min = 0
+max = 0.60
+start = 0.60
+
+# The wings and the flap: 0 folded down (work), up to upright (transport).
+[[joint]]
+name = "wing_l"
+kind = "hinge"
+parent = "frame"
+child = "wing_l"
+at = [0.750, 0.660, 0.000]
+axis = [0, 0, 1]
+min_deg = 0
+max_deg = 82.0
+start_deg = 80.0
+
+[[joint]]
+name = "wing_r"
+kind = "hinge"
+parent = "frame"
+child = "wing_r"
+at = [-0.750, 0.660, 0.000]
+axis = [0, 0, -1]
+min_deg = 0
+max_deg = 82.0
+start_deg = 80.0
+
+[[joint]]
+name = "flap"
+kind = "hinge"
+parent = "frame"
+child = "flap"
+at = [0.000, 0.660, -2.000]
+axis = [1, 0, 0]
+min_deg = 0
+max_deg = 92.0
+start_deg = 90.0
+
+# The stacker's hinge at its tail pulley: + raises it. At 0 it stands at 18 degrees.
+[[joint]]
+name = "stacker"
+kind = "hinge"
+parent = "frame"
+child = "stacker"
+at = [0.000, 0.920, 4.550]
+axis = [-1, 0, 0]
+min_deg = -13
+max_deg = 12
+start_deg = 0
+
+# Every ram a hand ram the step script asks: the lift and the folds only while the engine runs.
+[[ram]]
+name = "lift_ram"
+joint = "lift"
+pump = "hand"
+rate = 0.08
+
+[[ram]]
+name = "wing_l_ram"
+joint = "wing_l"
+pump = "hand"
+rate_deg = 18
+
+[[ram]]
+name = "wing_r_ram"
+joint = "wing_r"
+pump = "hand"
+rate_deg = 18
+
+[[ram]]
+name = "flap_ram"
+joint = "flap"
+pump = "hand"
+rate_deg = 18
+
+[[ram]]
+name = "stacker_ram"
+joint = "stacker"
+pump = "hand"
+rate_deg = 3.0
+
+[[track_pair]]
+name = "tracks"
+x = 1.3
+axle_y = 0.300
+stations = 9
+spacing = 0.56
+radius = 0.3
+width = 0.5
+seat = 0.002
+friction = 1.0
+keyed = 0.6
+shear_gain = 0.5
+wear = 2
+flat_length = 0.56
+longitudinal_friction = 2.0
+lateral_friction = 0.8
+rolling_resistance = 0.05
+compact_depth = 0.4
+ground_hold = 2.0     # the game's excavator's: each station holds the ground as it starts to lift (no rocking onto the track ends)
+bearing_rows = true   # the game's excavator's: the tracks answer a push on the same tick (no bounce)
+
+# The engine: started and stopped by the panel's switch, as the game's crusher's, so the plant runs with nobody aboard.
+[[engine]]
+name = "engine"
+run = "switch.value"
+start_s = 2.0
+idle_rpm = 900
+rated_rpm = 1900
+power = 450000
+governor = { range = "range.position", range_rpm = [1300, 1600, 1900], load_rpm = 500, demand = "drive.push", demand_free = 0.3, demand_full = 0.75 }
+flood = { at = [1.20, 1.20, 2.90], half = [0.30, 0.20, 0.90] }
+
+[[hydrostatic_drive]]
+name = "drive"
+engine = "engine"
+tracks = "tracks"
+left = "travel.left"
+right = "travel.right"
+brake = "park.value"      # the travel motors' spring brake: on with the levers at rest, the engine off or Brake held (step script)
+range = { share = "range.value" }
+rimpull = 380000
+top_speed = 12.0
+stroke_s = 1.0
+brake_rise_s = 0.1
+pivot_speed = 0.4
+turn_speed = 0.3
+load_sense = 1.0
+
+[[seat]]
+name = "stand"
+body = "frame"
+eye = [-1.250, 2.830, 2.300]
+fov_deg = 80
+chase_focus = { body = "frame", at = [0.0, 1.0, 1.0], up = 2.0 }
+
+# ---- The side panel: everything the plant does, worked on foot with Use (and from the stand) ----
+[[control]]
+name = "switch"
+label = "Engine"
+kind = "toggle"
+prompts = [
+  { when = "switch.value", text = "stop the crusher's engine" },
+  { text = "start the crusher's engine" },
+]
+
+[[control]]
+name = "plant"
+label = "Crusher"
+kind = "toggle"
+prompts = [
+  { when = ["not engine.running", "not plant.value"], text = "start the engine to run the crusher" },
+  { when = ["transport.value", "not plant.value"], text = "set the crusher up to work first" },
+  { when = "plant.value", text = "stop the crusher and belts" },
+  { text = "run the crusher and belts" },
+]
+
+[[control]]
+name = "transport"
+label = "Transport mode"
+kind = "toggle"
+prompts = [
+  { when = ["not engine.running"], text = "start the engine to fold or unfold the crusher" },
+  { when = "transport.value", text = "set the crusher up to work (lower it, wings down)" },
+  { text = "fold the crusher for travel (wings up, raise it)" },
+]
+
+[[control]]
+name = "loadout"
+label = "Load-out"
+kind = "toggle"
+prompts = [
+  { when = "loadout.value", text = "stockpile: unload wherever the stacker points" },
+  { text = "load out: unload only onto a truck or machine under it" },
+]
+
+[[control]]
+name = "stacker"
+label = "Stacker"
+kind = "axis"
+ends = ["lower", "raise"]
+prompts = [
+  { when = "not engine.running", text = ["start the engine to lower the stacker", "start the engine to raise the stacker"] },
+  { text = ["lower the stacker", "raise the stacker"] },
+]
+
+# One press a panel: Next action has no keyboard key until a player binds one, so Use reaches only a panel's first
+# toggle (the kit's notes). The stacker is the engine box's axis, on the Trailer jack keys.
+[[panel]]
+name = "box"
+body = "frame"
+at = [-1.71, 0.95, 2.60]
+reach = 1.4
+reach_up = 2.5
+controls = ["switch", "stacker"]
+lead = "not switch.value"
+
+[[panel]]
+name = "crusher"
+body = "frame"
+at = [-1.71, 0.95, 3.15]
+reach = 1.4
+reach_up = 2.5
+controls = ["plant"]
+
+[[panel]]
+name = "mode"
+body = "frame"
+at = [-1.71, 0.95, 2.05]
+reach = 1.4
+reach_up = 2.5
+controls = ["transport"]
+
+[[panel]]
+name = "loadout"
+body = "frame"
+at = [-1.71, 0.95, 3.70]
+reach = 1.4
+reach_up = 2.5
+controls = ["loadout"]
+
+# ---- The stand: driving ----
+[[control]]
+name = "throttle"
+label = "Throttle"
+kind = "axis"
+ends = ["reverse", "forward"]
+key = "W / S"
+pad = "-LS y"
+stick = "-left y"
+
+[[control]]
+name = "steer"
+label = "Steer"
+kind = "axis"
+ends = ["left", "right"]
+key = "D / A"
+pad = "LS x"
+stick = "left x"
+
+[[control]]
+name = "brake"
+label = "Brake"
+kind = "hold"
+
+[[control]]
+name = "range"
+kind = "select"
+positions = [0.1, 0.4, 1.0]
+start = 2
+
+[[filter]]
+name = "travel"
+throttle = "throttle.value"
+steer = "steer.value"
+
+# The plant's share of its full run, which the step script spins up; every game reads it.
+[[value]]
+name = "shaft"
+
+# 1 while the travel brake is on: set by the step script, read by the drive's brake.
+[[value]]
+name = "park"
+
+# The funnel's load record: the floor between the wings' hinges, the wings sloping up and out to their lip, the front
+# wall leaning forward, the rear flap climbing to its lip. Its slot drains into the chamber while the feed runs.
+[[container]]
+name = "hopper"
+body = "frame"
+hopper = { floor_half_width = 0.75, rail_half_width = 3.00, floor_y = 0.66, knee_y = 1.06, rail_y = 1.56, front_z = 1.50, chute_z = -2.00, lip_z = -3.50, lip_rise = 0.00, front_lean_deg = 30.0 }
+metal = true
+mouth = { at = [0.0, 0.60, -0.275], half = [0.70, 1.675], draw_lps = 300, into = "feed" }
+
+[[intake]]
+name = "feed"
+body = "frame"
+at = [0.0, 0.500, -0.275]
+half = [0.70, 0.100, 1.675]
+take_depth = 0.15
+rate = 300
+onto = "main"
+crush = true
+
+[[intake]]
+name = "transfer"
+body = "stacker"
+at = [0.000, 1.446, 4.812]
+half = [0.400, 0.526, 0.643]
+rate = 2000
+onto = "stack"
+
+[[belt]]
+name = "main"
+body = "frame"
+loop = "main"
+speed = 3.0
+area = 0.16
+rider_lift = 0.05
+hood = { front = 0.30, foot = -0.50 }
+drop = 0.3
+
+[[belt]]
+name = "stack"
+body = "stacker"
+loop = "stack"
+speed = 3.0
+area = 0.18
+rider_lift = 0.05
+hood = { front = 0.50, foot = -0.50 }
+drop = 0.4
+
+# The rocks on the wings, the flap and the floor hopped toward the slot, and those fallen into the chamber.
+[[shaker]]
+name = "shake"
+body = "frame"
+at = [0.0, 1.21, -1.000]
+half = [3.00, 0.75, 2.500]
+rim = 0.80
+also = [{ at = [0.0, 0.500, -0.275], half = [0.70, 0.110, 1.675] }]
+hop_mps = 0.8
+hop_s = 0.35
+hop_spin = 0.8
+hop_in = 0.9
+metal = true
+
+[[jaw]]
+name = "rock"
+body = "frame"
+onto = "main"
+at = [0.0, 0.66, -0.275]
+half = [0.70, 1.675]
+reach = 0.30
+lift = 0.80
+chamber = 0.26
+fit = [1.2, 1.6]
+whole_m3 = 0.6
+break_s = 1.5
+break_lift = 0.30
+break_throw = 0.1
+rate_lps = 240
+yield = 2.0
+crush = true
+draw = { fixed_top = [0.56, -0.73], fixed_foot = [0.43, -0.40], swing_top = [0.56, 0.17], swing_foot = [0.43, -0.25], stroke_s = 0.2143, parts = 3, least_m3 = 0.04 }
+
+[exhaust]
+part = "frame"
+at = [1.20, 2.95, 3.45]
+aim = [0.0, 1.0, 0.0]
+
+[[recovery]]
+body = "tracks"
+side = "front"
+at = [0.0, 0.50, 2.40]
+through = [1.0, 0.0, 0.0]
+drawn = true
+
+[[recovery]]
+body = "tracks"
+side = "rear"
+at = [0.55, 0.50, -2.55]
+through = [1.0, 0.0, 0.0]
+drawn = true
+
+[[recovery]]
+body = "tracks"
+side = "rear"
+at = [-0.55, 0.50, -2.55]
+through = [1.0, 0.0, 0.0]
+drawn = true
+
+[[engine_voice]]
+name = "engine_voice"
+engine = "engine"
+gain = 0.242
+load_lift = 0.55
+cylinders = 6
+strokes = 4
+ignition = "compression"
+firing_order = [1, 5, 3, 6, 2, 4]
+runners_m = [0.70, 0.52, 0.34, 0.32, 0.50, 0.68]
+pipe_m = 1.1
+muffler_m = 0.55
+muffler_area = 5.0
+stack_m = 0.9
+packing_hz = 1400
+outlet_hz = 1450
+knock = 1.0
+block_modes_hz = [600, 1050, 1700, 2600, 3900]
+valves = 1.0
+turbo = 1.1
+spool_s = 0.7
+fan = 1.3
+wander = 0.012
+samples = [{ file = "engine_medium_loader_1.wav", rpm = 651 }, { file = "engine_crusher_1.wav", rpm = 1794 }]
+sample_gain = 0.71
+sample_load_db = 3.0
+start = { file = "rock_crush_start.wav", gain = 1.4, fade_s = 0.3 }
+
+[[track_voice]]
+speeds = { left = "drive.left_speed", right = "drive.right_speed" }
+hits = ["track_hit_1.wav", "track_hit_2.wav", "track_hit_3.wav", "track_hit_4.wav", "track_hit_5.wav", "track_hit_6.wav", "track_hit_7.wav", "track_hit_8.wav", "track_hit_9.wav", "track_hit_10.wav", "track_hit_11.wav", "track_hit_12.wav", "track_hit_13.wav", "track_hit_14.wav", "track_hit_15.wav", "track_hit_16.wav", "track_hit_17.wav", "track_hit_18.wav", "track_hit_19.wav", "track_hit_20.wav", "track_hit_21.wav", "track_hit_22.wav", "track_hit_23.wav", "track_hit_24.wav"]
+beds = [{ file = "track_bed_1.wav", speed = 0.5 }, { file = "track_bed_2.wav", speed = 1.0 }, { file = "track_bed_3.wav", speed = 1.6 }, { file = "track_bed_4.wav", speed = 2.4 }]
+hit_gain = 0.8
+bed_gain = 1.6
+bed_stretch = 1.25
+full_speed = 3.0
+pick_spread = 0.35
+pitch_spread = 0.075
+level_spread_db = 2.0
+asphalt_hz = 20000
+dirt_hz = 5000
+grass_hz = 4500
+gravel_hz = 8000
+mud_hz = 2500
+snow_hz = 3000
+asphalt_gain = 2.0
+gravel_gain = 1.4
+
+[[loop_voice]]
+name = "crushing"
+file = "rock_crushing.wav"
+gain = 1.0
+
+[[loop_voice]]
+name = "crushing_rock"
+file = "rock_crushing_active.wav"
+gain = 5.4

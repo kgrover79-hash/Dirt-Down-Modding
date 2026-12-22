@@ -1,0 +1,52 @@
+[h1]Big Dig Cold Planer[/h1]
+
+A large wheeled cold planer (milling machine) for Dirt Town. It has a 3.8 m milling drum that cuts up to 35 cm deep, and it loads the millings straight into a truck with its swinging front conveyor. You'll find it at the station among the vehicles.
+
+[list]
+[*][b]3.8 m milling drum[/b] with chisel teeth on two hammering tooth bars, which keep taking fresh bites of hard ground
+[*][b]Set-and-hold cut depth[/b]: set the depth, press one key to cut, and the drum goes down and holds that depth, pressing back down if the ground pushes it up
+[*][b]Self-levelling rear leg[/b]: the rear wheels let down into the cut as they reach it, so the machine stays level
+[*][b]Front loading conveyor[/b]: swings 65 degrees either way and raises and lowers, with an adjustable belt speed
+[*][b]Four large steered wheels[/b]: the rear axle counter-steers for tight turns, and the front axle rocks so all four stay down
+[*][b]Four speed ranges[/b], from 13 m/min for milling up to 36 km/h for moving between jobs, plus cruise control
+[*]A detailed model: rails, lamps, beacons, a windscreen, a water spray bar, hydraulic cylinders that move with the drum, a cab dashboard with working dials, and more
+[/list]
+
+[h2]How to mill[/h2]
+[list]
+[*]Pick range 1 or 2 for milling.
+[*]Set the cut depth with Up / Down (0 to 0.35 m). A message shows the depth when you let go.
+[*]Press N to cut. The drum goes down to the depth, and the conveyor starts.
+[*]Drive forward, or press J for cruise. While cutting, the speed is held to what the drum and conveyor can take, and the status line tells you when it is.
+[*]Swing and raise the conveyor over a truck. Its belt speed is on Home / End.
+[*]Press N again to lift the drum. Press Y for transport mode before driving off.
+[/list]
+
+[h2]Default controls[/h2]
+[list]
+[*]Drive: W / S, steer: A / D, speed range: the game's speed range keys
+[*]Cruise on / off: J (the brake, reverse or J stops it)
+[*]Cut depth deeper / shallower: Up / Down
+[*]Cut on / off (drum down to depth, or up): N
+[*]Conveyor swing: Left / Right, conveyor raise: PageUp / PageDown
+[*]Conveyor belt speed: Home / End, conveyor stop / run: B
+[*]Transport mode (drum up, no milling): Y
+[*]Hammer teeth off: H
+[*]Horn: M
+[/list]
+All of these can be rebound on the Controls page.
+
+[h2]Settings[/h2]
+In the mod's settings you can change the starting cut depth, the starting belt speed and [b]intake_max[/b], the most the drum loads onto the conveyor each second (it also sets the top milling speed).
+
+[h2]Known issues[/h2]
+[list]
+[*][b]Material keeps pouring after you stop.[/b] The end of Dirt Town's conveyor pours more slowly than the conveyor can carry. Whatever it hasn't poured yet waits and keeps coming out of the discharge after you stop milling, one material at a time, so you can be left with a pile (or a few) where you stopped. This is a limit of the game's conveyor that a mod can't change.
+[*]To keep the pile small: the drum stops taking material as soon as you stop driving, and you can lower [b]intake_max[/b] in the mod's settings (it also lowers the top milling speed).
+[*]A planer saved with an older version of this mod may load with its joints reset. If it acts oddly, buy a new one.
+[/list]
+
+[h2]Credits[/h2]
+The model, rigging and scripts are by Big Dig. Its layout follows a large modern cold planer, with dimensions taken from published spec sheets.
+
+[i]Wirtgen and its marks belong to their owners. This is a fan-made mod, not affiliated with or endorsed by them.[/i]

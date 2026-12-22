@@ -1,0 +1,9 @@
+format = 2
+id = "bigdig_track_crusher"
+name = "Big Dig Tracked Crusher"
+author = "Big Dig"
+version = 7
+
+[[item]]
+id = "bigdig_track_crusher"
+file = "bigdig_track_crusher.toml"

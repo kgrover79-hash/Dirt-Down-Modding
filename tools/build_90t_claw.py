@@ -31,6 +31,12 @@ def vec(v):
     return "[" + ", ".join(g(c) for c in v) + "]"
 
 
+# v9: the masses. Scaled S^3 (rotor 1350, jaws 1181 and 844 kg) on the 900 kg frame, 3.4 t hung on the turn and jaw
+# hinges below a 2 t frame and coupler, the claw bounced and wiggled on the stick. The weight now sits more in the
+# frame, which is pinned rigid in the coupler, and less out on the hinges, about 4.1 t in all as before.
+MASS = {"frame": 1800, "rotor": 900, "jaw_a": 800, "jaw_b": 570}
+
+
 def sp(p):
     return [TURN[i] + S * (p[i] - TURN[i]) for i in range(3)]
 
@@ -43,7 +49,8 @@ for b in src["body"]:
     rows += ["[[body]]", 'name = "%s"' % b["name"], 'part = "%s"' % b["part"]]
     if "origin" in b:
         rows.append("origin = %s" % vec(sp(b["origin"]) if big else b["origin"]))
-    rows.append("mass = %d" % round(b["mass"] * (S ** 3 if big else 2.0)))
+    rows.append("mass = %d" % MASS[b["name"]])
+    # v10: no sleeps/solver/damping: a bearing body is built as a soil tool (40/8 steps, never asleep) and refuses them
     if "center_of_mass" in b:
         rows.append("center_of_mass = %s" % vec(b["center_of_mass"]))
     rows.append("bears = { edge = %s }" % g(b["bears"]["edge"] * (S if big else 1.0)))
@@ -77,7 +84,8 @@ for r in src["ram"]:
         rows.append("relief = %d" % round(r["relief"] * S ** 4))
     else:
         rows += ["force = %d" % round(r["force"] * S ** 3), "lever = %s" % g(r["lever"] * S)]
-    rows += ["inertia = %s" % g(r["inertia"] * S ** 5), ""]
+    # v9: the rams damped at 3 times critical (the kit's large loader's bracket is at 8): the jaws' weight sits far out
+    rows += ["inertia = %s" % g(r["inertia"] * S ** 5), "damping = 3", ""]
 c = src["catch"]
 rows += ["[catch]", 'on = "%s"' % c["on"], "jaws = [%s]" % ", ".join('"%s"' % x for x in c["jaws"]),
          "mass = %d" % round(c["mass"] * S ** 3), "grip_lead = %s" % g(c["grip_lead"]), "grip_s = %s" % g(c["grip_s"]),
