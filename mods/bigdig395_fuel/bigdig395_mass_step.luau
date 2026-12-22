@@ -666,7 +666,6 @@ local FP_PUSH = 1.6       -- or once it pushes over this share of it (the load r
 local FP_SINK = 1.5       -- touching and floating, meter again only if it sinks this much faster than asked
 local fpAir: number? = nil -- the cylinder's load while lowering in the air: the arm's own weight
 local fpMeterT = 0.0
-local fpLogT = 0.0       -- v42: the float log's timer      -- s metering so far
 local fpStep = step
 function step(dt)
     fpStep(dt)
@@ -725,17 +724,6 @@ function step(dt)
     else
         fpMeter = false
         fpAir = nil
-    end
-    -- v42: what the boom does while float is on, twice a second while the Boom lever is moved (to find why it
-    -- would not rise in float)
-    if floating and fpBoom then   -- v43: centred lever logged too
-        fpLogT -= dt
-        if fpLogT <= 0 then
-            fpLogT = 0.5
-            print(string.format("float: lever %.2f, boom %.1f deg at %.1f deg/s, load %.0f%%, metering %s, hold %s",
-                lift, machine.joint(FP_BOOM_JOINT), machine.joint_speed(FP_BOOM_JOINT),
-                100 * machine.joint_load(FP_BOOM_JOINT), tostring(fpMeter), tostring(fpHold and fpHold:engaged())))
-        end
     end
     if floating ~= fpWas then
         fpWas = floating
