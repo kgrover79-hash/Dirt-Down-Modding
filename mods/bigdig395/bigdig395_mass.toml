@@ -167,7 +167,7 @@ lever = 2.6599
 [[track_pair]]
 name = "tracks"
 x = 1.53
-axle_y = 0.16
+axle_y = 0.37   # v45: the shoes' bottoms at +0.01 (was 0.16, the tracks stood 0.21 m off the ground)
 stations = 9
 spacing = 0.6
 radius = 0.36
@@ -361,6 +361,7 @@ edge = "pinned"   # the lip of the tool the coupler pins
 engine = "engine"
 step = 0.02
 offset_max = 3.0
+servo = { drives = "boom_ram", keeps = "bucket_ram", slows = "stick_ram", gain = 2, release = 0.2, press = 300000 }   # v42: the game excavator's grade servo (the kit example's)
 
 [[screen]]
 name = "grade_screen"

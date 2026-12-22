@@ -215,8 +215,16 @@ local function arm_step(dt: number)
         hold = if ok then h else false
     end
     if not arm then return end
-    if hold and math.abs(machine.lever("lift")) > GRADE_RELEASE then hold:let_go() end
-    local grading = hold and hold:engaged()
+    -- v42: the grade hold is the game's excavator servo now ([[grade_hold]] servo, keeps): while it holds, the
+    -- script asks none of the boom, stick and bucket rams (an ask of one takes the servo's place), and the servo
+    -- itself lets go when the Boom lever passes its release
+    if hold and hold:engaged() then
+        lastErr = nil
+        for _, c in arm do c.v = 0 end
+        if slewRam then slewRam:ask(slewAsk) end
+        return
+    end
+    local grading = false
     if not grading then lastErr = nil end
     local k = math.min(1, dt / EASE_S)
     for i, c in arm do
@@ -657,7 +665,8 @@ local FP_GROUND = 0.4     -- touching, float once the cylinder holds under this 
 local FP_PUSH = 1.6       -- or once it pushes over this share of it (the load reads either way)
 local FP_SINK = 1.5       -- touching and floating, meter again only if it sinks this much faster than asked
 local fpAir: number? = nil -- the cylinder's load while lowering in the air: the arm's own weight
-local fpMeterT = 0.0      -- s metering so far
+local fpMeterT = 0.0
+local fpLogT = 0.0       -- v42: the float log's timer      -- s metering so far
 local fpStep = step
 function step(dt)
     fpStep(dt)
@@ -700,9 +709,33 @@ function step(dt)
             fpMeterT = 0
         end
         if fpMeter then fpBoom:ask(lift, 1) else fpBoom:float() end
+    elseif floating and fpBoom and math.abs(lift) <= FP_DEAD then
+        -- v43 (user, 2026-12-21): with the lever centred the valve locked the boom, so curling the stick or bucket
+        -- into the ground lifted the machine. Centred in float, the boom now gives upward; it holds again only
+        -- if it starts falling on its own weight. The grade hold, when on, is left alone.
+        fpMeter = false
+        fpAir = nil
+        if fpHold and fpHold:engaged() then
+            -- the grade servo has the boom
+        elseif machine.joint_speed(FP_BOOM_JOINT) < -0.5 then
+            fpBoom:ask(0, 1)
+        else
+            fpBoom:float()
+        end
     else
         fpMeter = false
         fpAir = nil
+    end
+    -- v42: what the boom does while float is on, twice a second while the Boom lever is moved (to find why it
+    -- would not rise in float)
+    if floating and fpBoom then   -- v43: centred lever logged too
+        fpLogT -= dt
+        if fpLogT <= 0 then
+            fpLogT = 0.5
+            print(string.format("float: lever %.2f, boom %.1f deg at %.1f deg/s, load %.0f%%, metering %s, hold %s",
+                lift, machine.joint(FP_BOOM_JOINT), machine.joint_speed(FP_BOOM_JOINT),
+                100 * machine.joint_load(FP_BOOM_JOINT), tostring(fpMeter), tostring(fpHold and fpHold:engaged())))
+        end
     end
     if floating ~= fpWas then
         fpWas = floating
