@@ -1,0 +1,50 @@
+[h1]Big Dig 352 (CAT Yellow)[/h1]
+
+A Cat 352 excavator for Dirt Town, in CAT yellow. At 50 tonnes it sits between the game's own excavator and the Big Dig 395, with a 6.9 m reach boom, an R3.9TB stick, 900 mm shoes and a fixed counterweight.
+
+It comes with four buckets of its own on a pin grabber quick coupler:
+
+[list]
+[*][b]352 HD bucket 1650 mm 2.4 m3 / 3.2 yd3[/b]: heavy duty, for hard digging
+[*][b]352 SD bucket 1900 mm 3.1 m3 / 4.1 yd3[/b]: severe duty, for rock and shot material
+[*][b]352 GD bucket 1750 mm 3.9 m3 / 5.1 yd3[/b]: general duty
+[*][b]352 GD bucket 2050 mm 4.6 m3 / 6.0 yd3[/b]: general duty, the widest, for loading trucks
+[/list]
+
+[h2]Credits[/h2]
+[b]3D model by Roughneck Modding Crew[/b]: their Cat 395, reshaped into the 352's proportions. All credit for the model goes to them. Please support their work.
+
+Engine and horn sounds: Big Dig. Start, klonk, track and relief valve sounds: Dirt Town's own excavator. Conversion, rigging and scripting: Big Dig.
+
+[h2]Features[/h2]
+[list]
+[*]Built to Cat's 352 spec sheet: 50.5 t, 330 kW at 1700 rpm, an 8.3 rpm swing and 4.5 km/h travel, with the boom, stick, house and tracks sized to the 352
+[*]Styled after the real machine: no GPS masts, a step in place of the ladder, the side walkways off, and a black pin grabber
+[*]Hoses that follow the arm: from the house to the boom root and the boom cylinders, and over the boom nose to the bucket cylinder and the stick's lines
+[*]Two-pump hydraulics: each function runs at full speed on its own, and slows when you run several at once. The swing has its own pump, so it keeps its speed while you dig
+[*]Quick coupler: order the 352 wearing any of its buckets, or pick one up and set it down with the Attachment lock
+[*]Boom float: the boom comes down on its own weight, for finishing and cleanup
+[*]A grade hold on the bucket teeth, with grade assist on the boom and a grade page on the cab screen
+[*]An automatic travel parking brake, and a stick stop that keeps the stick off the boom
+[*]Cab screens, working wipers, rotating beacons, and brake, reverse and indicator lamps
+[*]Smooth in multiplayer: other players see the arm move as you do
+[/list]
+
+[h2]Default controls[/h2]
+[list]
+[*]Left track: Up / Down (pad: LT / LB)
+[*]Right track: Up / Down (pad: RT / RB)
+[*]Swing: A / D (pad: left stick left/right)
+[*]Stick: W / S (pad: left stick up/down)
+[*]Boom: I / K (pad: right stick up/down)
+[*]Bucket: J / L or LMB / RMB (pad: right stick left/right)
+[*]Boom float: N (pad: left stick click)
+[*]Attachment lock: Y (pad: d-pad left)
+[*]Wipers: V
+[*]Horn: the game's Horn key
+[/list]
+All of these can be rebound on the Controls page.
+
+A version with a fuel tank and servicing is also on the Workshop: [b]Big Dig 352 (CAT Yellow) with fuel[/b].
+
+[i]Cat, Caterpillar and their marks belong to Caterpillar Inc. This is a fan-made mod, not affiliated with or endorsed by Caterpillar.[/i]

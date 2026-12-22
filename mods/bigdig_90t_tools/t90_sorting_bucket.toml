@@ -1,4 +1,4 @@
-name = "90t sorting bucket"
+name = "90t sorting bucket 5.5 m3 / 7.1 yd3"
 
 # A 90 t class skeleton (sorting) bucket: loose dirt falls through its ribs, rocks stay in.
 # An S70 tool in the coupler's frame (tools/coupler_volvo.py): it hangs on every S70 coupler as the Volvo's own bucket.
@@ -22,26 +22,22 @@ shape = [
   { box = [0.95, 0.04, 0.2841], at = [0.0, 0.7785, -1.4447], rot_deg = [-218.0262, 0, 0], grains = true, passes = ["grains"] },
   { box = [0.02, 0.2, 0.3576], at = [0.955, 0.425, 0.5229], rot_deg = [-75.5629, 0, 0], grains = true },
   { box = [0.02, 0.185, 0.6156], at = [0.955, 0.7009, 0.4859], rot_deg = [-75.5629, 0, 0], grains = true },
-  { box = [0.02, 0.185, 0.786], at = [0.955, 0.9029, 0.3849], rot_deg = [-75.5629, 0, 0], grains = true },
-  { box = [0.02, 0.185, 0.8593], at = [0.955, 1.0274, 0.1957], rot_deg = [-75.5629, 0, 0], grains = true },
-  { box = [0.02, 0.185, 0.864], at = [0.955, 1.0969, -0.0557], rot_deg = [-75.5629, 0, 0], grains = true },
+  { box = [0.02, 0.4225, 0.864], at = [0.955, 1.0377, 0.1743], rot_deg = [-75.5629, 0, 0], grains = true },
   { box = [0.02, 0.16, 0.7866], at = [0.955, 1.0942, -0.3561], rot_deg = [-75.5629, 0, 0], grains = true },
   { box = [0.02, 0.135, 0.6159], at = [0.955, 1.004, -0.6899], rot_deg = [-75.5629, 0, 0], grains = true },
   { box = [0.02, 0.135, 0.3583], at = [0.955, 0.8377, -1.077], rot_deg = [-75.5629, 0, 0], grains = true },
   { box = [0.02, 0.2, 0.3576], at = [-0.955, 0.425, 0.5229], rot_deg = [-75.5629, 0, 0], grains = true },
   { box = [0.02, 0.185, 0.6156], at = [-0.955, 0.7009, 0.4859], rot_deg = [-75.5629, 0, 0], grains = true },
-  { box = [0.02, 0.185, 0.786], at = [-0.955, 0.9029, 0.3849], rot_deg = [-75.5629, 0, 0], grains = true },
-  { box = [0.02, 0.185, 0.8593], at = [-0.955, 1.0274, 0.1957], rot_deg = [-75.5629, 0, 0], grains = true },
-  { box = [0.02, 0.185, 0.864], at = [-0.955, 1.0969, -0.0557], rot_deg = [-75.5629, 0, 0], grains = true },
+  { box = [0.02, 0.4225, 0.864], at = [-0.955, 1.0377, 0.1743], rot_deg = [-75.5629, 0, 0], grains = true },
   { box = [0.02, 0.16, 0.7866], at = [-0.955, 1.0942, -0.3561], rot_deg = [-75.5629, 0, 0], grains = true },
   { box = [0.02, 0.135, 0.6159], at = [-0.955, 1.004, -0.6899], rot_deg = [-75.5629, 0, 0], grains = true },
   { box = [0.02, 0.135, 0.3583], at = [-0.955, 0.8377, -1.077], rot_deg = [-75.5629, 0, 0], grains = true },
-  { box = [0.95, 0.035, 0.12], at = [0.0, 0.6533, -1.7769], rot_deg = [146.731, 0, 0], grains = true, mouth = true },
-  { box = [0.075, 0.045, 0.2], at = [0.91, 0.5933, -1.7269], rot_deg = [146.731, 0, 0], grains = true, sharpness = 0.01, bevel = 0.12, cut_margin = 0.1 },
-  { box = [0.075, 0.045, 0.2], at = [0.47, 0.5933, -1.7269], rot_deg = [146.731, 0, 0], grains = true, sharpness = 0.01, bevel = 0.12, cut_margin = 0.1 },
-  { box = [0.075, 0.045, 0.2], at = [0.0, 0.5933, -1.7269], rot_deg = [146.731, 0, 0], grains = true, sharpness = 0.01, bevel = 0.12, cut_margin = 0.1 },
-  { box = [0.075, 0.045, 0.2], at = [-0.47, 0.5933, -1.7269], rot_deg = [146.731, 0, 0], grains = true, sharpness = 0.01, bevel = 0.12, cut_margin = 0.1 },
-  { box = [0.075, 0.045, 0.2], at = [-0.91, 0.5933, -1.7269], rot_deg = [146.731, 0, 0], grains = true, sharpness = 0.01, bevel = 0.12, cut_margin = 0.1 },
+  { box = [0.95, 0.035, 0.12], at = [0.0, 0.5883, -1.7344], rot_deg = [146.731, 0, 0], grains = true, mouth = true },
+  { box = [0.075, 0.045, 0.2], at = [0.91, 0.4561, -1.9359], rot_deg = [146.731, 0, 0], grains = true, sharpness = 0.01, bevel = 0.12, cut_margin = 0.1 },
+  { box = [0.075, 0.045, 0.2], at = [0.47, 0.4561, -1.9359], rot_deg = [146.731, 0, 0], grains = true, sharpness = 0.01, bevel = 0.12, cut_margin = 0.1 },
+  { box = [0.075, 0.045, 0.2], at = [0.0, 0.4561, -1.9359], rot_deg = [146.731, 0, 0], grains = true, sharpness = 0.01, bevel = 0.12, cut_margin = 0.1 },
+  { box = [0.075, 0.045, 0.2], at = [-0.47, 0.4561, -1.9359], rot_deg = [146.731, 0, 0], grains = true, sharpness = 0.01, bevel = 0.12, cut_margin = 0.1 },
+  { box = [0.075, 0.045, 0.2], at = [-0.91, 0.4561, -1.9359], rot_deg = [146.731, 0, 0], grains = true, sharpness = 0.01, bevel = 0.12, cut_margin = 0.1 },
 ]
 
 [s_pins]

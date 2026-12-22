@@ -1,6 +1,6 @@
-name = "352 HD bucket 1650 mm"
+name = "352 HD bucket 1650 mm 2.4 m3 / 3.2 yd3"
 
-# The Big Dig 352's HD bucket 1650 mm (Cat 528-4551, North America, pin grabber coupler): 1.65 m wide, 2.41 m3, 2209 kg.
+# The Big Dig 352's HD bucket 1650 mm 2.4 m3 / 3.2 yd3 (Cat 528-4551, North America, pin grabber coupler): 1.65 m wide, 2.41 m3, 2209 kg.
 # The 395 GP bucket's shell reshaped by tools/build_bigdig352.py: 1.039 across, 0.671 up, 0.805 forward about the S pins'
 # middle, for the 352's 1.89 m tip radius and the sheet's capacity, in the game's bucket frame (+z toward the lip).
 [[body]]

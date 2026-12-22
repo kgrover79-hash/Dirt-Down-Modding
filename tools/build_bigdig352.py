@@ -817,13 +817,14 @@ def step_script(text):
 
 
 # ---------------------------------------------------------------- buckets
-BUCKETS = [  # (id suffix, shop name, width m, ISO capacity m3, kg, Cat part, tip radius from the upper S pin)
-    ("hd_bucket", "352 HD bucket 1650 mm", 1.65, 3.15 * 0.764555, 2209, "528-4551", 1.89),
-    ("sd_bucket", "352 SD bucket 1900 mm", 1.90, 4.05 * 0.764555, 2745, "581-3599", 1.89),
+BUCKETS = [  # (id suffix, shop name with Cat's rated heaped capacity, width m, ISO capacity m3, kg, Cat part, tip radius
+             # from the upper S pin)
+    ("hd_bucket", "352 HD bucket 1650 mm 2.4 m3 / 3.2 yd3", 1.65, 3.15 * 0.764555, 2209, "528-4551", 1.89),
+    ("sd_bucket", "352 SD bucket 1900 mm 3.1 m3 / 4.1 yd3", 1.90, 4.05 * 0.764555, 2745, "581-3599", 1.89),
     # the GD sheets' weights (3679, 3814 kg) are for a larger machine's buckets: these are the 352's own 3.30 m3 GDC
     # (2464 kg, NA chart) by plate area, capacity to the 2/3
-    ("gd1750_bucket", "352 GD bucket 1750 mm", 1.75, 5.14 * 0.764555, 2770, "519-5290", 1.95),
-    ("gd2050_bucket", "352 GD bucket 2050 mm", 2.05, 6.02 * 0.764555, 3080, "581-3643", 1.95),
+    ("gd1750_bucket", "352 GD bucket 1750 mm 3.9 m3 / 5.1 yd3", 1.75, 5.14 * 0.764555, 2770, "519-5290", 1.95),
+    ("gd2050_bucket", "352 GD bucket 2050 mm 4.6 m3 / 6.0 yd3", 2.05, 6.02 * 0.764555, 3080, "581-3643", 1.95),
 ]
 
 
@@ -1074,12 +1075,21 @@ axes = ["left", "up", "forward"]
 
 
 # ---------------------------------------------------------------- the mod
+def snapshot(folder):
+    """Each built file's bytes, but mod.toml and the far copy and walk files the kit's tools remake from the rest."""
+    if not os.path.isdir(folder):
+        return {}
+    return {f: open(os.path.join(folder, f), "rb").read() for f in sorted(os.listdir(folder))
+            if f != "mod.toml" and not f.endswith((".coarse", ".walk.toml"))}
+
+
 def build(fuel):
     src = os.path.join(REPO, "bigdig395_fuel" if fuel else "bigdig395")
     mod = "bigdig352_fuel" if fuel else "bigdig352"
     out = os.path.join(REPO, mod)
     os.makedirs(out, exist_ok=True)
     print(mod)
+    before = snapshot(out)
     for fn in os.listdir(src):
         if fn.endswith(".wav"):
             shutil.copyfile(os.path.join(src, fn), os.path.join(out, fn))
@@ -1109,6 +1119,9 @@ def build(fuel):
     if os.path.exists(old):
         mv = re.search(r"^version = (\d+)", open(old, encoding="utf-8").read(), re.M)
         ver = int(mv.group(1)) if mv else 1
+        if snapshot(out) != before:
+            ver += 1            # something in the mod changed: a new version, or Workshop refuses the update
+    print("  version", ver)
     open(old, "w", encoding="utf-8", newline="\n").write('''format = 2
 id = "%s"
 name = "Big Dig 352 (CAT Yellow)%s"

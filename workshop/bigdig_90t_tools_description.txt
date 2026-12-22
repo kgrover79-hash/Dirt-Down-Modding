@@ -3,8 +3,8 @@
 Three heavy tools for 90 tonne class excavators in Dirt Town. Each one hangs on an S70 quick coupler, so a machine with a coupler can pick it up, work it and set it down again with the Attachment lock. You'll find them at the station among the attachments.
 
 [list]
-[*][b]90t rock bucket[/b] (5.6 t): a narrow, heavy bucket with sharp teeth for hard digging and rock
-[*][b]90t sorting bucket[/b] (4.2 t): a ribbed skeleton bucket that lets loose dirt fall through and keeps the rocks, for sorting rock out of a pile
+[*][b]90t rock bucket 4.5 m3 / 5.9 yd3[/b] (5.6 t): a narrow, heavy bucket with sharp teeth for hard digging and rock
+[*][b]90t sorting bucket 5.5 m3 / 7.1 yd3[/b] (4.2 t): a yellow grid bucket that lets loose dirt fall through and keeps the rocks, for sorting rock out of a pile
 [*][b]90t rock claw[/b]: a rotating claw for picking up, turning and placing boulders
 [/list]
 

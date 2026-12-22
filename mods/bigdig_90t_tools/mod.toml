@@ -2,7 +2,7 @@ format = 2
 id = "bigdig_90t_tools"
 name = "90t excavator tools (S70)"
 author = "Big Dig"
-version = 11
+version = 13
 
 [[item]]
 id = "t90_rock_bucket"
