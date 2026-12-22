@@ -1,0 +1,473 @@
+name = "Big Dig 352 CAT"
+
+[scripts]
+render = "bigdig352_render.luau"
+cab = "bigdig352_cab.luau"
+step = "bigdig352_step.luau"
+
+[model]
+leave_out_named = ["bucket"]   # the bucket is a tool of its own and draws itself
+leave_out = ["bd_ladder", "cab_scr3_house", "cab_scr3_tl", "cab_scr3_tr"]
+lit = ["cab_scr", "cab_scr_rpm", "cab_scr_spd", "cab_scr_fuel", "cab_scr_temp", "cab_scr_hyd", "cab_scr_gear", "cab_scr_gnum", "cab_scr_att", "cab_scr_t1", "cab_scr_t2", "beacon_rot_1", "beacon_rot_2", "lit_ext", "cab_lit", "lamp_brake_l", "lamp_ind_l", "lamp_rev_l", "lamp_brake_r", "lamp_ind_r", "lamp_rev_r", "cab_scr2", "cab_scr2_boom", "cab_scr2_stick", "cab_scr2_bkt", "cab_scr3"]
+file = "bigdig352.mesh"
+axes = ["left", "up", "forward"]
+rig = "bigdig352_rig.toml"
+walk = "bigdig352.walk.toml"
+inside = ["cab_", "bd_wiper"]
+
+[[body]]
+name = "frame"
+part = "base"
+mass = 30524.6   # the 395's share of the 352's 49.1 t on the coupler
+shape = [{ box = [0.8676, 0.253701, 2.241024], at = [0.0, 0.718819, 0.0], ground = false }, { box = [0.45, 0.211417, 2.19874], at = [1.353, 0.549685, 0.0], ground = false }, { box = [0.45, 0.211417, 2.19874], at = [-1.353, 0.549685, 0.0], ground = false }]
+friction = 0.05
+center_of_mass = [0.0, 0.435034, -0.111979]
+inertia = [153000, 207000, 81000]
+
+[[body]]
+name = "house"
+part = "house"
+drawn = "joint"          # drawn off its joint, as the game draws its excavator (multiplayer)
+sleeps = false
+solver = { velocity_steps = 40, position_steps = 8 }
+origin = [0.0, 1.119666, -0.006215]
+mass = 14805.4   # the 395's share of the 352's 49.1 t on the coupler
+shape = [{ box = [0.43355, 0.51683, 0.714008], at = [-1.069545, 2.22287, -0.253782], ground = true }, { box = [0.464306, 0.335909, 0.501629], at = [-1.045035, 1.749435, 1.03276], ground = true }, { box = [0.423262, 0.858372, 1.050253], at = [-1.082982, 2.278228, -2.022032], ground = true }, { box = [1.030237, 0.131596, 0.924112], at = [0.372957, 1.821248, -0.876381], ground = true }, { box = [1.022258, 0.569406, 0.162154], at = [0.38681, 2.258666, -0.785103], ground = true }, { box = [1.083234, 0.73746, 0.653246], at = [0.424533, 2.417596, -2.419708], ground = true }, { box = [0.472376, 0.853154, 0.708474], at = [1.075804, 2.262923, 1.058716], ground = true }, { box = [1.52298, 0.950518, 0.454463], at = [0.0, 2.348298, -3.23562], ground = true }]
+friction = 0.05
+center_of_mass = [0.0, 2.131791, -1.980992]
+
+[[body]]
+name = "boom"
+part = "boom"
+drawn = "joint"          # drawn off its joint, as the game draws its excavator (multiplayer)
+sleeps = false
+solver = { velocity_steps = 40, position_steps = 8 }
+origin = [0.0, 2.357979, 0.211558]
+mass = 1606.5   # the 395's share of the 352's 49.1 t on the coupler
+shape = [{ box = [0.459, 0.678473, 0.64313], at = [0.0, 2.814951, 0.639178], ground = true }, { box = [0.408239, 0.858571, 0.64313], at = [0.0, 3.491545, 1.925439], ground = true }, { box = [0.430646, 0.737687, 0.64313], at = [0.0, 3.67911, 3.211698], ground = true }, { box = [0.421628, 0.76363, 0.64313], at = [0.0, 3.513113, 4.497959], ground = true }, { box = [0.459, 0.439736, 0.64313], at = [0.0, 2.731455, 5.78422], ground = true }, { box = [0.459, 0.809033, 0.64313], at = [0.0, 2.087863, 7.07048], ground = true }]
+
+[[body]]
+name = "stick"
+part = "stick"
+drawn = "joint"          # drawn off its joint, as the game draws its excavator (multiplayer)
+sleeps = false
+solver = { velocity_steps = 40, position_steps = 8 }
+origin = [0.0, 2.357979, 7.111558]
+mass = 1039.5   # the 395's share of the 352's 49.1 t on the coupler
+shape = [{ box = [0.236235, 0.459994, 0.703032], at = [0.0, 2.765938, 6.299701], ground = true }, { box = [0.326344, 0.629024, 0.703032], at = [0.0, 2.779919, 7.705767], ground = true }, { box = [0.3655, 0.384786, 0.703032], at = [0.0, 2.567758, 9.111832], ground = true }, { box = [0.252096, 0.298875, 0.703032], at = [0.0, 2.478005, 10.517898], ground = true }]
+
+[[body]]
+name = "coupler"
+part = "coupler"          # the 395's own drawn quick coupler
+tool_coat = true          # the coupler wears the pinned tool's coat, as the game's excavator's does
+origin = [0.0, 2.357979, 11.011558]
+mass = 1060   # the Cat pin grabber coupler (352 sheet)
+bears = true              # the game's coupler: Excavator::soilTools
+friction = 0.2
+sleeps = false            # as the game's own coupler body (an empty coupler chattered without, Volvo v45)
+solver = { velocity_steps = 40, position_steps = 8 }
+
+[[body]]
+name = "rocker"
+part = "rocker"
+drawn = "joint"          # drawn off its joint, as the game draws its excavator (multiplayer)
+sleeps = false
+solver = { velocity_steps = 40, position_steps = 8 }
+origin = [0.0, 2.405423, 10.333883]
+mass = 60
+center_of_mass = [0.0, 2.405423, 10.333883]
+inertia = [150, 150, 150]
+shape = [{ ground = false, box = [0.06, 0.06, 0.06], at = [0.0, 2.405423, 10.333883] }]
+
+[[joint]]
+name = "slew_joint"
+kind = "hinge"
+parent = "frame"
+child = "house"
+at = [0.0, 1.119666, -0.006215]
+axis = [0, -1, 0]
+turns = true             # the game's own slew ring: turns for ever (was five chained hinges)
+
+[[joint]]
+name = "boom_joint"
+kind = "hinge"
+parent = "house"
+child = "boom"
+at = [0.0, 2.357979, 0.211558]
+axis = [-1, 0, 0]
+min_deg = -45
+max_deg = 65
+start_deg = 45   # spawns with the stick near plumb and the coupler pin 3.35 m up, a GD 2050 clear under it
+
+[[joint]]
+name = "stick_joint"
+kind = "hinge"
+parent = "boom"
+child = "stick"
+at = [0.0, 2.357979, 7.111558]
+axis = [1, 0, 0]
+min_deg = 40   # v34: the stick heel clears the boom from here out (measured on the mesh); the 12-20 build takes a stop over 0
+max_deg = 130
+start_deg = 129   # spawns with the stick near plumb and the coupler pin 3.35 m up, a GD 2050 clear under it
+
+[[joint]]
+name = "bucket_joint"
+kind = "hinge"
+parent = "stick"
+child = "coupler"
+at = [0.0, 2.357979, 11.011558]
+axis = [1, 0, 0]
+min_deg = -40
+max_deg = 120
+start_deg = 100.0   # spawns with the stick straight down and the empty coupler 3.3 m up (coupler_395.py)
+
+[[ram]]
+name = "slew_ram"
+hung_reach = 11.019558   # the pinned tool and its load carried here
+joint = "slew_joint"
+pump = "pump"
+rate_deg = 49.8   # the Cat 352 sheet's 8.3 rpm swing
+relief = 1045000   # the 395's, by swing torque 189 / 362 kN m
+brake = 5220000
+
+[[ram]]
+name = "boom_ram"
+hung_reach = 6.9   # the pinned tool and its load carried here
+float_relief = 20000           # boom float: no pressure either way, the arm rests on its weight
+joint = "boom_joint"
+pump = "pump"
+ask = "lift.value"
+rate_deg = 20.0   # 352: two 170 mm boom cylinders on both pumps (779 L/min)
+inertia = 30000
+force = 277000   # the 395's by boom bore (170/210)^2 and the shorter arm
+lever = 10.8
+
+[[ram]]
+name = "stick_ram"
+hung_reach = 3.9   # the pinned tool and its load carried here
+joint = "stick_joint"
+pump = "pump"
+ask = "reach.value"
+rate_deg = 34.0   # 352: 190 mm stick cylinder
+inertia = 12000
+force = 183000   # Cat 352 ISO stick digging force, R3.9TB
+lever = 5.79   # the stick plus the 352's 1.89 m tip radius
+
+[[ram]]
+name = "bucket_ram"
+joint = "bucket_joint"
+pump = "pump"
+ask = "tilt.value"
+rate_deg = 48.0   # 352: 160 mm TB bucket cylinder
+inertia = 182.0   # as the coupler ram of the game: the coupler about its pin (1100 x 0.4068^2)
+rise_s = 0.25
+force = 267000   # Cat 352 ISO bucket digging force
+lever = 1.89   # the 352's bucket tip radius
+
+[[track_pair]]
+name = "tracks"
+x = 1.37   # the 352's 2740 mm gauge
+axle_y = 0.312898   # the shoes' bottoms on the ground
+stations = 9
+spacing = 0.507402
+radius = 0.304441
+width = 0.9
+longitudinal_friction = 2.25
+lateral_friction = 0.85
+keyed = 1.0
+shear_gain = 1.5
+flat_length = 0.60
+wear = 3
+rolling_resistance = 0.04
+compact_depth = 0.30
+ground_hold = 2.0   # 12-21: the game's excavator's: each station holds the ground as it starts to lift (no rocking onto the track ends)
+bearing_rows = true   # 12-21: the game's excavator's: the tracks answer the arm's push on the same tick (no bounce)
+
+[[seat]]
+name = "seat"
+float = "float"                  # the seat's Float: boom float (float_park.py)
+body = "house"
+part = "cab_seat_sprung"
+spring = { hz = 1.6, damping = 0.35, travel = 0.03 }
+eye = [1.104147, 2.572196, 0.991365]
+fov_deg = 80
+
+[[engine]]
+name = "engine"
+seat = "seat"
+idle_rpm = 900
+rated_rpm = 1700   # Cat 352: C13B, 330 kW net at 1700 rpm
+power = 384000   # the 395's 470 kW by net power 330 / 404 kW
+start_s = 1.5
+governor = { range = "range.position", range_rpm = [1400, 1400], demand = "pump.ask", load_rpm = 400, demand_free = 0.3, demand_full = 0.75 }
+
+[[pump]]
+name = "pump"
+engine = "engine"
+power = 261000   # the 395's 320 kW by net power 330 / 404 kW; 2 x 389 L/min at 35 MPa
+                 # so two at once slow down (an empty boom raise ~190 kW fits; a loaded one ~456 kW runs at ~70 %)
+swash_s = 0.3    # 12-21: the game's excavator's new pump_s
+
+[[hydrostatic_drive]]
+name = "drive"
+brake = "park.value"           # the travel motors' spring brake, on with the levers at rest
+engine = "engine"
+tracks = "tracks"
+top_speed = 3.595109   # the 395's, by travel speed 4.5 / 4.6 km/h
+rimpull = 700000   # the 395's 1.37 x weight (Cat drawbar pull 351 kN)
+pivot_speed = 0.975
+turn_speed = 0.75
+stroke_s = 0.52
+brake_rise_s = 0.1
+left = "track_l.value"
+right = "track_r.value"
+range = { share = "range.value" }
+
+[[control]]
+name = "wipers"
+label = "Wipers"
+kind = "toggle"
+key = "V"
+
+[[control]]
+name = "range"
+kind = "select"
+positions = [0.5, 0.75]
+start = 0
+
+[[control]]
+name = "track_l"
+label = "Left track"
+kind = "axis"
+ends = ["back", "forward"]
+key = ["Up / Down", "Right / Left"]
+pad = "LT / LB"
+stick = "left button 1 / left button 2"
+
+[[control]]
+name = "track_r"
+label = "Right track"
+kind = "axis"
+ends = ["back", "forward"]
+key = ["Up / Down", "Left / Right"]
+pad = "RT / RB"
+stick = "right button 1 / right button 2"
+
+[[control]]
+name = "slew"
+label = "Swing"
+kind = "axis"
+ends = ["left", "right"]
+key = "D / A"
+pad = "LS x"
+stick = "left x"
+
+[[control]]
+name = "lift"
+label = "Boom"
+kind = "axis"
+ends = ["down", "up"]
+key = "K / I"
+pad = "RS y"
+stick = "right y"
+
+[[control]]
+name = "reach"
+label = "Stick"
+kind = "axis"
+ends = ["out", "in"]
+key = "S / W"
+pad = "LS y"
+stick = "left y"
+
+[[control]]
+name = "tilt"
+label = "Bucket"
+kind = "axis"
+ends = ["dump", "curl"]
+key = ["J / L", "LMB / RMB"]
+pad = "-RS x"
+stick = "-right x"
+
+[[engine_voice]]
+name = "moteur"
+engine = "engine"
+gain = 0.0
+load_lift = 0.45
+cylinders = 6
+samples = [{ file = "moteur_1.wav", rpm = 1000 }, { file = "moteur_2.wav", rpm = 1473, at_rpm = 1500 }, { file = "moteur_3.wav", rpm = 1745, at_rpm = 1800 }]
+sample_gain = 1.57
+sample_load_db = 3.0
+start = { file = "excavator_start.wav", gain = 1.6, fade_s = 0.5 }
+
+[[pump_voice]]
+pump = "pump"
+relief = { file = "relief_valve_hiss.wav", gain = 0.275 }
+whine = true
+
+[[track_voice]]
+speeds = { left = "drive.left_speed", right = "drive.right_speed" }
+hits = ["excavator_track_hit_1.wav", "excavator_track_hit_2.wav", "excavator_track_hit_3.wav", "excavator_track_hit_4.wav", "excavator_track_hit_5.wav", "excavator_track_hit_6.wav", "excavator_track_hit_7.wav", "excavator_track_hit_8.wav", "excavator_track_hit_9.wav", "excavator_track_hit_10.wav", "excavator_track_hit_11.wav", "excavator_track_hit_12.wav", "excavator_track_hit_13.wav", "excavator_track_hit_14.wav", "excavator_track_hit_15.wav", "excavator_track_hit_16.wav", "excavator_track_hit_17.wav", "excavator_track_hit_18.wav", "excavator_track_hit_19.wav", "excavator_track_hit_20.wav", "excavator_track_hit_21.wav", "excavator_track_hit_22.wav", "excavator_track_hit_23.wav", "excavator_track_hit_24.wav"]
+beds = [{ file = "excavator_track_bed_1.wav", speed = 1.5 }]
+hit_gain = 1.0
+bed_gain = 2.0
+bed_stretch = 1.25
+full_speed = 1.5
+pick_spread = 0.35
+pitch_spread = 0.075
+level_spread_db = 2.0
+asphalt_hz = 20000
+dirt_hz = 5000
+grass_hz = 4500
+gravel_hz = 8000
+mud_hz = 2500
+snow_hz = 3000
+asphalt_gain = 2.0
+gravel_gain = 1.4
+
+[[klonk]]
+name = "klonk"
+files = ["excavator_klonk_3.wav", "excavator_klonk_8.wav", "excavator_klonk_7.wav", "excavator_klonk_1.wav", "excavator_klonk_6.wav", "excavator_klonk_2.wav", "excavator_klonk_4.wav", "excavator_klonk_on_hard.wav", "excavator_klonk_5.wav"]
+spread = 0.35
+rattle_s = 0.12
+gain = 1.5
+pitch = 0.2
+
+[[horn]]
+file = "LockChime.wav"
+release_s = 2.0
+
+[[joint]]
+name = "rocker_joint"
+kind = "hinge"
+parent = "stick"
+child = "rocker"
+at = [0.0, 2.405423, 10.333883]
+axis = [1, 0, 0]
+min_deg = -175
+max_deg = 175
+
+[[ram]]
+name = "rocker_ram"
+joint = "rocker_joint"
+pump = "pump"
+rate_deg = 200.000
+relief = 30000
+
+[[grade_hold]]
+name = "hold"
+body = "house"
+edge = "pinned"   # the lip of the tool the coupler pins
+engine = "engine"
+step = 0.02
+offset_max = 3.0
+servo = { drives = "boom_ram", keeps = "bucket_ram", slows = "stick_ram", gain = 2, release = 0.2, press = 300000 }   # v42: the game excavator's grade servo (the kit example's)
+
+[[screen]]
+name = "grade_screen"
+anchor = "cab_fittings"
+needle = "cab_grade_needle"
+from_needle = [-0.066198, 0.046118, 0.00308]
+half = [0.091985, 0.06152]
+hold = "hold"
+rev = "engine.rpm"
+rev_full = 2200
+gauge_s = 0.15
+
+[[light_bar]]
+screen = "grade_screen"
+hold = "hold"
+end = "left"
+at = [-0.10756, 0.0, 0.00352]
+turn_deg = 0
+height = 0.123039
+width = 0.017602
+step = 0.026403
+
+[[light_bar]]
+screen = "grade_screen"
+hold = "hold"
+end = "right"
+at = [0.10756, 0.0, 0.00352]
+turn_deg = 0
+height = 0.123039
+width = 0.017602
+step = 0.026403
+
+[[recovery]]
+body = "rocker"
+side = "front"
+at = [0.0025, 3.596379, 10.999206]
+through = [0.0000, -0.5394, 0.8420]
+face = [0.0000, 0.8420, 0.5394]
+drawn = false
+name = "link_clevis"
+
+[[recovery]]
+body = "coupler"
+side = "front"
+at = [0.232, 3.313779, 11.524606]
+through = [0.0000, -0.3401, 0.9404]
+face = [0.0000, 0.9404, 0.3401]
+drawn = false
+name = "coupler_clevis"
+
+[[recovery]]
+body = "frame"
+side = "front"
+at = [-0.006828, 0.813534, 1.164402]
+through = [1.0000, 0.0000, 0.0000]
+face = [0.0000, 0.0000, 1.0000]
+drawn = false
+name = "clevis"
+
+[[recovery]]
+body = "frame"
+side = "rear"
+at = [0.007953, 0.813534, -1.168969]
+through = [1.0000, 0.0000, 0.0000]
+face = [0.0000, 0.0000, -1.0000]
+drawn = false
+name = "clevis"
+
+# ---- Boom float and the travel parking brake (float_park.py) ----
+[[control]]
+name = "float"
+label = "Boom float"
+kind = "toggle"
+key = "N"
+pad = "LS click"
+stick = "right button 4"
+
+# 1 while the travel brake is on: set by the step script, read by the drive's brake
+[[value]]
+name = "park"
+
+# ---- The arm held in the house's plane, as the game's excavator's (v41, tools/coupler_395.py) ----
+[[plane]]
+name = "plane_stick"
+parent = "house"
+child = "stick"
+at = [0.0, 2.357979, 7.111558]
+normal = [1.0, 0.0, 0.0]
+
+[[plane]]
+name = "plane_coupler"
+parent = "house"
+child = "coupler"
+at = [0.0, 2.357979, 11.011558]
+normal = [1.0, 0.0, 0.0]
+
+# ---- The S70 quick coupler (v41, tools/coupler_395.py) ----
+[[control]]
+name = "lock"
+label = "Attachment lock"
+kind = "press"
+key = "Y"
+pad = "d-pad left"
+
+[coupler]
+body = "coupler"
+ram = "bucket_ram"
+lock = "lock.value"
+meets = ["boom", "house"]

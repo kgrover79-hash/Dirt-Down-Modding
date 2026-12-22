@@ -85,16 +85,22 @@ def convert(path):
             ln += "\nrot_deg = [%s, 0.0, 0.0]   # the model turned with the body into the game's bucket frame (bucket_frame.py)" % f(th_deg)
         out.append(ln)
     text = "\n".join(out)
+    bucket, tip_y, tip_z, bot, back = bucket_table(tomllib.loads(text)["body"][0]["shape"])
+    text = text.replace("\n[s_pins]", bucket + "\n[s_pins]", 1)
+    open(path, "w", encoding="utf-8", newline="\n").write(text)
+    print("%s: turned %.2f deg, lip tip y %.3f z %.3f, shell bottom %.3f, back %.3f" % (path, th_deg, tip_y, tip_z, bot, back))
 
-    # -- the [bucket] load box off the turned shell, in the kit digging bucket's proportions
-    # (measured there: floor 0.704 of the way from the lip to the shell's bottom, the guard's back 0.337 and front 0.174,
-    # the back plate's face 0.054 of the shell's length ahead of its rearmost point, lip_z 0.055 short of the tip)
-    nb = tomllib.loads(text)["body"][0]
+
+def bucket_table(shapes):
+    """The [bucket] load box off a shell already in the game's bucket frame, in the kit digging bucket's proportions
+    (measured there: floor 0.704 of the way from the lip to the shell's bottom, the guard's back 0.337 and front 0.174,
+    the back plate's face 0.054 of the shell's length ahead of its rearmost point, lip_z 0.055 short of the tip).
+    Returns (text, tip_y, tip_z, shell bottom y, back z)."""
     pts, side = [], []
-    for sh in nb["shape"]:
+    for sh in shapes:
         hx, hy, hz = sh["box"]
         x0, y0, z0 = sh["at"]
-        r = math.radians(sh["rot_deg"][0])
+        r = math.radians(sh.get("rot_deg", [0.0])[0])
         if abs(x0) > 0.3:
             side.append(abs(x0) - hx)
             continue
@@ -126,9 +132,7 @@ strike_lip = [%s, %s]
 """ % (f(plate_hx * 1.06), f(lip_z), f(tip_y - floor_y), f(max(side) * 1.024 if side else plate_hx),
        f(floor_y), f(back_z), f(lip_z), f(back + 0.0074), f(tip_y - 0.337 * span), f(back_z), f(tip_y - 0.174 * span),
        f(lip_z), f(tip_y))
-    text = text.replace("\n[s_pins]", bucket + "\n[s_pins]", 1)
-    open(path, "w", encoding="utf-8", newline="\n").write(text)
-    print("%s: turned %.2f deg, lip tip y %.3f z %.3f, shell bottom %.3f, back %.3f" % (path, th_deg, tip_y, tip_z, bot, back))
+    return bucket, tip_y, tip_z, bot, back
 
 
 if __name__ == "__main__":

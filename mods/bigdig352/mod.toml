@@ -1,0 +1,25 @@
+format = 2
+id = "bigdig352"
+name = "Big Dig 352 (CAT Yellow)"
+author = "Big Dig; inspired by Roughneck Modding Crew's CAT 395"
+version = 1
+
+[[item]]
+id = "bigdig352"
+file = "bigdig352.toml"
+
+[[item]]
+id = "bigdig352_hd_bucket"
+file = "bd352_hd_bucket.toml"
+
+[[item]]
+id = "bigdig352_sd_bucket"
+file = "bd352_sd_bucket.toml"
+
+[[item]]
+id = "bigdig352_gd1750_bucket"
+file = "bd352_gd1750_bucket.toml"
+
+[[item]]
+id = "bigdig352_gd2050_bucket"
+file = "bd352_gd2050_bucket.toml"

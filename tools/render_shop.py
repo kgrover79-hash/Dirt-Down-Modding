@@ -112,6 +112,16 @@ def aim_cylinders(parts, R, O, R0, O0, cylinders):
         # the shaft stretched along its +z by the pins' distance less the barrel's length (game guide)
         stretch = max(np.linalg.norm(end - base) - float(cy.get("barrel_length_m", 0.0)), 0.0)
         R[sh], O[sh] = frame(base - end) @ np.diag([1.0, 1.0, stretch]), end
+        repose_below(parts, R, O, bar)        # what hangs from the barrel rides it (a hose's fitting)
+
+
+def repose_below(parts, R, O, top):
+    """every part hanging from `top` placed again off its parent, once `top` itself was moved"""
+    kids = [i for i, p in enumerate(parts) if p["parent"] == top]
+    for i in kids:
+        R[i] = R[top] @ parts[i]["rot"]
+        O[i] = O[top] + R[top] @ parts[i]["pivot"]
+        repose_below(parts, R, O, i)
 
 
 def place_road_wheels(parts, R, O, road_wheels, wheel_spots):
@@ -126,6 +136,99 @@ def place_road_wheels(parts, R, O, road_wheels, wheel_spots):
 
 
 LEAVE_OUT = []
+PLACED = {}          # part name -> (rotation, origin) in the model, as last posed by world_triangles
+
+
+def tube(c, r, col):
+    """a round tube of 8 sides along the polyline c (n,3)"""
+    P, N, C = [], [], []
+    rings = []
+    for i in range(len(c)):
+        tg = c[min(i + 1, len(c) - 1)] - c[max(i - 1, 0)]
+        tg = tg / max(np.linalg.norm(tg), 1e-9)
+        u = np.cross(tg, [0, 1, 0] if abs(tg[1]) < 0.9 else [1, 0, 0]); u /= np.linalg.norm(u)
+        v = np.cross(tg, u)
+        rings.append([(c[i] + r * (math.cos(k * math.pi / 4) * u + math.sin(k * math.pi / 4) * v),
+                       math.cos(k * math.pi / 4) * u + math.sin(k * math.pi / 4) * v) for k in range(8)])
+    for i in range(len(rings) - 1):
+        for k in range(8):
+            q = [rings[i][k], rings[i + 1][k], rings[i + 1][(k + 1) % 8], rings[i][(k + 1) % 8]]
+            for tri in ((q[0], q[2], q[1]), (q[0], q[3], q[2])):
+                P.append([x[0] for x in tri]); N.append([x[1] for x in tri]); C.append(col)
+    return P, N, C
+
+
+def rig_hose_triangles(hoses, colour=(0.07, 0.07, 0.075)):
+    """the rig file's skinned [[hose]] rows as the game lays them: each point carried by its two anchors' motion since
+    rest (their pose now times the row's inverse of their rest pose), blended from the first's to the second's as the
+    point's x runs from weight_min to weight_max"""
+    P, N, C = [], [], []
+    for h in hoses:
+        if any(n not in PLACED for n in h["anchors"]):
+            continue
+        Ms = []
+        for n, inv in zip(h["anchors"], (h["inverse0"], h["inverse1"])):
+            R, O = PLACED[n]
+            M = np.eye(4); M[:3, :3], M[:3, 3] = R, O
+            Ms.append(M @ np.array(inv, float).reshape(4, 4).T)
+        pts = []
+        for p in h["points"]:
+            w = min(max((p[0] - h["weight_min"]) / max(h["weight_max"] - h["weight_min"], 1e-9), 0.0), 1.0)
+            B = (1 - w) * Ms[0] + w * Ms[1]
+            pts.append(B[:3, :3] @ np.array(p) + B[:3, 3])
+        tp, tn, tc = tube(np.array(pts), h.get("radius", 0.015), np.array(colour))
+        P += tp; N += tn; C += tc
+    if not P:
+        return np.zeros((0, 3, 3)), np.zeros((0, 3, 3)), np.zeros((0, 3))
+    return np.array(P), np.array(N), np.array(C)
+
+
+def hose_triangles(hoses, look):
+    """the item file's [[hose]] rows as tubes, roughly as the game lays them: a cubic curve out of each fitting along
+    its `out` (`handle` of the fittings' distance), the middle let down until the curve is the hose's `length`"""
+    P, N, C = [], [], []
+    handle = look.get("handle", 0.4)
+    colour = np.array(look.get("color", [0.07, 0.07, 0.075]))
+    for h in hoses:
+        if h["from"] not in PLACED or h["to"] not in PLACED:
+            continue
+        Ra, Oa = PLACED[h["from"]]; Rb, Ob = PLACED[h["to"]]
+        a = Oa + Ra @ np.array(h["at"], float); b = Ob + Rb @ np.array(h["to_at"], float)
+        da = Ra @ np.array(h["out"], float); db = Rb @ np.array(h["to_out"], float)
+        da /= np.linalg.norm(da); db /= np.linalg.norm(db)
+        d = np.linalg.norm(b - a)
+        t = np.linspace(0, 1, 25)[:, None]
+
+        def curve(drop):
+            p1 = a + da * handle * d - [0, drop, 0]; p2 = b + db * handle * d - [0, drop, 0]
+            return (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t ** 2 * p2 + t ** 3 * b
+
+        lo, hi = 0.0, 4.0
+        for _ in range(30):
+            mid = (lo + hi) / 2
+            if np.linalg.norm(np.diff(curve(mid), axis=0), axis=1).sum() < h["length"]:
+                lo = mid
+            else:
+                hi = mid
+        c = curve(lo)
+        r = h.get("radius", 0) or look.get("radius", 0.022)
+        col = np.array(h.get("guard_color", look.get("guard_color", [0.95, 0.72, 0.08]))) if h.get("guard") else colour
+        rings = []
+        for i in range(len(c)):
+            tg = c[min(i + 1, len(c) - 1)] - c[max(i - 1, 0)]
+            tg /= np.linalg.norm(tg)
+            u = np.cross(tg, [0, 1, 0] if abs(tg[1]) < 0.9 else [1, 0, 0]); u /= np.linalg.norm(u)
+            v = np.cross(tg, u)
+            rings.append([(c[i] + r * (math.cos(k * math.pi / 4) * u + math.sin(k * math.pi / 4) * v),
+                           math.cos(k * math.pi / 4) * u + math.sin(k * math.pi / 4) * v) for k in range(8)])
+        for i in range(len(rings) - 1):
+            for k in range(8):
+                q = [rings[i][k], rings[i + 1][k], rings[i + 1][(k + 1) % 8], rings[i][(k + 1) % 8]]
+                for tri in ((q[0], q[2], q[1]), (q[0], q[3], q[2])):
+                    P.append([x[0] for x in tri]); N.append([x[1] for x in tri]); C.append(col)
+    if not P:
+        return np.zeros((0, 3, 3)), np.zeros((0, 3, 3)), np.zeros((0, 3))
+    return np.array(P), np.array(N), np.array(C)
 
 
 def world_triangles(fn, pose=None, cylinders=(), road_wheels=(), wheel_spots=()):
@@ -139,11 +242,15 @@ def world_triangles(fn, pose=None, cylinders=(), road_wheels=(), wheel_spots=())
     def place(i):
         return R[i], O[i]
 
+    PLACED.clear()
+    PLACED.update({p["name"]: (R[i], O[i]) for i, p in enumerate(parts)})
     P, N, C = [], [], []
     for (pi, mat, i0, ic, v0) in ranges:
         if mat == 5 or ic == 0:          # the closed cab volume is not drawn
             continue
         if any(parts[pi]["name"].startswith(lo) for lo in LEAVE_OUT):   # [model] leave_out
+            continue
+        if parts[pi]["name"] == "hose_segment":   # the rig's hose template, drawn only along its hoses
             continue
         Rm, Om = place(pi)
         tri = idx[i0:i0 + ic].astype(np.int64) + v0
@@ -237,6 +344,14 @@ def main():
 
     W, H = 640 * a.ss, 480 * a.ss
     P, N, C = world_triangles(a.mesh, pose, cylinders, road_wheels, spots)
+    if a.rig and rig.get("hose"):
+        hp, hn, hc = rig_hose_triangles(rig["hose"])
+        if len(hp):
+            P, N, C = np.concatenate([P, hp]), np.concatenate([N, hn]), np.concatenate([C, hc])
+    if a.machine and m.get("hose"):
+        hp, hn, hc = hose_triangles(m["hose"], m.get("hose_look", {}))
+        if len(hp):
+            P, N, C = np.concatenate([P, hp]), np.concatenate([N, hn]), np.concatenate([C, hc])
     if a.flu:
         # a model built forward, left, up (the game's dozer's asset axes): to x left, y up, z forward
         P = P[..., [1, 2, 0]]

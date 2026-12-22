@@ -1,0 +1,738 @@
+
+[path]
+points = [[2.130047, 0.117444], [2.190562, 0.121578], [2.249895, 0.134176], [2.306867, 0.154988], [2.360349, 0.183602], [2.409278, 0.21945], [2.452682, 0.26182], [2.489699, 0.30987], [2.519596, 0.362647], [2.541777, 0.419102], [2.555801, 0.478114], [2.561392, 0.538511], [2.558438, 0.599094], [2.546997, 0.658661], [2.527296, 0.716028], [2.499728, 0.770057], [2.464839, 0.819674], [2.423322, 0.863894], [2.376002, 0.90184], [2.323817, 0.932757], [2.267804, 0.956033], [1.243149, 1.14925], [-1.29781, 1.151934], [-2.320919, 0.94858], [-2.378321, 0.932553], [-2.432779, 0.908343], [-2.483135, 0.876465], [-2.528316, 0.837599], [-2.56736, 0.792572], [-2.599436, 0.742343], [-2.623861, 0.687981], [-2.640116, 0.630643], [-2.647854, 0.57155], [-2.646911, 0.51196], [-2.637305, 0.453141], [-2.619243, 0.396347], [-2.593109, 0.342785], [-2.559458, 0.293597], [-2.519008, 0.249828], [-2.472619, 0.212413], [-2.421279, 0.182146], [-2.366081, 0.159673], [-2.3082, 0.14547], [-1.61567, 0.126188]]
+length = 11.410788
+
+[[track]]
+node = "cat_shoe_l_00"
+side = 1
+phase_m = 0.132684
+
+[[track]]
+node = "cat_shoe_l_01"
+side = 1
+phase_m = 0.398051
+
+[[track]]
+node = "cat_shoe_l_02"
+side = 1
+phase_m = 0.663418
+
+[[track]]
+node = "cat_shoe_l_03"
+side = 1
+phase_m = 0.928785
+
+[[track]]
+node = "cat_shoe_l_04"
+side = 1
+phase_m = 1.194153
+
+[[track]]
+node = "cat_shoe_l_05"
+side = 1
+phase_m = 1.459519
+
+[[track]]
+node = "cat_shoe_l_06"
+side = 1
+phase_m = 1.724886
+
+[[track]]
+node = "cat_shoe_l_07"
+side = 1
+phase_m = 1.990254
+
+[[track]]
+node = "cat_shoe_l_08"
+side = 1
+phase_m = 2.255621
+
+[[track]]
+node = "cat_shoe_l_09"
+side = 1
+phase_m = 2.520988
+
+[[track]]
+node = "cat_shoe_l_10"
+side = 1
+phase_m = 2.786355
+
+[[track]]
+node = "cat_shoe_l_11"
+side = 1
+phase_m = 3.051723
+
+[[track]]
+node = "cat_shoe_l_12"
+side = 1
+phase_m = 3.31709
+
+[[track]]
+node = "cat_shoe_l_13"
+side = 1
+phase_m = 3.582457
+
+[[track]]
+node = "cat_shoe_l_14"
+side = 1
+phase_m = 3.847824
+
+[[track]]
+node = "cat_shoe_l_15"
+side = 1
+phase_m = 4.113191
+
+[[track]]
+node = "cat_shoe_l_16"
+side = 1
+phase_m = 4.378558
+
+[[track]]
+node = "cat_shoe_l_17"
+side = 1
+phase_m = 4.643925
+
+[[track]]
+node = "cat_shoe_l_18"
+side = 1
+phase_m = 4.909293
+
+[[track]]
+node = "cat_shoe_l_19"
+side = 1
+phase_m = 5.17466
+
+[[track]]
+node = "cat_shoe_l_20"
+side = 1
+phase_m = 5.440027
+
+[[track]]
+node = "cat_shoe_l_21"
+side = 1
+phase_m = 5.705394
+
+[[track]]
+node = "cat_shoe_l_22"
+side = 1
+phase_m = 5.970762
+
+[[track]]
+node = "cat_shoe_l_23"
+side = 1
+phase_m = 6.236129
+
+[[track]]
+node = "cat_shoe_l_24"
+side = 1
+phase_m = 6.501495
+
+[[track]]
+node = "cat_shoe_l_25"
+side = 1
+phase_m = 6.766863
+
+[[track]]
+node = "cat_shoe_l_26"
+side = 1
+phase_m = 7.03223
+
+[[track]]
+node = "cat_shoe_l_27"
+side = 1
+phase_m = 7.297597
+
+[[track]]
+node = "cat_shoe_l_28"
+side = 1
+phase_m = 7.562964
+
+[[track]]
+node = "cat_shoe_l_29"
+side = 1
+phase_m = 7.828332
+
+[[track]]
+node = "cat_shoe_l_30"
+side = 1
+phase_m = 8.093699
+
+[[track]]
+node = "cat_shoe_l_31"
+side = 1
+phase_m = 8.359066
+
+[[track]]
+node = "cat_shoe_l_32"
+side = 1
+phase_m = 8.624433
+
+[[track]]
+node = "cat_shoe_l_33"
+side = 1
+phase_m = 8.8898
+
+[[track]]
+node = "cat_shoe_l_34"
+side = 1
+phase_m = 9.155168
+
+[[track]]
+node = "cat_shoe_l_35"
+side = 1
+phase_m = 9.420534
+
+[[track]]
+node = "cat_shoe_l_36"
+side = 1
+phase_m = 9.685902
+
+[[track]]
+node = "cat_shoe_l_37"
+side = 1
+phase_m = 9.951269
+
+[[track]]
+node = "cat_shoe_l_38"
+side = 1
+phase_m = 10.216636
+
+[[track]]
+node = "cat_shoe_l_39"
+side = 1
+phase_m = 10.482003
+
+[[track]]
+node = "cat_shoe_l_40"
+side = 1
+phase_m = 10.747371
+
+[[track]]
+node = "cat_shoe_l_41"
+side = 1
+phase_m = 11.012738
+
+[[track]]
+node = "cat_shoe_l_42"
+side = 1
+phase_m = 11.278105
+
+[[track]]
+node = "cat_shoe_r_00"
+side = -1
+phase_m = 0.132684
+
+[[track]]
+node = "cat_shoe_r_01"
+side = -1
+phase_m = 0.398051
+
+[[track]]
+node = "cat_shoe_r_02"
+side = -1
+phase_m = 0.663418
+
+[[track]]
+node = "cat_shoe_r_03"
+side = -1
+phase_m = 0.928785
+
+[[track]]
+node = "cat_shoe_r_04"
+side = -1
+phase_m = 1.194153
+
+[[track]]
+node = "cat_shoe_r_05"
+side = -1
+phase_m = 1.459519
+
+[[track]]
+node = "cat_shoe_r_06"
+side = -1
+phase_m = 1.724886
+
+[[track]]
+node = "cat_shoe_r_07"
+side = -1
+phase_m = 1.990254
+
+[[track]]
+node = "cat_shoe_r_08"
+side = -1
+phase_m = 2.255621
+
+[[track]]
+node = "cat_shoe_r_09"
+side = -1
+phase_m = 2.520988
+
+[[track]]
+node = "cat_shoe_r_10"
+side = -1
+phase_m = 2.786355
+
+[[track]]
+node = "cat_shoe_r_11"
+side = -1
+phase_m = 3.051723
+
+[[track]]
+node = "cat_shoe_r_12"
+side = -1
+phase_m = 3.31709
+
+[[track]]
+node = "cat_shoe_r_13"
+side = -1
+phase_m = 3.582457
+
+[[track]]
+node = "cat_shoe_r_14"
+side = -1
+phase_m = 3.847824
+
+[[track]]
+node = "cat_shoe_r_15"
+side = -1
+phase_m = 4.113191
+
+[[track]]
+node = "cat_shoe_r_16"
+side = -1
+phase_m = 4.378558
+
+[[track]]
+node = "cat_shoe_r_17"
+side = -1
+phase_m = 4.643925
+
+[[track]]
+node = "cat_shoe_r_18"
+side = -1
+phase_m = 4.909293
+
+[[track]]
+node = "cat_shoe_r_19"
+side = -1
+phase_m = 5.17466
+
+[[track]]
+node = "cat_shoe_r_20"
+side = -1
+phase_m = 5.440027
+
+[[track]]
+node = "cat_shoe_r_21"
+side = -1
+phase_m = 5.705394
+
+[[track]]
+node = "cat_shoe_r_22"
+side = -1
+phase_m = 5.970762
+
+[[track]]
+node = "cat_shoe_r_23"
+side = -1
+phase_m = 6.236129
+
+[[track]]
+node = "cat_shoe_r_24"
+side = -1
+phase_m = 6.501495
+
+[[track]]
+node = "cat_shoe_r_25"
+side = -1
+phase_m = 6.766863
+
+[[track]]
+node = "cat_shoe_r_26"
+side = -1
+phase_m = 7.03223
+
+[[track]]
+node = "cat_shoe_r_27"
+side = -1
+phase_m = 7.297597
+
+[[track]]
+node = "cat_shoe_r_28"
+side = -1
+phase_m = 7.562964
+
+[[track]]
+node = "cat_shoe_r_29"
+side = -1
+phase_m = 7.828332
+
+[[track]]
+node = "cat_shoe_r_30"
+side = -1
+phase_m = 8.093699
+
+[[track]]
+node = "cat_shoe_r_31"
+side = -1
+phase_m = 8.359066
+
+[[track]]
+node = "cat_shoe_r_32"
+side = -1
+phase_m = 8.624433
+
+[[track]]
+node = "cat_shoe_r_33"
+side = -1
+phase_m = 8.8898
+
+[[track]]
+node = "cat_shoe_r_34"
+side = -1
+phase_m = 9.155168
+
+[[track]]
+node = "cat_shoe_r_35"
+side = -1
+phase_m = 9.420534
+
+[[track]]
+node = "cat_shoe_r_36"
+side = -1
+phase_m = 9.685902
+
+[[track]]
+node = "cat_shoe_r_37"
+side = -1
+phase_m = 9.951269
+
+[[track]]
+node = "cat_shoe_r_38"
+side = -1
+phase_m = 10.216636
+
+[[track]]
+node = "cat_shoe_r_39"
+side = -1
+phase_m = 10.482003
+
+[[track]]
+node = "cat_shoe_r_40"
+side = -1
+phase_m = 10.747371
+
+[[track]]
+node = "cat_shoe_r_41"
+side = -1
+phase_m = 11.012738
+
+[[track]]
+node = "cat_shoe_r_42"
+side = -1
+phase_m = 11.278105
+
+[[wheel]]
+node = "cat_wheel_l_94"
+side = 1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_r_114"
+side = -1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_r_115"
+side = -1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_r_116"
+side = -1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_r_117"
+side = -1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_r_118"
+side = -1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_r_119"
+side = -1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_r_120"
+side = -1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_r_121"
+side = -1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_r_122"
+side = -1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_l_95"
+side = 1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_l_96"
+side = 1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_l_97"
+side = 1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_l_98"
+side = 1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_l_99"
+side = 1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_l_100"
+side = 1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_l_101"
+side = 1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_l_102"
+side = 1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_l_103"
+side = 1
+radius_m = 0.37886
+
+[[wheel]]
+node = "cat_wheel_l_104"
+side = 1
+radius_m = 0.400847
+
+[[wheel]]
+node = "cat_wheel_r_123"
+side = -1
+radius_m = 0.37886
+
+[[wheel]]
+node = "cat_wheel_r_124"
+side = -1
+radius_m = 0.400847
+
+[[wheel]]
+node = "cat_wheel_l_105"
+side = 1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_l_106"
+side = 1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_l_107"
+side = 1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_r_125"
+side = -1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_r_126"
+side = -1
+radius_m = 0.131924
+
+[[wheel]]
+node = "cat_wheel_r_127"
+side = -1
+radius_m = 0.131924
+
+[[cylinder]]
+base = "boom_l_cyl_base"
+end = "boom_l_cyl_end"
+barrel = "boom_barrel_l"
+shaft = "boom_rod_l"
+barrel_length_m = 1.900857
+pin_axis = [1, 0, 0]
+
+[[cylinder]]
+base = "boom_r_cyl_base"
+end = "boom_r_cyl_end"
+barrel = "boom_barrel_r"
+shaft = "boom_rod_r"
+barrel_length_m = 1.900857
+pin_axis = [1, 0, 0]
+
+[[cylinder]]
+base = "stick_cyl_base"
+end = "stick_cyl_end"
+barrel = "stick_barrel"
+shaft = "stick_rod"
+barrel_length_m = 2.256043
+pin_axis = [1, 0, 0]
+
+[[cylinder]]
+base = "bucket_cyl_base"
+end = "bucket_cyl_end"
+barrel = "bucket_barrel"
+shaft = "bucket_rod"
+barrel_length_m = 1.701045
+pin_axis = [1, 0, 0]
+
+[[cylinder]]
+base = "link_base"
+end = "link_pin"
+barrel = "bucket_link"
+shaft = "link_tail"
+barrel_length_m = 0.899526
+pin_axis = [1, 0, 0]
+
+# The 352's hoses (tools/build_bigdig352.py, hose_cylinders): each a cylinder from an empty fitting on one part
+# to one on the next, its shaft the hose, stretched between them as a ram's rod is; the stubs at either end
+# are fixed to their fittings, so a hose always comes straight out of one.
+
+[[cylinder]]  # hose rear_-0.39
+base = "hz_rear_m039_a"
+end = "hz_rear_m039_b"
+barrel = "hz_rear_m039_f"
+shaft = "hz_rear_m039_h"
+barrel_length_m = 0.0
+pin_axis = [1, 0, 0]
+
+[[cylinder]]  # hose rear_-0.25
+base = "hz_rear_m025_a"
+end = "hz_rear_m025_b"
+barrel = "hz_rear_m025_f"
+shaft = "hz_rear_m025_h"
+barrel_length_m = 0.0
+pin_axis = [1, 0, 0]
+
+[[cylinder]]  # hose rear_-0.12
+base = "hz_rear_m012_a"
+end = "hz_rear_m012_b"
+barrel = "hz_rear_m012_f"
+shaft = "hz_rear_m012_h"
+barrel_length_m = 0.0
+pin_axis = [1, 0, 0]
+
+[[cylinder]]  # hose rear_+0.00
+base = "hz_rear_p000_a"
+end = "hz_rear_p000_b"
+barrel = "hz_rear_p000_f"
+shaft = "hz_rear_p000_h"
+barrel_length_m = 0.0
+pin_axis = [1, 0, 0]
+
+[[cylinder]]  # hose rear_+0.12
+base = "hz_rear_p012_a"
+end = "hz_rear_p012_b"
+barrel = "hz_rear_p012_f"
+shaft = "hz_rear_p012_h"
+barrel_length_m = 0.0
+pin_axis = [1, 0, 0]
+
+[[cylinder]]  # hose rear_+0.25
+base = "hz_rear_p025_a"
+end = "hz_rear_p025_b"
+barrel = "hz_rear_p025_f"
+shaft = "hz_rear_p025_h"
+barrel_length_m = 0.0
+pin_axis = [1, 0, 0]
+
+[[cylinder]]  # hose rear_+0.39
+base = "hz_rear_p039_a"
+end = "hz_rear_p039_b"
+barrel = "hz_rear_p039_f"
+shaft = "hz_rear_p039_h"
+barrel_length_m = 0.0
+pin_axis = [1, 0, 0]
+
+[[cylinder]]  # hose front_up_l
+base = "hz_front_up_l_a"
+end = "hz_front_up_l_b"
+barrel = "hz_front_up_l_f"
+shaft = "hz_front_up_l_h"
+barrel_length_m = 0.0
+pin_axis = [1, 0, 0]
+
+[[cylinder]]  # hose front_lo_l
+base = "hz_front_lo_l_a"
+end = "hz_front_lo_l_b"
+barrel = "hz_front_lo_l_f"
+shaft = "hz_front_lo_l_h"
+barrel_length_m = 0.0
+pin_axis = [1, 0, 0]
+
+[[cylinder]]  # hose nose_in_l
+base = "hz_nose_in_l_a"
+end = "hz_nose_in_l_b"
+barrel = "hz_nose_in_l_f"
+shaft = "hz_nose_in_l_h"
+barrel_length_m = 0.0
+pin_axis = [1, 0, 0]
+
+[[cylinder]]  # hose nose_out_l
+base = "hz_nose_out_l_a"
+end = "hz_nose_out_l_b"
+barrel = "hz_nose_out_l_f"
+shaft = "hz_nose_out_l_h"
+barrel_length_m = 0.0
+pin_axis = [1, 0, 0]
+
+[[cylinder]]  # hose front_up_r
+base = "hz_front_up_r_a"
+end = "hz_front_up_r_b"
+barrel = "hz_front_up_r_f"
+shaft = "hz_front_up_r_h"
+barrel_length_m = 0.0
+pin_axis = [1, 0, 0]
+
+[[cylinder]]  # hose front_lo_r
+base = "hz_front_lo_r_a"
+end = "hz_front_lo_r_b"
+barrel = "hz_front_lo_r_f"
+shaft = "hz_front_lo_r_h"
+barrel_length_m = 0.0
+pin_axis = [1, 0, 0]
+
+[[cylinder]]  # hose nose_in_r
+base = "hz_nose_in_r_a"
+end = "hz_nose_in_r_b"
+barrel = "hz_nose_in_r_f"
+shaft = "hz_nose_in_r_h"
+barrel_length_m = 0.0
+pin_axis = [1, 0, 0]
+
+[[cylinder]]  # hose nose_out_r
+base = "hz_nose_out_r_a"
+end = "hz_nose_out_r_b"
+barrel = "hz_nose_out_r_f"
+shaft = "hz_nose_out_r_h"
+barrel_length_m = 0.0
+pin_axis = [1, 0, 0]
