@@ -15,7 +15,10 @@ local DRUM_Z = -0.150                  -- the drum's line
 local HALF_CUT = 1.900
 local PIVOT = { 0.000, -0.100, 4.350 }   -- the conveyor's slew and raise pivot
 local CONV_L = 8.600
-local CONV_P0 = 22.0
+local CONV_P0 = 30.0
+local BEND_S, BEND_R, BEND_DEG = 3.850, 4.000, 16.00   -- v47: the conveyor's curve
+local CHUTE_FROM_Y, CHUTE_FROM_Z = -0.550, 1.400   -- v50: the hidden chutes (see belt)
+local CHUTE_TO_Y, CHUTE_TO_Z = -0.750, 0.700
 local BELT_HALF = 0.55
 local BELT_AREA = 0.30                 -- v26: the belt's load cross-section, m2
 
@@ -32,17 +35,25 @@ local beltDialRam = machine.ram("belt_dial_ram")
 local warnDialRam = machine.ram("warn_dial_ram")
 local millDialRam = machine.ram("mill_switch_ram")
 local hasTerrain = terrain ~= nil and terrain.dig ~= nil and terrain.fill ~= nil and terrain.height ~= nil
-local hasBelt = crusher_rocks ~= nil and crusher_rocks.belt ~= nil and crusher_rocks.open ~= nil
+-- v52: the crusher_rocks code mod is not used, even where it is loaded: the kit belts carry the cut, and its slots
+-- (one more each time the script started, none ever closed: seven in one session) were the likeliest source of the
+-- material that kept pouring at the nose with everything stopped. What the script digs is heaped under the tip.
+local hasBelt = false
 -- v14: the kit's own conveyor and cutting drum. The teeth cut soft ground loose and the drum intake lays it on the kit
 -- belt. Hard ground (below) the script cuts ahead of and under the drum, all but the last LEAVE of it ahead, which the
 -- chisels are left to try; once they are seen to cut a hard material it is left to them as well.
 local loadBelt = machine.belt("load")
+local primaryBelt = machine.belt("primary")       -- v46: the primary conveyor, from the drum to the discharge belt
 local wasBeltStopped = false
 local movingWait = 0
 local intakePaused = false
 local beltStopped = false
 local wasOnBelt = false
+local clearWait = 0          -- v53: seconds the belts still run after B, to empty into the truck
+local CLEAR_S = 8.0
+local wasTransport = false
 local drumIntake = machine.intake("drum")
+local transferIntake = machine.intake("transfer")  -- v46: the primary's head onto the discharge belt
 local drumBody = machine.body("drum_unit")
 -- v22: the hammering tooth bars and their rams, and the bodies whose teeth meet the ground
 local banks = { machine.body("bank_a"), machine.body("bank_b") }
@@ -57,11 +68,11 @@ local BANDS = {
     { dz = 0.55, leave = LEAVE, hardOnly = true },    -- ahead of the teeth: hard ground cut to LEAVE over the drum
     { dz = 0.25, leave = 0, hardOnly = true },        -- under the drum's front and bottom: hard ground cut right down
     { dz = 0.0, leave = 0, hardOnly = true },
-    { dz = -0.45, leave = 0, hardOnly = false },      -- behind it: whatever the teeth left, of any ground
+    { dz = -0.45, leave = 0, hardOnly = true },       -- behind it (v55: left to the teeth too, nothing heaped)
 }
 local TRUST_YIELDS = 20     -- yields on a hard material before the script leaves it to the chisels
 local teethSeen = {}
-local teethCut = {}          -- hard materials the chisels are trusted with
+local teethCut = { asphalt = true, concrete = true, rock = true, quartz = true, ice = true }  -- v53: the chisels cut it all, so it all goes up the belts
 local teethYields = {}       -- yields seen on each hard material
 local contactWait = 0
 local diagLeft = 6          -- v15: the first cells' ground calls, logged
@@ -152,9 +163,24 @@ local function conveyorAxes()
     return dx, dy, dz, ux, uy, uz
 end
 
+-- v47: a point along the conveyor's curved line and up off it, as (a, b) along the foot's line and its up
+local function conveyorLocal(along: number, up: number): (number, number)
+    local th, a, b = 0, along, 0
+    if along > BEND_S then
+        local t = math.min(along - BEND_S, BEND_R * math.rad(BEND_DEG))
+        th = t / BEND_R
+        a, b = BEND_S + BEND_R * math.sin(th), -BEND_R * (1 - math.cos(th))
+        local rest = along - BEND_S - t
+        a += rest * math.cos(th)
+        b -= rest * math.sin(th)
+    end
+    return a + up * math.sin(th), b + up * math.cos(th)
+end
+
 local function conveyorPoint(along: number, up: number)
     local dx, dy, dz, ux, uy, uz = conveyorAxes()
-    return toWorld(PIVOT[1] + dx * along + ux * up, PIVOT[2] + dy * along + uy * up, PIVOT[3] + dz * along + uz * up)
+    local a, b = conveyorLocal(along, up)
+    return toWorld(PIVOT[1] + dx * a + ux * b, PIVOT[2] + dy * a + uy * b, PIVOT[3] + dz * a + uz * b)
 end
 
 -- Queues the cells under the drum's line that have not been queued lately, with the level each is cut to.
@@ -377,23 +403,35 @@ local function lanePoint(along: number, up: number, across: number)
     local dx, dy, dz, ux, uy, uz = conveyorAxes()
     local s = math.rad(machine.joint("conv_swing"))
     local cx, cz = math.cos(s), -math.sin(s)
-    return toWorld(PIVOT[1] + dx * along + ux * up + cx * across, PIVOT[2] + dy * along + uy * up,
-        PIVOT[3] + dz * along + uz * up + cz * across)
+    local a, b = conveyorLocal(along, up)
+    return toWorld(PIVOT[1] + dx * a + ux * b + cx * across, PIVOT[2] + dy * a + uy * b,
+        PIVOT[3] + dz * a + uz * b + cz * across)
 end
 
-local function belt(dt: number)
-    local speed = if machine.running() then beltSpeed() else 0
+-- v50: with the kit's belts (v46: primary and discharge), the code mod's three lanes are no conveyor any more but a
+-- short hidden chute each, ahead of the drum across its width, that lays what the script milled on the ground in the
+-- drum intake's box: the intake takes it up with the rest, so everything rides the kit belts and pours in one stream
+-- at the tip, B and the belt speed governing it all (v12-v49 ran them up the conveyor's line and threw them off the
+-- tip at the dial's speed, whatever B: a second stream). Points in the hull's frame, +z forward; the chute runs
+-- back toward the drum and lets go a little ahead of its front, low in the intake's box at any depth of cut.
+local CHUTE_X = { -1.20, 0.0, 1.20 }
+local CHUTE_FROM = { CHUTE_FROM_Y, CHUTE_FROM_Z }
+local CHUTE_TO = { CHUTE_TO_Y, CHUTE_TO_Z }
+local CHUTE_SPEED = 2.0
+local CHUTE_LAND_S0, CHUTE_LAND_S1 = 0.05, 0.35
+local function belt(dt: number, run: boolean)
+    local speed = if machine.running() and run then CHUTE_SPEED else 0
     local waitingAll = 0
-    for k, across in LANES do
-        local fx, fy, fz = lanePoint(0.5, 0.26, across)
-        local tx, ty, tz = lanePoint(CONV_L, 0.26, across)
-        local ux, uy, uz = lanePoint(0.5, 1.26, across)
+    for k, across in CHUTE_X do
+        local fx, fy, fz = toWorld(across, CHUTE_FROM[1], CHUTE_FROM[2])
+        local tx, ty, tz = toWorld(across, CHUTE_TO[1], CHUTE_TO[2])
+        local ux, uy, uz = toWorld(across, CHUTE_FROM[1] + 1.0, CHUTE_FROM[2])
         ux, uy, uz = ux - fx, uy - fy, uz - fz
         -- each lane takes from the largest lot waiting, as itself (or as gravel where the belt has no such material)
         local lot, id, most = biggestLot()
-        local give = if id ~= nil then math.min(most / (#LANES - k + 1), 0.5) else 0
+        local give = if id ~= nil and speed > 0 then math.min(most / (#CHUTE_X - k + 1), 0.5) else 0
         local ok, taken, _, waiting, poured = pcall(crusher_rocks.belt, slot, k - 1, fx, fy, fz, tx, ty, tz, ux, uy, uz, LANE_HALF, speed, dt, 1,
-            if give > 0 then id else -1, give, LAND_S0, LAND_S1, (fx + tx) / 2, (fy + ty) / 2, (fz + tz) / 2)
+            if give > 0 then id else -1, give, CHUTE_LAND_S0, CHUTE_LAND_S1, (fx + tx) / 2, (fy + ty) / 2, (fz + tz) / 2)
         if not ok then
             warnOnce("belt" .. k, "Conveyor: the crusher_rocks belt " .. tostring(k - 1) .. " refused: " .. tostring(taken))
             if k == 1 then hasBelt = false end
@@ -569,6 +607,43 @@ local rearRam = machine.ram("rear_leg_ram")
 local levelRef: number? = nil
 local levelState = "home"
 local LEVEL_GAIN, LEVEL_BAND = 1.0, 0.05          -- share of the ram's rate a degree, degrees left alone
+-- v55: side to side: the rear axle's roll (rear_steer.roll, +-ROLL_MAX) held so the hull's lean stays where it stood
+-- as the drum went down. rollSign is which way the steer's ask turns the joint; checked as it runs, flipped if wrong.
+local rearRoll = machine.value("rear_roll")
+local ROLL_MAX, ROLL_GAIN, ROLL_BAND = 10.0, 2.5, 0.08   -- v57: gain 4 bounced
+-- v56: the log of v55 showed an ask of -1 standing the joint at +max: so the ask is minus the target's share
+local rollTarget, rollSign, rollRef = 0, -1, nil :: number?
+local rollF: number? = nil
+local rollCheck, rollState = 0, "home"
+local function hullRoll(): number
+    local r = hull:right()
+    return -math.deg(math.asin(math.clamp(r.y, -1, 1)))      -- above zero: the left side is high
+end
+local function levelRoll(dt: number, cutMode: boolean)
+    local raw = hullRoll()
+    if rollF == nil then rollF = raw end
+    rollF = (rollF :: number) + (raw - (rollF :: number)) * math.min(1, dt / 0.5)
+    if not machine.running() then rollState = "engine off"; return end
+    if not cutMode then
+        rollRef = nil
+        rollTarget = if math.abs(rollTarget) < 3 * dt then 0 else rollTarget - math.sign(rollTarget) * 3 * dt
+        rollState = if rollTarget == 0 then "home" else "going home"
+    else
+        if rollRef == nil then rollRef = rollF end
+        local err = (rollF :: number) - (rollRef :: number)     -- above zero: the left side has come up
+        if math.abs(err) > ROLL_BAND then
+            -- the truck's left up on the hull (the joint's plus about +z) lets the hull's left down
+            rollTarget = math.clamp(rollTarget + err * ROLL_GAIN * dt, -ROLL_MAX, ROLL_MAX)
+            -- v57: never more than 3 degrees ahead of where the rear axle stands (it follows the target one for one)
+            local jr = machine.joint("rear_steer.roll")
+            rollTarget = math.clamp(rollTarget, jr - 3, jr + 3)
+            rollState = if err > 0 then "pressing left down" else "pressing right down"
+        else
+            rollState = "level"
+        end
+    end
+    rearRoll:set(rollSign * rollTarget / ROLL_MAX)
+end
 local function levelRear(cutMode: boolean)
     local leg = machine.joint("rear_lift")
     if not machine.running() then
@@ -606,6 +681,7 @@ local function rangeIndex(): number
     return math.clamp(math.floor((share - 0.97) / 0.01 + 0.5) + 1, 1, 4)
 end
 local cruiseOn = false
+local capLogged = -1
 local speedCap: number? = nil         -- v36: the travel speed the cut is held to so the drum takes no more than intake_max
 local function drive(dt: number)
     local r = rangeIndex()
@@ -633,10 +709,15 @@ local function drive(dt: number)
     speedCap = nil
     local depth = -machine.joint("drum_lift")
     if machine.lever("mill") >= 0.5 and machine.lever("transport_mode") < 0.5 and depth > 0.03 then
-        local cap = math.max(0.03, takeRate() * 0.95 / (1.3 * 2 * HALF_CUT * depth))
+        local cap = math.max(0.03, takeRate() * tune.belt_fill / (1.3 * 2 * HALF_CUT * depth))
         if want > cap then
             want = cap
             speedCap = cap
+        end
+        -- v54: log the held speed when it moves, to tune belt_fill by
+        if math.abs(cap - capLogged) > 0.05 then
+            capLogged = cap
+            log(string.format("cut speed held to %.0f m/min: %.2f m deep, belt %.1f m/s, belt_fill %.2f", cap * 60, depth, beltSpeed(), tune.belt_fill))
         end
     end
     local v = machine.forward_speed()
@@ -681,7 +762,7 @@ function step(dt)
             warnOnce("guest", "Milling works only on the host's game")
         else
             machine.toast(string.format("Cutting to %.2f m (Up / Down sets the depth)", cutDepth or tune.cut_depth))
-            if not hasBelt then warnOnce("nobelt", "No crusher_rocks: hard ground the script cuts is heaped at the tip") end
+            if not hasBelt then warnOnce("nobelt", "The chisels cut all the ground: it all goes up the belts") end
         end
     end
     if not on and wasOn and machine.occupied() then machine.toast("Cut off: drum up") end
@@ -695,29 +776,49 @@ function step(dt)
     -- v26: cutting more than the belt carries (a loose cut, 1.3 times the solid) says SLOW DOWN
     if cutting and -lift > 0.03 then
         local cutRate = 1.3 * 2 * HALF_CUT * (-lift) * math.max(0, machine.forward_speed())
-        if cutRate > takeRate() * 0.9 then tooFast = 1.0 end
+        if cutRate > takeRate() * tune.belt_fill then tooFast = 1.0 end
     end
     pulse(dt, cutting and machine.lever("hammer_off") < 0.5)
     local vy = hull:velocity().y
     bounceMax = math.max(bounceMax, math.abs(vy))
     feedDrum(dt, on and not transport)
     levelRear(on and not transport)
+    levelRoll(dt, on and not transport)
     -- v33: B stops the conveyor (its own toggle; N is the drum): what rides it waits there until B runs it again
-    if machine.pressed("conveyor_stop") then beltStopped = not beltStopped end
-    if on and not wasOnBelt then beltStopped = false end      -- the drum going down starts the conveyor
+    -- v53: B stops the drum's take at once but runs the belts CLEAR_S more seconds to empty them into the truck (a
+    -- stopped, raised conveyor's load slid back off its foot at the nose); B again while clearing stops them now
+    local wasClearing = clearWait > 0
+    if machine.pressed("conveyor_stop") then
+        if clearWait > 0 then clearWait = 0
+        elseif beltStopped then beltStopped = false
+        else beltStopped = true; clearWait = CLEAR_S end
+    end
+    if on and not wasOnBelt then beltStopped = false; clearWait = 0 end      -- the drum going down starts the conveyor
     wasOnBelt = on
-    if beltStopped ~= wasBeltStopped and machine.occupied() then
-        machine.toast(if beltStopped then "Conveyor stopped (B runs it)" else "Conveyor running")
+    if transport and not wasTransport then clearWait = CLEAR_S end          -- into transport: empty the belts first
+    wasTransport = transport
+    clearWait = math.max(0, clearWait - dt)
+    local clearing = clearWait > 0
+    if machine.occupied() then
+        if beltStopped ~= wasBeltStopped then
+            machine.toast(if beltStopped then "Conveyor clearing into the truck (B stops it now)" else "Conveyor running")
+        elseif wasClearing and not clearing then
+            machine.toast(if beltStopped then "Conveyor stopped (B runs it)" else "Conveyor stopped")
+        end
     end
     wasBeltStopped = beltStopped
-    loadBelt:run(if machine.running() and not transport and not beltStopped then math.clamp(beltSpeed() / 10, 0, 1) else 0)
+    local beltRuns = machine.running() and ((not transport and not beltStopped) or clearing)
+    local beltShare = if beltRuns then math.clamp(beltSpeed() / 10, 0, 1) else 0
+    loadBelt:run(beltShare)
+    primaryBelt:run(beltShare)          -- v46: both belts together, the transfer taking all it can while they run
+    transferIntake:run(if beltShare > 0 then 1 else 0)
     -- v31: the intake takes no faster than the belt pours (speed x area over its 5000 l/s); taking more queued a
     -- backlog that kept pouring long after the cut stopped
     -- v39: the intake takes only while the machine moves forward (and a second after): stood with the drum down it
     -- took the loose pile round the drum for as long as it stood, and the conveyor poured it out
     if machine.forward_speed() > 0.03 then movingWait = 1.0 else movingWait = math.max(0, movingWait - dt) end
     intakePaused = cutting and movingWait <= 0
-    drumIntake:run(if cutting and not intakePaused then math.clamp(takeRate() / 5.0, 0, 1) else 0)
+    drumIntake:run(if cutting and not intakePaused and not beltStopped then math.clamp(takeRate() / 5.0, 0, 1) else 0)
     if cutting then
         contactWait -= dt
         if contactWait <= 0 then
@@ -732,8 +833,8 @@ function step(dt)
         if hasBelt then
             openSlot(dt)
             -- the turning, lowered drum takes up loose material too, standing or driving
-            if slot ~= nil and on and not transport and machine.running() and lift < 0.05 then pickLoose() end
-            if slot ~= nil then belt(dt) end
+            -- v50: no loose pickup by the code mod: the kit's drum intake takes the loose material
+            if slot ~= nil then belt(dt, not transport and not beltStopped) end
         end
         if not hasBelt then heap(dt) end
     end
@@ -759,7 +860,7 @@ function step(dt)
         elseif intakePaused then
             state = "Stopped: drum intake paused till you drive on"
         elseif milling then
-            state = if speedCap then string.format("MILLING, speed held to %.0f m/min (intake_max)", (speedCap :: number) * 60) else "MILLING"
+            state = if speedCap then string.format("MILLING, speed held to %.0f m/min (belt_fill)", (speedCap :: number) * 60) else "MILLING"
         else
             state = "Milling on: drive forward"
         end
@@ -781,6 +882,8 @@ function step(dt)
         if on then
             log(string.format("level: rear leg %.3f m (%s), pitch %.2f deg, held to %s", machine.joint("rear_lift"), levelState,
                 pitchF or 0, if levelRef then string.format("%.2f", levelRef :: number) else "-"))
+            log(string.format("level: rear roll %.2f deg (target %.2f, %s), lean %.2f deg, held to %s, sign %d", machine.joint("rear_steer.roll"),
+                rollTarget, rollState, rollF or 0, if rollRef then string.format("%.2f", rollRef :: number) else "-", rollSign))
             log(string.format("hammer: bars travel A %.0f mm, B %.0f mm | feed %s, target %.2f m, peak ram load %.0f%%, peak nose %.2f deg",
                 1000 * math.max(0, spanA[2] - spanA[1]), 1000 * math.max(0, spanB[2] - spanB[1]), feedState, cutDepth or 0,
                 100 * feedPeakLoad, feedPeakNose))

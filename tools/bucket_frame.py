@@ -91,7 +91,7 @@ def convert(path):
     print("%s: turned %.2f deg, lip tip y %.3f z %.3f, shell bottom %.3f, back %.3f" % (path, th_deg, tip_y, tip_z, bot, back))
 
 
-def bucket_table(shapes):
+def bucket_table(shapes, heap=0.25):
     """The [bucket] load box off a shell already in the game's bucket frame, in the kit digging bucket's proportions
     (measured there: floor 0.704 of the way from the lip to the shell's bottom, the guard's back 0.337 and front 0.174,
     the back plate's face 0.054 of the shell's length ahead of its rearmost point, lip_z 0.055 short of the tip).
@@ -121,7 +121,7 @@ def bucket_table(shapes):
 half_width = %s
 depth = %s
 wall_height = %s
-heap = 0.25
+heap = %s
 load_half_width = %s
 floor_y = %s
 back_z = %s
@@ -129,7 +129,7 @@ lip_z = %s
 guard_back = [%s, %s]
 guard_front = [%s, %s]
 strike_lip = [%s, %s]
-""" % (f(plate_hx * 1.06), f(lip_z), f(tip_y - floor_y), f(max(side) * 1.024 if side else plate_hx),
+""" % (f(plate_hx * 1.06), f(lip_z), f(tip_y - floor_y), f(heap), f(max(side) * 1.024 if side else plate_hx),
        f(floor_y), f(back_z), f(lip_z), f(back + 0.0074), f(tip_y - 0.337 * span), f(back_z), f(tip_y - 0.174 * span),
        f(lip_z), f(tip_y))
     return bucket, tip_y, tip_z, bot, back

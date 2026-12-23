@@ -2,7 +2,7 @@
 # and bigdig352.mesh. Each hull is its points in the frame of body `body`, from 0 in the item's [[body]] order, about
 # its origin, fitted to the drawn part named. mesh_hash is the FNV-1a 64 of the .mesh's bytes it was fitted to.
 
-mesh_hash = "d6bd9b91dd685edb"
+mesh_hash = "dcbff62cbd86baa7"
 
 [[hull]]
 body = 0

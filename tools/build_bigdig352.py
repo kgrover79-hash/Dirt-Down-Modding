@@ -779,6 +779,14 @@ def step_script(text):
         return "%s%s" % (m.group(1), f(float(m.group(2)) + dz))
     text = re.sub(r"^(local [SJBK]Z,[SJBK]Y = )([-0-9.]+)", shift, text, flags=re.M)
     text = text.replace("-- CAT 395 four-bar linkage", "-- CAT 395 four-bar linkage (on the 352: the 395's, carried to the 3.9 m stick)")
+    return float_centre_hold(text)
+
+
+def float_centre_hold(text):
+    """The float hold with the lever centred, on a 395-style step script; a script that has it already is returned
+    as it is (2026-12-22: the 395 and 395 fuel carry it too, user: "The 395 has the same boom drift")."""
+    if "fpCHold" in text:
+        return text
     # float, lever centred (2026-12-22, user: with float on, the boom drifted down under a full bucket): the 395's
     # gave until the boom fell 0.5 deg/s, held a tick and gave again, a steady sink. A first fix by cut_force still
     # sank (the log). Now by the boom's own load: held from the lever's centring, it notes what the arm hangs at
@@ -826,6 +834,9 @@ BUCKETS = [  # (id suffix, shop name with Cat's rated heaped capacity, width m, 
     ("gd1750_bucket", "352 GD bucket 1750 mm 3.9 m3 / 5.1 yd3", 1.75, 5.14 * 0.764555, 2770, "519-5290", 1.95),
     ("gd2050_bucket", "352 GD bucket 2050 mm 4.6 m3 / 6.0 yd3", 2.05, 6.02 * 0.764555, 3080, "581-3643", 1.95),
 ]
+
+
+BUCKET_HEAP = 0.6   # 2026-12-23: the load heaped higher over the rim (user), was 0.25
 
 
 def bucket_volume(shapes):
@@ -1033,7 +1044,7 @@ def build_bucket(src_toml, src_mesh, out_dir, bid, shop, width, cap, kg, part, t
     # boxes swapped for three laid on the drawn floor
     n_grains = sum(1 for sh in new if sh.get("grains"))
     assert n_grains <= 28, "%s: %d grains plates, the game clips the drawn load with 28" % (stem, n_grains)
-    table, tip_y, tip_z, _, _ = bucket_frame.bucket_table(new)
+    table, tip_y, tip_z, _, _ = bucket_frame.bucket_table(new, heap=BUCKET_HEAP)
     text = '''name = "%s"
 
 # The Big Dig 352's %s (Cat %s, North America, pin grabber coupler): %.2f m wide, %.2f m3, %d kg.
@@ -1108,7 +1119,9 @@ def build(fuel):
         if sc == "step":
             t = step_script(t)
         open(os.path.join(out, "bigdig352_%s.luau" % sc), "w", encoding="utf-8", newline="").write(t)
-    stems = [build_bucket(os.path.join(src, "bd395_gp_bucket.toml"), os.path.join(src, "bd395_gp_bucket.mesh"), out, *b)
+    # the 395 GP bucket's plates as they were before fit_395_buckets.py laid its floor (each 352 bucket is fitted
+    # from those, scaled), its model the 395's own (colours and all)
+    stems = [build_bucket(os.path.join(HERE, "bd395_gp_bucket_unfitted.toml"), os.path.join(src, "bd395_gp_bucket.mesh"), out, *b)
              for b in BUCKETS]
     sfx = "_fuel" if fuel else ""
     items = ['[[item]]\nid = "bigdig352%s"\nfile = "bigdig352.toml"\n' % sfx]
@@ -1124,7 +1137,7 @@ def build(fuel):
     print("  version", ver)
     open(old, "w", encoding="utf-8", newline="\n").write('''format = 2
 id = "%s"
-name = "Big Dig 352 (CAT Yellow)%s"
+name = "Big Dig 352%s"
 author = "Big Dig; inspired by Roughneck Modding Crew's CAT 395"
 version = %d
 

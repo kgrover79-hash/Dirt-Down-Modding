@@ -1,4 +1,4 @@
-name = "395 Mass bucket"
+name = "395 Mass bucket 2360 mm 7.8 m3 / 10.2 yd3"
 
 # The Big Dig 395's mass excavation bucket less the coupler's 1.1 t.
 # An S70 tool: its frame is the coupler's (origin on the bucket pin, the carrier's axes with the bucket hinge at 0),
@@ -8,14 +8,14 @@ name = "bucket"
 part = "tool"
 mass = 5634
 shape = [
-  { box = [1.171178, 0.17415707023447788, 0.035], at = [0.0, -0.344597, -0.094058], rot_deg = [51.134197, 0.0, 0.0], grains = true },   # moved 0.06 m off the coupler
-  { box = [1.171178, 0.03355644724113066, 0.035], at = [0.0, -0.472179, -0.250267], rot_deg = [48.663805, 0.0, 0.0], grains = true },   # moved 0.06 m off the coupler
-  { box = [1.171178, 0.5765446655608001, 0.035], at = [0.0, -1.057482, -0.244197], rot_deg = [-4.796215, 0.0, 0.0], grains = true },   # moved 0.04 m off the coupler
+  { box = [1.171178, 0.174157, 0.035], at = [0.0, -0.344597, -0.094058], rot_deg = [51.134197, 0.0, 0.0], grains = true },
+  { box = [1.171178, 0.033556, 0.035], at = [0.0, -0.472179, -0.250267], rot_deg = [48.663805, 0.0, 0.0], grains = true },
+  { box = [1.171178, 0.576545, 0.035], at = [0.0, -1.057482, -0.244197], rot_deg = [-4.796215, 0.0, 0.0], grains = true },
   { box = [1.171178, 0.025, 0.035], at = [0.0, -1.630966, -0.232229], rot_deg = [-7.321373, 0.0, 0.0], grains = true },
-  { box = [1.171178, 0.2908122313336422, 0.035], at = [0.0, -1.70742, 0.050796], rot_deg = [-77.62639, 0.0, 0.0], grains = true },
-  { box = [1.171178, 0.33605440964540617, 0.035], at = [0.0, -1.601175, 0.61955], rot_deg = [-120.276658, 0.0, 0.0], grains = true },
-  { box = [1.171178, 0.5013997856452689, 0.035], at = [0.0, -1.041486, 1.215263], rot_deg = [-141.818694, 0.0, 0.0], grains = true },
-  { box = [1.171178, 0.37406259235100753, 0.035], at = [0.0, -0.323339, 1.699888], rot_deg = [-151.590641, 0.0, 0.0], grains = true },
+  { box = [1.171178, 0.38352, 0.02], at = [0.0, -1.567279, 0.245448], rot_deg = [-91.187561, 0.0, 0.0], grains = true },
+  { box = [1.171178, 0.30375, 0.02], at = [0.0, -1.370856, 0.814683], rot_deg = [-132.208694, 0.0, 0.0], grains = true },
+  { box = [1.171178, 0.302123, 0.02], at = [0.0, -0.909766, 1.078962], rot_deg = [-168.260481, 0.0, 0.0], grains = true },
+  { box = [1.171178, 0.374063, 0.035], at = [0.0, -0.323339, 1.699888], rot_deg = [-151.590641, 0.0, 0.0], grains = true },
   { box = [0.035, 0.10928, 0.2172], at = [1.08824, -0.023281, 1.650867], rot_deg = [18.709537, 0.0, 0.0], grains = true },
   { box = [0.035, 0.10928, 0.405773], at = [1.08824, -0.136403, 1.378352], rot_deg = [18.709537, 0.0, 0.0], grains = true },
   { box = [0.035, 0.10928, 0.594346], at = [1.08824, -0.249526, 1.105835], rot_deg = [18.709537, 0.0, 0.0], grains = true },
@@ -42,14 +42,14 @@ cut = { sharpness = 0.02, face = { width = 2.362356, height = 1.142892, thicknes
 [bucket]                                     # bucket_frame.py: the load box off the shell, in the kit bucket's proportions
 half_width = 1.241449
 depth = 1.85364
-wall_height = 1.262235
-heap = 0.25
+wall_height = 1.161069
+heap = 0.6
 load_half_width = 1.078518
-floor_y = -1.273211
+floor_y = -1.172046
 back_z = -0.206541
 lip_z = 1.85364
-guard_back = [-0.319881, -0.6152]
-guard_front = [-0.206541, -0.322949]
+guard_back = [-0.319881, -0.566772]
+guard_front = [-0.206541, -0.297945]
 strike_lip = [1.85364, -0.010976]
 
 [s_pins]

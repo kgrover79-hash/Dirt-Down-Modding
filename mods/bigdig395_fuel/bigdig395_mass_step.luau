@@ -666,6 +666,7 @@ local FP_PUSH = 1.6       -- or once it pushes over this share of it (the load r
 local FP_SINK = 1.5       -- touching and floating, meter again only if it sinks this much faster than asked
 local fpAir: number? = nil -- the cylinder's load while lowering in the air: the arm's own weight
 local fpMeterT = 0.0
+local fpCHold, fpCT, fpCRef: number? = true, 0.0, nil   -- float, lever centred: held, its time, its load
 local fpStep = step
 function step(dt)
     fpStep(dt)
@@ -716,14 +717,24 @@ function step(dt)
         fpAir = nil
         if fpHold and fpHold:engaged() then
             -- the grade servo has the boom
-        elseif machine.joint_speed(FP_BOOM_JOINT) < -0.5 then
-            fpBoom:ask(0, 1)
+            fpCHold, fpCT, fpCRef = true, 0, nil
         else
-            fpBoom:float()
+            local load = machine.joint_load(FP_BOOM_JOINT)
+            if fpCHold then
+                fpCT += dt
+                if fpCRef == nil and fpCT > 0.25 then fpCRef = load end       -- what the arm hangs at, held
+                if fpCRef ~= nil and (fpCRef < 0.03 or load < FP_GROUND * fpCRef) then
+                    fpCHold = false                               -- the ground carries the arm: give
+                end
+            elseif machine.joint_speed(FP_BOOM_JOINT) < -0.5 then
+                fpCHold, fpCT, fpCRef = true, 0, nil              -- falling: it hangs in the air, hold it
+            end
+            if fpCHold then fpBoom:ask(0, 1) else fpBoom:float() end
         end
     else
         fpMeter = false
         fpAir = nil
+        fpCHold, fpCT, fpCRef = true, 0, nil                      -- centred next, it starts held
     end
     if floating ~= fpWas then
         fpWas = floating

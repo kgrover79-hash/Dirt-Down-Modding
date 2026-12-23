@@ -2,7 +2,7 @@ format = 2
 id = "bigdig_planer"
 name = "Big Dig Cold Planer"
 author = "Big Dig (model and setup)"
-version = 45
+version = 59
 
 [[item]]
 id = "bigdig_cold_planer"

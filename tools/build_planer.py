@@ -35,7 +35,7 @@ LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
 
 MOD_ID = "bigdig_planer"
 ITEM = "bigdig_cold_planer"
-VERSION = 45
+VERSION = 59
 MESH = "bigdig_planer"
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -61,13 +61,39 @@ DRUM_O = (0.0, G + DRUM_R, -0.15)  # the drum's axle at drum_lift 0, the drum un
 HOUSE_X = HALF_CUT + 0.10  # the drum housing's side plates
 PIVOT = (0.0, -0.10, 4.35) # the discharge conveyor's slew and raise pivot
 CONV_L = 8.60              # the discharge conveyor's length, pivot to the head pulley
-CONV_P0 = 22.0             # the conveyor's raise as modelled, degrees over level (the dial reads the change from it)
+CONV_P0 = 30.0             # the conveyor's raise as modelled, degrees over level (the dial reads the change from it)
+                           # v47: its foot's, the steep run off the machine; the outer run bends over from it
+CONV_BEND_S = 3.85         # v47: the curve, as the RM250's: straight from the pivot this far along the line,
+CONV_BEND_R = 4.00         #   then bent down over this radius
+CONV_BEND_DEG = 16.0       #   by this many degrees (30 to 14 over level), straight again to the head
 SWING = 65                 # the conveyor's swing either way, degrees
 BELT_HALF = 0.55           # half the belt's width (1.1 m)
 R_BELT = 0.16              # v14: the kit belt's pulleys, centre to the belt's mid-line
 DEFLECT_FRONT, DEFLECT_FOOT = 0.45, -0.60   # v16: the head's deflector plate along the belt, and its foot under the head (v43: back after v40-42)
 BELT_UP = 0.12             # the pulleys' centres over the conveyor's line
 TAIL_S = 0.45              # the tail pulley along the conveyor from the pivot
+# v46: the primary conveyor, as the W 250's (and the RM250's): the drum lays the cut on it, it climbs through a
+# channel down the middle of the hull and over the nose, and the transfer intake at its head hands the load to the
+# discharge conveyor, its foot under the head. Points (z, y) of its pulleys' centres; the hull's boxes leave the
+# channel clear (|x| < PRIM_CHANNEL) from PRIM_CLEAR_Z forward, so the load it carries touches nothing.
+PRIM_TAIL = (0.85, 0.00)
+PRIM_HEAD = (4.25, 0.95)
+PRIM_HALF = 0.50           # half the primary belt's width (1.0 m)
+PRIM_CHANNEL = 0.62
+PRIM_CLEAR_Z = 0.55
+PRIM_HOOD_FRONT, PRIM_HOOD_FOOT = 0.25, -0.40
+# v47: the transfer hopper under the primary's head, on the conveyor mount's top: its half width, its back and front
+# (the front under the head's hood plate) and its walls' top
+# v51: wider, longer and deeper (v47-50's, 1.16 x 0.67 m with a 4 cm floor 10 cm under the pour, let the load
+# through and past it into a pile under the nose): 1.5 x 1.15 m, reaching 0.35 m past the hood's front, its walls
+# over the pour's start, a 12 cm floor and 8 cm walls
+TRANSFER_X = 0.75
+TRANSFER_Z = (3.70, PRIM_HEAD[0] + PRIM_HOOD_FRONT * 0.963 + 0.36)
+TRANSFER_TOP = FRAME_T + 0.65
+TRANSFER_FLOOR, TRANSFER_WALL = 0.12, 0.08
+# v46: the crawler units the machine is drawn on, over its hidden wheels (still the physics): four units, each
+# two end wheels and a loop of shoes the render script runs round at the ground's speed, on the steered trucks
+SHOES = 28                 # shoes round each crawler's 5.1 m loop (0.18 m pitch), on the hidden wheels' line XW
 # v14: the drum's chisel teeth (the kit's cutting body): rows facing forward up the drum's front, each box's +z end
 # a chisel (bevel), so the game itself cuts the ground the drum is driven into and the intake loads it on the belt
 TOOTH_ROWS = (0.06, 0.20, 0.34)          # each row's middle over the drum's bottom (v19: three rows of narrow teeth)
@@ -88,7 +114,41 @@ TYRE_FREQ = 2.5            # v25: the game's wheel loader's (v23-24's stiff 5 Hz
 TYRE_SAG = 9.81 / (2 * math.pi * TYRE_FREQ) ** 2   # how far a tyre gives under its share
 HUB_Y = G + WR - TYRE_SAG  # the hubs
 PIV_Y = FRAME_B - 0.30     # the turntables' pivots under the frame, and the front axle's rocking pin
-STEER_F, STEER_R = 25, 15  # the front and rear axles' lock, degrees (the rear counter-steers)
+# v49: the crawlers' legs: each sleeve's foot and top on the body, and the chrome leg up out of the crawler's ring
+# (long enough to stay in its sleeve with the rear leg let down its 0.40 m)
+LEG_SLEEVE_B, LEG_SLEEVE_T = PIV_Y + 0.32, FRAME_T + 0.40
+LEG_TUBE = 1.05
+STEER_F, STEER_R = 35, 30  # v55: was 25, 15
+
+# v55: a strip font for the dashboard's labels: each glyph's strokes, polylines on a 2 wide by 4 tall grid
+_S = [[(2, 4), (0, 4), (0, 2), (2, 2), (2, 0), (0, 0)]]
+GLYPHS = {
+    "A": [[(0, 0), (0, 3), (1, 4), (2, 3), (2, 0)], [(0, 2), (2, 2)]],
+    "B": [[(0, 0), (0, 4), (1.5, 4), (2, 3.5), (2, 2.5), (1.5, 2), (0, 2)], [(1.5, 2), (2, 1.5), (2, 0.5), (1.5, 0), (0, 0)]],
+    "C": [[(2, 4), (0, 4), (0, 0), (2, 0)]],
+    "D": [[(0, 0), (0, 4), (1.2, 4), (2, 3), (2, 1), (1.2, 0), (0, 0)]],
+    "E": [[(2, 4), (0, 4), (0, 0), (2, 0)], [(0, 2), (1.5, 2)]],
+    "F": [[(2, 4), (0, 4), (0, 0)], [(0, 2), (1.5, 2)]],
+    "G": [[(2, 4), (0, 4), (0, 0), (2, 0), (2, 2), (1, 2)]],
+    "H": [[(0, 0), (0, 4)], [(2, 0), (2, 4)], [(0, 2), (2, 2)]],
+    "I": [[(1, 0), (1, 4)], [(0.3, 4), (1.7, 4)], [(0.3, 0), (1.7, 0)]],
+    "L": [[(0, 4), (0, 0), (2, 0)]],
+    "M": [[(0, 0), (0, 4), (1, 2), (2, 4), (2, 0)]],
+    "N": [[(0, 0), (0, 4), (2, 0), (2, 4)]],
+    "P": [[(0, 0), (0, 4), (2, 4), (2, 2), (0, 2)]],
+    "R": [[(0, 0), (0, 4), (2, 4), (2, 2), (0, 2), (2, 0)]],
+    "S": _S,
+    "T": [[(0, 4), (2, 4)], [(1, 4), (1, 0)]],
+    "U": [[(0, 4), (0, 0), (2, 0), (2, 4)]],
+    "X": [[(0, 0), (2, 4)], [(0, 4), (2, 0)]],
+    "/": [[(0, 0), (2, 4)]],
+    "0": [[(0, 0), (0, 4), (2, 4), (2, 0), (0, 0)]],
+    "1": [[(1, 0), (1, 4), (0.4, 3.4)]],
+    "2": [[(0, 4), (2, 4), (2, 2), (0, 2), (0, 0), (2, 0)]],
+    "3": [[(0, 4), (2, 4), (2, 0), (0, 0)], [(0.5, 2), (2, 2)]],
+    "5": _S,
+    "9": [[(0, 0), (2, 0), (2, 4), (0, 4), (0, 2), (2, 2)]],
+}  # the front and rear axles' lock, degrees (the rear counter-steers)
 # v22: the hammering tooth bars: the forward teeth on two light bars, each on a short slide down and forward under
 # the drum unit, driven back and forth against each other by the step script while milling (as the SR250's banks)
 BANK_MASS = 300
@@ -125,6 +185,66 @@ def pod_loop_at(zc, s):
             cz = zc + A if kind == 1 else zc - A
             return (HUB + RP * math.sin(th), cz + RP * math.cos(th)), (math.cos(th), -math.sin(th))
         s -= l
+
+
+def conv_ab(s, up=0.0):
+    """v47: a point s metres along the discharge conveyor's curved line and up off it, as (a, b) along the foot's
+    direction and its up, and the line's bend there in radians."""
+    arc_l = CONV_BEND_R * math.radians(CONV_BEND_DEG)
+    if s <= CONV_BEND_S:
+        th, a, b = 0.0, s, 0.0
+    else:
+        t = min(s - CONV_BEND_S, arc_l)
+        th = t / CONV_BEND_R
+        a, b = CONV_BEND_S + CONV_BEND_R * math.sin(th), -CONV_BEND_R * (1 - math.cos(th))
+        rest = s - CONV_BEND_S - t
+        a, b = a + rest * math.cos(th), b - rest * math.sin(th)
+    return a + up * math.sin(th), b + up * math.cos(th), th
+
+
+def conv_frame():
+    p0 = math.radians(CONV_P0)
+    return (0.0, math.sin(p0), math.cos(p0)), (0.0, math.cos(p0), -math.sin(p0))
+
+
+def conv_at(s, up=0.0, x=0.0):
+    """v47: the model point s along the conveyor's curved line, up off it and x across, as modelled."""
+    d0, u0 = conv_frame()
+    a, b, _ = conv_ab(s, up)
+    return add(add(add(PIVOT, mul(d0, a)), mul(u0, b)), (x, 0.0, 0.0))
+
+
+def conv_axes(s):
+    """v47: a box's axes at s along the conveyor: across, up off the line, along it."""
+    d0, u0 = conv_frame()
+    _, _, th = conv_ab(s)
+    t = add(mul(d0, math.cos(th)), mul(u0, -math.sin(th)))
+    n = add(mul(u0, math.cos(th)), mul(d0, math.sin(th)))
+    return ((1, 0, 0), n, t)
+
+
+def conv_loop():
+    """v47: the discharge belt's loop (z, y), the way it runs: along the top over the curve, round the head, back
+    under and round the tail, its mid-line R_BELT off the pulleys' line."""
+    pts = []
+    n_run = int(math.ceil((CONV_L - TAIL_S) / 0.20))
+    for i in range(n_run + 1):
+        q = conv_at(TAIL_S + (CONV_L - TAIL_S) * i / n_run, BELT_UP + R_BELT)
+        pts.append((q[2], q[1]))
+    hc = conv_at(CONV_L, BELT_UP)
+    _, _, th = conv_ab(CONV_L)
+    ah = CONV_P0 - math.degrees(th)
+    for i in range(1, 14):
+        a = math.radians(90 + ah - 180 * i / 14)
+        pts.append((hc[2] + R_BELT * math.cos(a), hc[1] + R_BELT * math.sin(a)))
+    for i in range(n_run + 1):
+        q = conv_at(CONV_L - (CONV_L - TAIL_S) * i / n_run, BELT_UP - R_BELT)
+        pts.append((q[2], q[1]))
+    tc = conv_at(TAIL_S, BELT_UP)
+    for i in range(1, 12):
+        a = math.radians(-90 + CONV_P0 - 180 * i / 12)
+        pts.append((tc[2] + R_BELT * math.cos(a), tc[1] + R_BELT * math.sin(a)))
+    return pts
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -207,7 +327,7 @@ def build_model():
     frame.span(D, DARK, (-1.10, FRAME_T + 0.45, BODY_ZR - 0.04), (1.10, EH_Y - 0.25, BODY_ZR))               # grille
     for i in range(10):
         y = FRAME_T + 0.50 + i * 0.12
-        frame.span(S, STEEL, (-1.08, y, BODY_ZR - 0.07), (1.08, y + 0.03, BODY_ZR - 0.03))
+        frame.span(S, STEEL, (-1.08, y, BODY_ZR - 0.14), (1.08, y + 0.03, BODY_ZR - 0.11))   # v46: out, the fans behind
     for sx in (1, -1):
         x = sx * BODY_X
         frame.span(STRIPE, WHITE, (x - 0.01, EH_Y - 0.55, BODY_ZR), (x + 0.01, EH_Y - 0.50, -1.40))
@@ -297,8 +417,35 @@ def build_model():
         Part(ndl.name + "_axis", add(c, n), ndl)
         ndl.box("paint:needle", WHITE, add(add(c, mul(u, 0.022)), mul(n, 0.011)), (0.0035, 0.0015, 0.027), (cross(n, u), n, u))
         ndl.cyl(D, DARK, add(c, mul(n, 0.008)), add(c, mul(n, 0.014)), 0.008, 10)
+    # v55: the labels, letters of painted strips (the game draws no text): each dial's name under it, its units and
+    #     its scale's ends on its face, each indicator's name under it
+    def label(text, cx, cy, h, out):
+        """text centred at (cx, cy) on the panel, h tall, read left to right by the operator (toward -x)."""
+        sc = h / 4.0
+        width = (3 * len(text) - 1) * sc
+        x0 = cx + width / 2                                   # the operator's left end
+        for k, ch in enumerate(text):
+            for line in GLYPHS[ch]:
+                for (ax, ay), (bx, by) in zip(line, line[1:]):
+                    pa = on_panel(x0 - (3 * k + ax) * sc, cy - h / 2 + ay * sc, out)
+                    pb = on_panel(x0 - (3 * k + bx) * sc, cy - h / 2 + by * sc, out)
+                    d = sub(pb, pa)
+                    ln = math.sqrt(dot(d, d))
+                    d = mul(d, 1.0 / ln)
+                    hw = sc * 0.22
+                    dash.box("paint:tick", WHITE, mul(add(pa, pb), 0.5), (hw, 0.0008, ln / 2 + hw), (cross(n, d), n, d))
+    for i, (name, units, lo, hi) in enumerate((("SPEED", "M/MIN", "0", "90"), ("DEPTH", "CM", "0", "35"),
+                                               ("BELT", "M/S", "0", "10"), ("RPM", "X100", "0", "22"))):
+        cx = 0.21 - 0.14 * i
+        label(name, cx, 0.05 - 0.062 - 0.017, 0.016, 0.001)
+        label(units, cx, 0.05 - 0.030, 0.008, 0.0095)
+        for a, txt in ((112, lo), (-112, hi)):
+            r = math.radians(a)
+            label(txt, cx + 0.023 * math.sin(r), 0.05 + 0.023 * math.cos(r), 0.008, 0.0095)
+    for i, name in enumerate(("MILL", "GRADE", "TRANS", "FULL")):
+        label(name, 0.21 - 0.14 * i, -0.09 - 0.026 - 0.016, 0.012, 0.001)   # clear of the console's lip in front of the panel's foot
     for i, ind in enumerate(("ind_mill", "ind_grade", "ind_transport", "ind_full")):
-        c = on_panel(0.21 - 0.14 * i, -0.11, 0.016)
+        c = on_panel(0.21 - 0.14 * i, -0.09, 0.016)                                         # v55: up 2 cm for the labels
         dash.box(T, WHITE, add(c, mul(n, -0.012)), (0.026, 0.004, 0.026), pax)                 # the bezel
         lamp = Part("dash_ind_%d" % (i + 1), c, dash)
         Part(lamp.name + "_axis", add(c, (1.0, 0.0, 0.0)), lamp)
@@ -352,25 +499,62 @@ def build_model():
         xg = sx * (BODY_X + 0.06)
         frame.cyl(S, CHROME, (xg, DECK + 0.10, 1.18), (xg, DECK + 0.95, 1.18), 0.018, 8)
         frame.cyl(S, CHROME, (xg, DECK + 0.10, 1.72), (xg, DECK + 0.95, 1.72), 0.018, 8)
-    nfan = 20
-    for k in range(nfan):
-        a0, a1 = 2 * math.pi * k / nfan, 2 * math.pi * (k + 1) / nfan
-        yc = (FRAME_T + 0.45 + G + 2.95) / 2
-        frame.cyl(S, CHROME, (0.55 * math.cos(a0), yc + 0.55 * math.sin(a0), BODY_ZR - 0.09),
-                  (0.55 * math.cos(a1), yc + 0.55 * math.sin(a1), BODY_ZR - 0.09), 0.02, 6)
-    for k in range(4):
-        a = math.radians(45 + 90 * k)
-        yc = (FRAME_T + 0.45 + G + 2.95) / 2
-        frame.cyl(S, CHROME, (0.0, yc, BODY_ZR - 0.09), (0.55 * math.cos(a), yc + 0.55 * math.sin(a), BODY_ZR - 0.09), 0.012, 6)
+    # v46: two cooling fans behind the rear grille, as the RM250's, turned by the render script while the engine runs,
+    #     each in a chrome guard ring with a hub
+    yc = (FRAME_T + 0.45 + G + 2.95) / 2
+    for fx, nm in ((0.55, "fan_l"), (-0.55, "fan_r")):
+        fc = (fx, yc, BODY_ZR - 0.07)
+        fan = Part(nm, fc, frame)
+        Part(nm + "_axis", add(fc, (0.0, 0.0, -1.0)), fan)
+        fan.cyl(D, DARK, add(fc, (0, 0, 0.02)), add(fc, (0, 0, -0.03)), 0.08, 14)
+        for k in range(7):
+            a = 2 * math.pi * k / 7
+            rdir = (math.cos(a), math.sin(a), 0.0)
+            tw = norm(add((0.0, 0.0, 1.0), mul((-math.sin(a), math.cos(a), 0.0), 0.8)))   # each blade pitched
+            fan.box(D, DARK, add(fc, mul(rdir, 0.20)), (0.12, 0.006, 0.05), (rdir, norm(cross(tw, rdir)), tw))
+        nfan = 20
+        for k in range(nfan):
+            a0, a1 = 2 * math.pi * k / nfan, 2 * math.pi * (k + 1) / nfan
+            frame.cyl(S, CHROME, (fx + 0.34 * math.cos(a0), yc + 0.34 * math.sin(a0), BODY_ZR - 0.10),
+                      (fx + 0.34 * math.cos(a1), yc + 0.34 * math.sin(a1), BODY_ZR - 0.10), 0.016, 6)
     frame.cyl(D, DARK, (0.80, G + 2.55, 3.60), (0.80, G + 2.62, 3.60), 0.10, 12)          # the fuel filler
 
-    # --- the primary conveyor in its trough under the front body, from the drum housing up to the discharge belt's foot
-    rise = norm((0.0, PIVOT[1] - (G + 0.55), PIVOT[2] - 0.80))
-    up_r = (0.0, rise[2], -rise[1])
-    mid = add((0.0, (G + 0.55 + PIVOT[1]) / 2, (0.80 + PIVOT[2]) / 2), mul(up_r, 0.10))
-    half_len = math.dist((G + 0.55, 0.80), (PIVOT[1], PIVOT[2])) / 2
-    frame.box(T, WHITE, mid, (0.62, 0.12, half_len), ((1, 0, 0), up_r, rise))
-    frame.box(D, DARK, add(mid, mul(up_r, 0.125)), (0.55, 0.008, half_len - 0.05), ((1, 0, 0), up_r, rise))
+    # --- v46: the primary conveyor, a kit belt on the hull: from over the drum's front up the channel down the hull's
+    #     middle and out over the nose, its head over the discharge conveyor's foot. Its loop, pulleys and segments,
+    #     skirts over the belt's edges, a pan under the return run, and the head's hood that lets the load go at its foot.
+    ppts, _, _ = belt_loop(PRIM_TAIL, PRIM_HEAD, R_BELT)
+    prim_len = loop_length(ppts)
+    prim_n = int(round(prim_len / 0.10))
+    for i in range(prim_n):
+        z, y = loop_at(ppts, prim_len * i / prim_n)
+        Part("pbelt_%03d" % i, (0.0, y, z), frame).span(R, RUBBER, (-PRIM_HALF, y - 0.01, z - 0.048), (PRIM_HALF, y + 0.01, z + 0.048))
+    for nm, (cz, cy) in (("prim_tail", PRIM_TAIL), ("prim_head", PRIM_HEAD)):
+        Part(nm, (0.0, cy, cz), frame).cyl(S, STEEL, (PRIM_HALF + 0.04, cy, cz), (-PRIM_HALF - 0.04, cy, cz), R_BELT - 0.012, 16)
+    run = norm((0.0, PRIM_HEAD[1] - PRIM_TAIL[1], PRIM_HEAD[0] - PRIM_TAIL[0]))
+    pup = (0.0, run[2], -run[1])
+    pax = ((1, 0, 0), pup, run)
+    pl = math.dist(PRIM_TAIL, PRIM_HEAD)
+    pmid = (0.0, (PRIM_TAIL[1] + PRIM_HEAD[1]) / 2, (PRIM_TAIL[0] + PRIM_HEAD[0]) / 2)
+    for sx in (1, -1):
+        frame.box(P, WHITE, add(add(pmid, mul(pup, R_BELT + 0.16)), (sx * (PRIM_HALF + 0.05), 0, 0)), (0.025, 0.18, pl / 2), pax)   # skirts
+        frame.box(STRIPE, WHITE, add(add(pmid, mul(pup, R_BELT + 0.26)), (sx * (PRIM_HALF + 0.077), 0, 0)), (0.003, 0.025, pl / 2 - 0.30), pax)
+    frame.box(T, WHITE, add(pmid, mul(pup, -R_BELT - 0.06)), (PRIM_HALF + 0.07, 0.02, pl / 2), pax)                                   # pan
+    # v57: the cover over it, on the skirts' tops, with stiffening ribs across
+    ctop = R_BELT + 0.34 + 0.0125
+    frame.box(P, WHITE, add(pmid, mul(pup, ctop)), (PRIM_HALF + 0.085, 0.0125, pl / 2), pax)
+    for k in range(int(pl / 0.7)):
+        c = add(add(pmid, mul(run, -pl / 2 + 0.35 + k * 0.7)), mul(pup, ctop + 0.03))
+        frame.box(T, WHITE, c, (PRIM_HALF + 0.085, 0.018, 0.03), pax)
+    for k in range(int(pl / 0.6)):                                                                    # idler ends
+        c = add(add(pmid, mul(run, -pl / 2 + 0.4 + k * 0.6)), mul(pup, R_BELT - 0.04))
+        for sx in (1, -1):
+            frame.cyl(S, STEEL, add(c, (sx * (PRIM_HALF + 0.075), 0, 0)), add(c, (sx * (PRIM_HALF + 0.11), 0, 0)), 0.035, 10)
+    hz, hy = PRIM_HEAD
+    frame.box(T, WHITE, add((0.0, hy, hz), add(mul(pup, 0.42), mul(run, 0.05))), (PRIM_HALF + 0.09, 0.025, 0.40), pax)                 # the hood's roof
+    fz = hz + PRIM_HOOD_FRONT * run[2]
+    frame.span(T, WHITE, (-(PRIM_HALF + 0.09), hy + PRIM_HOOD_FOOT, fz), (PRIM_HALF + 0.09, hy + 0.44, fz + 0.04))                    # its front plate
+    for sx in (1, -1):
+        frame.span(T, WHITE, (sx * (PRIM_HALF + 0.07) - 0.02, hy + PRIM_HOOD_FOOT + 0.10, hz - 0.35), (sx * (PRIM_HALF + 0.07) + 0.02, hy + 0.44, fz))
     # the discharge conveyor's mount on the nose, and the suction duct (VCS) along the right side
     frame.span(T, WHITE, (-0.55, PIVOT[1] - 0.25, BODY_ZF - 0.10), (0.55, FRAME_T, PIVOT[2] + 0.15))
     frame.cyl(S, STEEL, (0.0, PIVOT[1] - 0.25, PIVOT[2]), (0.0, PIVOT[1] + 0.05, PIVOT[2]), 0.26, 18)
@@ -402,93 +586,110 @@ def build_model():
     #     v23: the wheels twice the size, outboard of the body; the turntables under the frame
     def bez3(t, p0, p1, p2):
         return tuple((1 - t) ** 2 * a + 2 * (1 - t) * t * b + t * t * c for a, b, c in zip(p0, p1, p2))
-    trucks, wheels, wheel_parts = [], [], []
+    trucks, wheels, wheel_parts, crawlers = [], [], [], []
     XL = XW - WW - 0.10                       # the legs' inner face
+    # v49: no axles to be seen: each crawler stands on a leg of its own, a tall sleeve on a bracket off the body's
+    #     side with a chrome leg out of its foot down to the crawler's slewing ring, and pivots about that leg to
+    #     steer (the render script holds each crawler under its leg and turns it with its truck's steering). The
+    #     trucks, the rear leg and the wheels are still the physics (hidden): the game drives and steers on two axle
+    #     lines, so they stay; their parts draw only specks.
+    LEG_X = XW                                # the legs' line, over the crawlers
     for zc, fr in ((ZF, "f"), (ZR, "r")):
-        frame.cyl(T, WHITE, (0.0, FRAME_B + 0.05, zc), (0.0, PIV_Y + 0.20, zc), 0.30, 22)
-        frame.cyl(T, WHITE, (0.0, PIV_Y + 0.27, zc), (0.0, PIV_Y + 0.20, zc), 0.33, 22)
-        frame.cyl(R, RUBBER, (0.0, PIV_Y + 0.08, zc), (0.0, PIV_Y + 0.20, zc), 0.25, 18)            # the boot
-        frame.cyl(S, STEEL, (0.40, FRAME_B - 0.02, zc + 0.14), (0.40, PIV_Y + 0.10, zc + 0.14), 0.022, 6)
-        for hx in (0.20, -0.20):                                                                    # hoses
-            h0, h1, h2 = (hx * 2.4, FRAME_B, zc - 0.55), (hx * 2.0, PIV_Y - 0.05, zc - 0.45), (hx, PIV_Y + 0.14, zc - 0.30)
-            for j in range(10):
-                frame.cyl(D, DARK, bez3(j / 10, h0, h1, h2), bez3((j + 1) / 10, h0, h1, h2), 0.025, 8)
-        if fr == "r":                 # v34: the rear leg's chrome tube, on the leg body, out of the boot as it lowers
+        if fr == "r":
             leg = Part("leg_r", (0.0, PIV_Y, zc))
-            leg.cyl(S, CHROME, (0.0, PIV_Y + 0.06, zc), (0.0, PIV_Y + 0.50, zc), 0.20, 20)
+            leg.cyl(D, DARK, (0.0, PIV_Y, zc), (0.0, PIV_Y + 0.006, zc), 0.003, 6)
             trucks.append(leg)
         tk = Part("truck_" + fr, (0.0, PIV_Y, zc))
         trucks.append(tk)
-        tk.cyl(D, DARK, (0.0, PIV_Y + 0.08, zc), (0.0, PIV_Y, zc), 0.42, 26)                        # the slewing ring
-        tk.cyl(S, STEEL, (0.0, PIV_Y + 0.015, zc), (0.0, PIV_Y - 0.015, zc), 0.46, 26)
-        tk.span(T, WHITE, (-XL, PIV_Y - 0.26, zc - 0.24), (XL, PIV_Y, zc + 0.24))                  # the yoke
-        tk.span(REDP, WHITE, (-XL + 0.15, PIV_Y - 0.19, zc + 0.241), (XL - 0.15, PIV_Y - 0.07, zc + 0.246))
-        tk.span(REDP, WHITE, (-XL + 0.15, PIV_Y - 0.19, zc - 0.246), (XL - 0.15, PIV_Y - 0.07, zc - 0.241))
+        tk.cyl(D, DARK, (0.0, PIV_Y, zc), (0.0, PIV_Y + 0.006, zc), 0.003, 6)
+        XC = XW
         for sx in (1, -1):
-            x = sx * XW
-            xi = sx * (XW - WW)                                                                     # the wheel's inner face
-            tk.span(T, WHITE, (sx * (XL - 0.18), PIV_Y - 0.26, zc - 0.22), (sx * XL, HUB_Y + 0.22, zc + 0.22))   # the leg
-            tk.cyl(D, DARK, (sx * XL, HUB_Y, zc), (xi - sx * 0.01, HUB_Y, zc), 0.30, 20)          # the wheel motor
-            tk.cyl(S, STEEL, (sx * (XL - 0.03), HUB_Y, zc), (sx * (XL + 0.03), HUB_Y, zc), 0.34, 20)
-            for j in range(10):                                                                     # its bolts
-                a = math.radians(36 * j + 18)
-                tk.cyl(S, CHROME, (sx * (XL + 0.03), HUB_Y + 0.31 * math.sin(a), zc + 0.31 * math.cos(a)),
-                       (sx * (XL + 0.055), HUB_Y + 0.31 * math.sin(a), zc + 0.31 * math.cos(a)), 0.016, 6)
-            # the fender: an arc of plates over the wheel's top, a red and white band along each edge
-            rf = WR + 0.10
-            n_arc = 12
-            for j in range(n_arc):
-                a0 = math.radians(30 + 120 * j / n_arc)
-                a1 = math.radians(30 + 120 * (j + 1) / n_arc)
-                am = (a0 + a1) / 2
-                rdir = (0.0, math.sin(am), math.cos(am))
-                tdir = (0.0, -math.cos(am), math.sin(am))      # right-handed with x and rdir
-                half = rf * math.sin((a1 - a0) / 2) + 0.004
-                c = (x, HUB_Y + rf * math.sin(am), zc + rf * math.cos(am))
-                tk.box(P, WHITE, c, (WW + 0.06, 0.014, half), ((1, 0, 0), rdir, tdir))
-                for ex in (1, -1):
-                    tk.box(REDP if j % 2 == 0 else P, WHITE, add(c, (ex * (WW + 0.06), -0.05 * rdir[1], -0.05 * rdir[2])),
-                           (0.008, 0.06, half), ((1, 0, 0), rdir, tdir))
-            tk.span(T, WHITE, (sx * (XL - 0.10), HUB_Y + 0.22, zc - 0.08), (xi, HUB_Y + rf - 0.02, zc + 0.08))   # its stay
-            # the steering ram, lying along the yoke's front from the middle out toward the leg
-            tk.cyl(T, WHITE, (sx * 0.15, PIV_Y - 0.13, zc + 0.33), (sx * 0.65, PIV_Y - 0.13, zc + 0.33), 0.065, 12)
-            tk.cyl(S, CHROME, (sx * 0.65, PIV_Y - 0.13, zc + 0.33), (sx * (XL - 0.25), PIV_Y - 0.13, zc + 0.33), 0.035, 10)
-            tk.span(T, WHITE, (sx * (XL - 0.30), PIV_Y - 0.20, zc + 0.24), (sx * (XL - 0.20), PIV_Y - 0.06, zc + 0.40))
-        # the wheels, right (-x) before left as the game numbers its hubs: each a part at its hub
+            lx = sx * LEG_X
+            # on the body: the bracket out from its side, the sleeve standing on it, a collar at its foot, a cap,
+            # two hoses down the back of the sleeve and a red band
+            frame.span(T, WHITE, (sx * (BODY_X - 0.06), FRAME_B + 0.02, zc - 0.30), (lx - sx * 0.16, FRAME_T - 0.02, zc + 0.30))
+            frame.span(REDP, WHITE, (sx * (BODY_X - 0.02), FRAME_B + 0.10, zc + 0.301), (lx - sx * 0.20, FRAME_T - 0.10, zc + 0.306))
+            frame.span(REDP, WHITE, (sx * (BODY_X - 0.02), FRAME_B + 0.10, zc - 0.306), (lx - sx * 0.20, FRAME_T - 0.10, zc - 0.301))
+            frame.cyl(T, WHITE, (lx, LEG_SLEEVE_B, zc), (lx, LEG_SLEEVE_T, zc), 0.24, 24)
+            frame.cyl(D, DARK, (lx, LEG_SLEEVE_B - 0.03, zc), (lx, LEG_SLEEVE_B + 0.06, zc), 0.27, 24)
+            frame.cyl(T, WHITE, (lx, LEG_SLEEVE_T, zc), (lx, LEG_SLEEVE_T + 0.05, zc), 0.27, 24)
+            frame.cyl(REDP, WHITE, (lx, LEG_SLEEVE_T - 0.25, zc), (lx, LEG_SLEEVE_T - 0.17, zc), 0.245, 24)
+            for hz in (-0.12, 0.12):
+                frame.cyl(D, DARK, (lx - sx * 0.20, LEG_SLEEVE_T - 0.05, zc + hz), (lx - sx * 0.20, LEG_SLEEVE_B + 0.10, zc + hz), 0.022, 8)
+            x = sx * XC
+            tag = fr + ("l" if sx > 0 else "r")
+            # the crawler unit, a part of its own on the truck: it pivots about its leg (render script)
+            pod = Part("pod_" + tag, (x, PIV_Y, zc), tk)
+            pod.cyl(S, CHROME, (x, PIV_Y + 0.06, zc), (x, PIV_Y + LEG_TUBE, zc), 0.17, 20)               # the leg
+            pod.cyl(D, DARK, (x, PIV_Y + 0.08, zc), (x, PIV_Y, zc), 0.34, 24)                              # slewing ring
+            pod.cyl(S, STEEL, (x, PIV_Y + 0.015, zc), (x, PIV_Y - 0.015, zc), 0.37, 24)
+            pod.span(T, WHITE, (x - 0.05, PIV_Y + 0.02, zc + 0.30), (x + 0.05, PIV_Y + 0.10, zc + 0.55))   # steering lever
+            pod.span(T, WHITE, (x - 0.24, TOP + 0.03, zc - 0.32), (x + 0.24, PIV_Y, zc + 0.32))          # the housing
+            for ex in (1, -1):
+                pod.span(REDP, WHITE, (x + ex * 0.24 - 0.004, TOP + 0.10, zc - 0.24), (x + ex * 0.24 + 0.004, PIV_Y - 0.05, zc + 0.24))
+                pod.cyl(S, STEEL, (x + ex * 0.245, PIV_Y - 0.12, zc), (x + ex * 0.26, PIV_Y - 0.12, zc), 0.07, 14)   # the pivot boss
+            pod.span(T, WHITE, (x - 0.13, HUB - 0.16, zc - A), (x + 0.13, HUB + 0.18, zc + A))          # the track frame
+            for ex in (1, -1):
+                for k in range(5):
+                    zb = zc - A + 0.25 + k * (2 * A - 0.50) / 4
+                    pod.cyl(S, STEEL, (x + ex * 0.13, HUB + 0.09, zb), (x + ex * 0.145, HUB + 0.09, zb), 0.024, 8)
+            for k in range(4):                                                                          # bottom rollers
+                zb = zc - A + 0.35 + k * (2 * A - 0.70) / 3
+                pod.cyl(D, DARK, (x - 0.12, HUB - RP + 0.11, zb), (x + 0.12, HUB - RP + 0.11, zb), 0.075, 12)
+            pod.cyl(D, DARK, (x - 0.10, TOP - 0.10, zc), (x + 0.10, TOP - 0.10, zc), 0.065, 12)         # a top roller
+            for ez in (1, -1):                                                                          # the fenders
+                rf, n_arc = RP + 0.15, 8
+                for j in range(n_arc):
+                    a0 = math.radians(12 + 88 * j / n_arc)
+                    a1 = math.radians(12 + 88 * (j + 1) / n_arc)
+                    am = (a0 + a1) / 2
+                    rdir = (0.0, math.sin(am), ez * math.cos(am))
+                    tdir = (0.0, -rdir[2], rdir[1])
+                    c = (x, HUB + rf * math.sin(am), zc + ez * A + ez * rf * math.cos(am))
+                    pod.box(REDP, WHITE, c, (TW + 0.06, 0.012, rf * math.sin((a1 - a0) / 2) + 0.004), ((1, 0, 0), rdir, tdir))
+                    for ex in (1, -1):                                                                  # its rolled edges
+                        pod.box(D, DARK, add(c, (ex * (TW + 0.06), 0.0, 0.0)), (0.008, 0.03, rf * math.sin((a1 - a0) / 2) + 0.004),
+                               ((1, 0, 0), rdir, tdir))
+                pod.span(REDP, WHITE, (x - TW - 0.06, HUB + rf * 0.98, zc + ez * A - 0.02 * ez - 0.10),
+                        (x + TW + 0.06, HUB + rf * 0.98 + 0.02, zc + ez * A + 0.10))                    # its top, meeting the housing
+            for e, ez in ((0, 1), (1, -1)):                                                             # the end wheels
+                wc = (x, HUB, zc + ez * A)
+                cw = Part("cwheel_%s_%d" % (tag, e), wc, pod)
+                Part(cw.name + "_axis", add(wc, (1.0, 0.0, 0.0)), cw)
+                cw.cyl(D, DARK, (x - 0.12, HUB, wc[2]), (x + 0.12, HUB, wc[2]), RP - 0.06, 22)
+                cw.cyl(S, STEEL, (x - 0.135, HUB, wc[2]), (x + 0.135, HUB, wc[2]), 0.09, 14)
+                for k in range(8):                                                                      # its spokes' holes
+                    a = 2 * math.pi * k / 8
+                    for ex in (1, -1):
+                        q = (x + ex * 0.121, HUB + 0.16 * math.sin(a), wc[2] + 0.16 * math.cos(a))
+                        cw.cyl(S, STEEL, q, add(q, (ex * 0.004, 0.0, 0.0)), 0.035, 8)
+                if ez < 0:                                                                              # the sprocket's teeth
+                    for k in range(11):
+                        a = 2 * math.pi * k / 11
+                        rdir = (0.0, math.sin(a), math.cos(a))
+                        cw.box(D, DARK, add(wc, mul(rdir, RP - 0.04)), (0.05, 0.035, 0.03), ((1, 0, 0), rdir, (0.0, -rdir[2], rdir[1])))
+            shoes = []
+            for i in range(SHOES):                                                                     # the shoes
+                s0 = POD_LOOP * i / SHOES
+                (py, pz), (dy, dz) = pod_loop_at(zc, s0)
+                p = (x, py, pz)
+                o = (0.0, -dz, dy)                     # out of the loop
+                sh = Part("shoe_%s_%02d" % (tag, i), p, pod)
+                Part(sh.name + "_axis", add(p, (1.0, 0.0, 0.0)), sh)
+                zax = (0.0, -o[2], o[1])
+                sh.box(PAD, WHITE, add(p, mul(o, 0.015)), (TW, 0.015, PITCH * 0.46), ((1, 0, 0), o, zax))
+                sh.box(D, DARK, add(p, mul(o, 0.045)), (TW - 0.01, 0.015, 0.018), ((1, 0, 0), o, zax))  # the grouser
+                sh.box(S, STEEL, add(p, mul(o, -0.02)), (0.06, 0.02, PITCH * 0.30), ((1, 0, 0), o, zax))  # its guide lug
+                shoes.append(s0)
+            crawlers.append((tag, x, zc, shoes))
+        # v47: the road wheels the rig draws, a tiny pin at each hidden wheel's hub, so the game draws no tyres of
+        # its own (as the RM250's axle pins); the wheels' order is the axles', right then left
         for sx in (-1, 1):
-            x = sx * XW
-            w = Part("wheel_%d" % len(wheels), (x, HUB_Y, zc))
+            hp = (sx * XW, HUB_Y, zc)
+            w = Part("hubpin_%d" % len(wheels), hp)
+            w.cyl(D, DARK, add(hp, (-0.003, 0, 0)), add(hp, (0.003, 0, 0)), 0.003, 6)
             wheels.append(w.name)
             wheel_parts.append(w)
-            w.cyl(R, RUBBER, (x - WW, HUB_Y, zc), (x + WW, HUB_Y, zc), WR - 0.05, 48)             # the tyre's body
-            nl = 40
-            for i in range(nl):                                                                     # the tread: chevron lugs
-                for side in (-1, 1):
-                    a = 2 * math.pi * (i + (0.25 if side > 0 else -0.25)) / nl
-                    rdir = (0.0, math.sin(a), math.cos(a))
-                    tdir = (0.0, math.cos(a), -math.sin(a))
-                    xa = norm(add((1.0, 0.0, 0.0), mul(tdir, 0.45 * side)))
-                    za = norm(cross(xa, rdir))
-                    c = (x + side * WW * 0.5, HUB_Y + (WR - 0.025) * math.sin(a), zc + (WR - 0.025) * math.cos(a))
-                    w.box(R, RUBBER, c, (WW * 0.46, 0.025, 0.06), (xa, rdir, za))
-            for f in (1, -1):                                                                       # the sidewalls and rims
-                fx = x + f * WW
-                w.cyl(D, DARK, (fx - f * 0.01, HUB_Y, zc), (fx + f * 0.004, HUB_Y, zc), WR - 0.08, 48)
-                w.cyl("paint:rim", WHITE, (fx - f * 0.03, HUB_Y, zc), (fx + f * 0.008, HUB_Y, zc), 0.66, 36)
-                w.cyl(S, STEEL, (fx + f * 0.008, HUB_Y, zc), (fx + f * 0.014, HUB_Y, zc), 0.66, 36)
-                w.cyl("paint:rim", WHITE, (fx + f * 0.014, HUB_Y, zc), (fx + f * 0.02, HUB_Y, zc), 0.56, 36)
-            fo = x + sx * WW                                                                        # the outer face
-            w.cyl(D, DARK, (fo, HUB_Y, zc), (fo + sx * 0.08, HUB_Y, zc), 0.26, 22)                 # the hub
-            w.cyl(S, CHROME, (fo + sx * 0.08, HUB_Y, zc), (fo + sx * 0.10, HUB_Y, zc), 0.16, 18)
-            for j in range(12):                                                                     # wheel nuts
-                a = math.radians(30 * j)
-                p0 = (fo + sx * 0.02, HUB_Y + 0.38 * math.sin(a), zc + 0.38 * math.cos(a))
-                w.cyl(S, CHROME, p0, add(p0, (sx * 0.04, 0.0, 0.0)), 0.026, 6)
-            for j in range(8):                                                                      # the rim's holes
-                a = math.radians(45 * j + 22.5)
-                p0 = (fo + sx * 0.021, HUB_Y + 0.50 * math.sin(a), zc + 0.50 * math.cos(a))
-                w.cyl(D, DARK, p0, add(p0, (sx * 0.002, 0.0, 0.0)), 0.06, 12)
-
     # --- the discharge conveyor, drawn only (no body: it would ride up on a truck's bed): a slew part about the
     #     pivot's upright, and the conveyor under it about the pivot's cross axis, as modelled CONV_P0 over level
     # v14: the conveyor is two real bodies (slew, boom) on two hinges, so the kit belt on the boom pours where it points
@@ -498,18 +699,28 @@ def build_model():
         slew.span(T, WHITE, (sx * 0.70 - 0.05, PIVOT[1] + 0.05, PIVOT[2] - 0.25), (sx * 0.70 + 0.05, PIVOT[1] + 0.45, PIVOT[2] + 0.25))
     boom = Part("conv_boom", PIVOT)
     p0 = math.radians(CONV_P0)
-    d0 = (0.0, math.sin(p0), math.cos(p0))
-    u0 = (0.0, math.cos(p0), -math.sin(p0))
-    ax = ((1, 0, 0), u0, d0)
-    at = lambda s, up=0.0, x=0.0: add(add(add(PIVOT, mul(d0, s)), mul(u0, up)), (x, 0.0, 0.0))
+    # v47: the conveyor's line is curved (conv_at): a long member is laid in short pieces along it
+    at = conv_at
+    ph = p0 - math.radians(CONV_BEND_DEG)            # the head's run over level
+
+    def run_box(mat, col, s0, s1, up, x, hx, hu, step=0.45):
+        n = max(1, int(math.ceil((s1 - s0) / step)))
+        for i in range(n):
+            a, b = s0 + (s1 - s0) * i / n, s0 + (s1 - s0) * (i + 1) / n
+            boom.box(mat, col, at((a + b) / 2, up, x), (hx, hu, (b - a) / 2 + 0.012), conv_axes((a + b) / 2))
+
+    def run_cyl(mat, col, s0, s1, up, x, r, sides, step=0.45):
+        n = max(1, int(math.ceil((s1 - s0) / step)))
+        for i in range(n):
+            boom.cyl(mat, col, at(s0 + (s1 - s0) * i / n, up, x), at(s0 + (s1 - s0) * (i + 1) / n, up, x), r, sides)
     mid = CONV_L / 2 + 0.10
     CH = BELT_HALF + 0.08
     # v16: an open trough, so the load shows on the belt: a skirt each side over the belt's edges, a pan under the
     # return run, and the side posts
     for sx in (1, -1):
-        boom.box(P, WHITE, at(mid - 0.05, 0.31, sx * (BELT_HALF + 0.05)), (0.025, 0.21, CONV_L / 2 + 0.05), ax)   # skirt
-        boom.box(STRIPE, WHITE, at(mid, 0.40, sx * (BELT_HALF + 0.077)), (0.003, 0.03, CONV_L / 2 - 0.30), ax)
-    boom.box(T, WHITE, at(mid - 0.05, -0.08, 0.0), (CH + 0.02, 0.025, CONV_L / 2 + 0.05), ax)                 # pan
+        run_box(P, WHITE, 0.0, CONV_L + 0.10, 0.31, sx * (BELT_HALF + 0.05), 0.025, 0.21)                   # skirt
+        run_box(STRIPE, WHITE, 0.40, CONV_L - 0.20, 0.40, sx * (BELT_HALF + 0.077), 0.003, 0.03)
+    run_box(T, WHITE, 0.0, CONV_L + 0.10, -0.08, 0.0, CH + 0.02, 0.025)                                        # pan
     # v22: "BIG DIG" along each skirt's outer face, in block letters, reading front to back on the left and back to
     # front on the right, as each reads from beside the machine
     FONT = {
@@ -538,15 +749,15 @@ def build_model():
                         # the left side reads toward the root (down the conveyor), the right toward the head
                         s0 = 2.0 + (s_len - a1 * px if sx > 0 else a0 * px)
                         s1 = 2.0 + (s_len - a0 * px if sx > 0 else a1 * px)
-                        boom.box(D, DARK, at((s0 + s1) / 2, up, xo), (0.005, px / 2, (s1 - s0) / 2), ax)
+                        boom.box(D, DARK, at((s0 + s1) / 2, up, xo), (0.005, px / 2, (s1 - s0) / 2), conv_axes((s0 + s1) / 2))
                         c0 = None
     for k in range(int(CONV_L / 1.2)):                                                          # the side posts
         s = 0.7 + k * 1.2
         for sx in (1, -1):
-            boom.box(T, WHITE, at(s, 0.21, sx * (BELT_HALF + 0.09)), (0.03, 0.31, 0.03), ax)
+            boom.box(T, WHITE, at(s, 0.21, sx * (BELT_HALF + 0.09)), (0.03, 0.31, 0.03), conv_axes(s))
     # v14: the kit belt's loop, pulleys and segments (inside the cover; the head pulley shows in the open head)
     tail_c, head_c = at(TAIL_S, BELT_UP), at(CONV_L, BELT_UP)
-    lpts, _, _ = belt_loop((tail_c[2], tail_c[1]), (head_c[2], head_c[1]), R_BELT)
+    lpts = conv_loop()                                                                          # v47: over the curve
     for nm, c in (("load_tail", tail_c), ("load_head", head_c)):
         Part(nm, c, boom).cyl(S, STEEL, (BELT_HALF + 0.04, c[1], c[2]), (-BELT_HALF - 0.04, c[1], c[2]), R_BELT - 0.012, 16)
     load_len = loop_length(lpts)
@@ -554,18 +765,19 @@ def build_model():
     for i in range(load_n):
         z, y = loop_at(lpts, load_len * i / load_n)
         Part("lbelt_%03d" % i, (0.0, y, z), boom).span(R, RUBBER, (-BELT_HALF, y - 0.01, z - 0.048), (BELT_HALF, y + 0.01, z + 0.048))
-    boom.box(T, WHITE, at(0.60, 0.55, 0.0), (CH + 0.05, 0.22, 0.50), ax)                        # the foot's hopper
-    boom.box(T, WHITE, at(mid, -0.30, 0.0), (0.06, 0.06, CONV_L / 2 - 0.60), ax)                 # the truss's lower chord
+    boom.box(T, WHITE, at(0.60, 0.55, 0.0), (CH + 0.05, 0.22, 0.50), conv_axes(0.60))           # the foot's hopper
+    run_box(T, WHITE, 0.70, CONV_L - 0.50, -0.30, 0.0, 0.06, 0.06)                              # the truss's lower chord
     for k in range(7):                                                                          # and its struts up to the frame
         s = 1.0 + k * (CONV_L - 2.0) / 6
-        lean = norm(add(u0, mul(d0, 0.5 if k % 2 else -0.5)))
-        boom.box(T, WHITE, add(at(s, -0.13, 0.0), mul(d0, 0.0)), (0.035, 0.19, 0.035), ((1, 0, 0), lean, norm(cross((1, 0, 0), lean))))
+        _, un, dn = conv_axes(s)
+        lean = norm(add(un, mul(dn, 0.5 if k % 2 else -0.5)))
+        boom.box(T, WHITE, at(s, -0.13, 0.0), (0.035, 0.19, 0.035), ((1, 0, 0), lean, norm(cross((1, 0, 0), lean))))
     # v16: the deflector hood over the head: a roof along the belt and a front plate hanging straight down ahead of
     # the head pulley, with cheeks either side, so the load drops off the head instead of being thrown (v43: back)
     hc = at(CONV_L, BELT_UP)
-    boom.box(T, WHITE, at(CONV_L + 0.05, 0.64, 0.0), (CH + 0.04, 0.025, 0.50), ax)                 # roof
-    fz = hc[2] + DEFLECT_FRONT * math.cos(p0)
-    boom.span(T, WHITE, (-(CH + 0.04), hc[1] + DEFLECT_FOOT, fz), (CH + 0.04, hc[1] + 0.62 + DEFLECT_FRONT * math.sin(p0), fz + 0.05))
+    boom.box(T, WHITE, at(CONV_L + 0.05, 0.64, 0.0), (CH + 0.04, 0.025, 0.50), conv_axes(CONV_L))   # roof
+    fz = hc[2] + DEFLECT_FRONT * math.cos(ph)
+    boom.span(T, WHITE, (-(CH + 0.04), hc[1] + DEFLECT_FOOT, fz), (CH + 0.04, hc[1] + 0.62 + DEFLECT_FRONT * math.sin(ph), fz + 0.05))
     for sx in (1, -1):
         boom.span(T, WHITE, (sx * (CH + 0.02) - 0.02, hc[1] + DEFLECT_FOOT + 0.15, hc[2] - 0.30), (sx * (CH + 0.02) + 0.02, hc[1] + 0.62, fz))
     boom.span("lamp", LAMP, sub(at(CONV_L + 0.15, 0.55, 0.0), (0.12, 0.05, 0.02)), add(at(CONV_L + 0.15, 0.55, 0.0), (0.12, 0.05, 0.02)))
@@ -835,17 +1047,17 @@ def build_model():
         s = 1.2 + k * 1.3
         boom.cyl(S, STEEL, at(s, -0.15, -CH), at(s, -0.15, CH), 0.05, 10)
     for xo in (0.08, -0.08):
-        boom.cyl(D, DARK, at(0.8, -0.38, xo), at(CONV_L - 0.30, -0.38, xo), 0.02, 8)
+        run_cyl(D, DARK, 0.8, CONV_L - 0.30, -0.38, xo, 0.02, 8)
     for k in range(8):
         s = 1.0 + k * (CONV_L - 1.6) / 7
-        boom.box(S, STEEL, at(s, -0.38, 0.0), (0.13, 0.035, 0.02), ax)
-    boom.box(D, DARK, at(CONV_L - 0.05, -0.12, 0.0), (BELT_HALF, 0.02, 0.06), ax)
+        boom.box(S, STEEL, at(s, -0.38, 0.0), (0.13, 0.035, 0.02), conv_axes(s))
+    boom.box(D, DARK, at(CONV_L - 0.05, -0.12, 0.0), (BELT_HALF, 0.02, 0.06), conv_axes(CONV_L))
     boom.span("lamp", LAMP, sub(at(CONV_L - 1.5, 0.45, CH + 0.05), (0.02, 0.05, 0.10)), add(at(CONV_L - 1.5, 0.45, CH + 0.05), (0.02, 0.05, 0.10)))
     for sx in (1, -1):
         boom.cyl(S, CHROME, at(0.10, BELT_UP, sx * (BELT_HALF + 0.10)), at(0.90, BELT_UP, sx * (BELT_HALF + 0.10)), 0.018, 8)
-        boom.box(S, STEEL, at(0.90, BELT_UP, sx * (BELT_HALF + 0.10)), (0.04, 0.05, 0.03), ax)
+        boom.box(S, STEEL, at(0.90, BELT_UP, sx * (BELT_HALF + 0.10)), (0.04, 0.05, 0.03), conv_axes(0.90))
     roots += [slew, boom] + trucks + wheel_parts
-    return roots, dict(load=(lpts, load_len, load_n), tow=tow, wheels=wheels)
+    return roots, dict(load=(lpts, load_len, load_n), prim=(ppts, prim_len, prim_n), tow=tow, wheels=wheels, crawlers=crawlers)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -859,11 +1071,33 @@ def item_toml(info):
         return "{ box = [%.3f, %.3f, %.3f], at = [%.3f, %.3f, %.3f] }" % tuple(
             [abs(b - a) / 2 for a, b in zip(lo, hi)] + [(a + b) / 2 for a, b in zip(lo, hi)])
     hull_shapes = [
-        span_shape((-BODY_X + 0.10, FRAME_B, BODY_ZR), (BODY_X - 0.10, FRAME_T, BODY_ZF)),         # the chassis
+        span_shape((-BODY_X + 0.10, FRAME_B, BODY_ZR), (BODY_X - 0.10, FRAME_T, PRIM_CLEAR_Z)),    # the chassis (v46: to the channel)
         span_shape((-BODY_X, FRAME_T, BODY_ZR), (BODY_X, G + 3.20, -1.40)),                      # the engine house
-        span_shape((-BODY_X, FRAME_T, 1.75), (BODY_X, G + 2.55, BODY_ZF)),                       # the front body
+    ]
+    # v46: forward of PRIM_CLEAR_Z the chassis and the front body are a box each side of the primary conveyor's channel
+    for sx in (1, -1):
+        hull_shapes += [
+            span_shape((sx * PRIM_CHANNEL, FRAME_B, PRIM_CLEAR_Z), (sx * (BODY_X - 0.10), FRAME_T, BODY_ZF)),
+            span_shape((sx * PRIM_CHANNEL, FRAME_T, 1.75), (sx * BODY_X, G + 2.55, BODY_ZF)),
+        ]
+    hull_shapes += [
         span_shape((-1.50, ROOF - 0.14, -1.55), (1.50, ROOF, 1.85)),                             # the canopy
         span_shape((-0.55, PIVOT[1] - 0.25, BODY_ZF - 0.10), (0.55, FRAME_T, PIVOT[2] + 0.15)),  # the conveyor's mount
+    ]
+    # v47: the transfer hopper under the primary's head: a floor on the mount's top, cheeks, a back and a front under
+    # the head's hood plate, meeting only loose material, so what the primary lets go of lands and rests in the
+    # transfer intake's box and is taken (v46's fell through the mount to the ground beside it)
+    def grain_shape(lo, hi):
+        # v48: grains only by their height (the game refused v47: a body's boxes all meet the ground or none do)
+        return span_shape(lo, hi)[:-2] + ", grains = true }"
+    hz0, hz1 = TRANSFER_Z
+    fb, w = FRAME_T - TRANSFER_FLOOR, TRANSFER_WALL
+    hull_shapes += [
+        grain_shape((-TRANSFER_X - w, fb, hz0 - w), (TRANSFER_X + w, FRAME_T, hz1 + w)),                   # floor
+        grain_shape((TRANSFER_X, fb, hz0 - w), (TRANSFER_X + w, TRANSFER_TOP, hz1 + w)),                   # cheeks
+        grain_shape((-TRANSFER_X - w, fb, hz0 - w), (-TRANSFER_X, TRANSFER_TOP, hz1 + w)),
+        grain_shape((-TRANSFER_X, fb, hz0 - w), (TRANSFER_X, FRAME_T + 0.45, hz0)),                       # back
+        grain_shape((-TRANSFER_X, fb, hz1), (TRANSFER_X, TRANSFER_TOP, hz1 + w)),                         # front
     ]
     # v14: the drum unit's chisel teeth: TOOTH_N across, a row at each height, each box's +z end at the drum's front
     # v22: the forward teeth ride the two hammering bars, alternate teeth on each (a: the even ones, b: the odd)
@@ -889,8 +1123,7 @@ def item_toml(info):
     # the drum's core, clear over the downward teeth (it bears on nothing as the drum goes down)
     teeth.append("{ box = [%.3f, %.3f, 0.250], at = [0.0, %.3f, %.3f], grains = true }"
                  % (HALF_CUT, (DO[1] - G - 0.20) / 2, (DO[1] + G + 0.20) / 2, DO[2] - 0.20))
-    p0 = math.radians(CONV_P0)
-    boom_com = add(PIVOT, mul((0.0, math.sin(p0), math.cos(p0)), CONV_L / 2))
+    boom_com = conv_at(CONV_L / 2)
     for zc in (ZF, ZR):     # v22: the lifting columns down to the turntables
         hull_shapes.append("{ box = [0.20, %.3f, 0.20], at = [0.0, %.3f, %.3f] }" % ((FRAME_B - (PIV_Y + 0.08)) / 2, (FRAME_B + PIV_Y + 0.08) / 2, zc))
     bank_at = (0.0, G + 0.20, DO[2] + 0.40)
@@ -950,6 +1183,7 @@ cab = "bigdig_planer_cab.luau"
 swell = {{ value = 1.3, min = 1.0, max = 2.0 }}               # loose millings per m3 of solid ground milled
 crush = {{ value = 1, min = 0, max = 1 }}                     # 1: concrete, asphalt and rock leave as gravel (millings); 0: every material leaves as itself
 intake_max = {{ value = 3.0, min = 0.2, max = 5.0 }}          # m3/s, the most the drum takes onto the belt (v42: 3, the belt's own most at 10 m/s; the head queues what it can't pour and pours it on after a stop)
+belt_fill = {{ value = 0.35, min = 0.05, max = 1.0 }}         # v54: the share of the belts' rated load the cut speed is held to (they carry less than rated)
 cut_depth = {{ value = 0.15, min = 0.0, max = 0.35 }}         # m, v30: the depth N cuts to at the start; Up / Down change it in the seat
 belt_speed = {{ value = 8.0, min = 0.5, max = 10.0 }}         # m/s, the discharge conveyor at the start (4: keeps up with the full 3.8 m x 0.35 m cut at 0.4 m/s); Home / End change it in the seat
 buffer = {{ value = 3.0, min = 0.5, max = 20.0 }}             # m3 of millings waiting for the belt before milling pauses
@@ -961,8 +1195,8 @@ file = "{MESH}.mesh"
 walk = "{MESH}.walk.toml"
 rig = "{MESH}_rig.toml"
 axes = ["left", "up", "forward"]
-color = [0.92, 0.93, 0.92]           # the light grey-white body
-trim = [0.30, 0.32, 0.34]            # the dark grey chassis
+color = [0.93, 0.62, 0.10]           # v48: the Big Dig orange (as Oreo's tracked trommel), was light grey-white
+trim = [0.20, 0.21, 0.23]            # v48: its dark grey trim, the chassis
 inside = ["dash"]                    # the dashboard's dials and indicators: drawn in the cab view, turned by the cab script
 
 [model.paint]
@@ -984,10 +1218,10 @@ reflector = [1.00, 0.55, 0.05]       # v22: amber side reflectors
 screen = [0.10, 0.28, 0.34]
 switch = [0.55, 0.56, 0.58]
 switch_red = [0.80, 0.08, 0.06]
-stripe = [0.93, 0.33, 0.08]          # the orange pinstripes
+stripe = [0.20, 0.21, 0.23]          # v48: the pinstripes in the trim's grey (orange on the orange body would not show)
 red = [0.80, 0.12, 0.08]             # crawler plates and chevron boards
 pick = [0.95, 0.45, 0.10]            # the picks' carbide tips
-rim = [0.86, 0.86, 0.84]             # v22: the wheels' rims
+pad = [0.17, 0.17, 0.18]             # v46: the crawlers' steel shoes
 
 [[body]]
 name = "hull"
@@ -1024,7 +1258,7 @@ body = "drum_unit"
 at = [0.0, {G + 0.40:.3f}, {DO[2] + 0.60:.3f}]
 half = [{HALF_CUT + 0.05:.2f}, 0.800, 0.900]   # v26: up 1.2 m and 1.5 m ahead of the drum, the whole pile the teeth push up
 rate = 5000                          # v26: the kit's most (800 choked at a full-depth cut)
-onto = "load"
+onto = "load"                        # v57: straight onto the discharge conveyor (the hopper at the nose choked); the primary runs empty under its cover
 crush = true
 
 [[joint]]
@@ -1107,10 +1341,35 @@ name = "load"
 body = "conv_boom"
 loop = "load"
 speed = 10.0
-area = 0.30                          # v26: three times v14-25's, 3 m3/s at full speed
+area = 0.60                          # v55: twice the primary's, so the transfer at the nose never backs up
 rider_lift = 0.05
 hood = {{ front = {DEFLECT_FRONT:.2f}, foot = {DEFLECT_FOOT:.2f} }}     # the deflector: the load is let go at its foot
 drop = 0.3
+
+# v46: the primary conveyor (the kit's belt, on the hull): the drum intake lays the cut on it, it climbs the channel
+# down the hull's middle and over the nose, and lets the load go at its hood's foot, over the discharge conveyor's
+# foot. As fast and as deep as the discharge belt, and run with it, so it never brings more than that can take.
+[[belt]]
+name = "primary"
+body = "hull"
+loop = "primary"
+speed = 10.0
+area = 0.30
+rider_lift = 0.05
+hood = {{ front = {PRIM_HOOD_FRONT:.2f}, foot = {PRIM_HOOD_FOOT:.2f} }}
+drop = 0.2
+
+# v47: the intake on the hull, over the transfer hopper's floor, so what lands there rests in it and is taken
+# v46: the transfer: the discharge conveyor's foot takes whatever the primary lets go of round its head and lays it
+# on the discharge belt. On the boom, so it swings with it; about the slewing pivot, so it is under the head at any
+# swing; over the discharge belt's own tail, so it never takes back what that belt already carries.
+[[intake]]
+name = "transfer"
+body = "hull"
+at = [0.0, {(FRAME_T - 0.02 + TRANSFER_TOP) / 2:.3f}, {(TRANSFER_Z[0] + TRANSFER_Z[1]) / 2:.3f}]
+half = [{TRANSFER_X:.3f}, {(TRANSFER_TOP - FRAME_T + 0.02) / 2:.3f}, {(TRANSFER_Z[1] - TRANSFER_Z[0]) / 2:.3f}]
+rate = 5000
+onto = "load"
 
 # A third hidden dial: milling's switch, so the render script (which cannot read levers) spins the drum on every game.
 [[body]]
@@ -1201,7 +1460,7 @@ parent = "hull"
 child = "front_truck"
 at = [0.0, {PIV_Y:.3f}, {ZF:.3f}]
 axes = [
-  {{ name = "roll", axis = [0.0, 0.0, 1.0], min_deg = 0, max_deg = 0 }},
+  {{ name = "roll", axis = [0.0, 0.0, 1.0], min_deg = 0, max_deg = 0 }},   # v59: locked again: the axle rocks free, the rear alone levels
   {{ name = "yaw", axis = [0.0, -1.0, 0.0], min_deg = -{STEER_F}, max_deg = {STEER_F}, hz = 2.8, damping = 1.08 }},
 ]
 
@@ -1211,7 +1470,7 @@ joint = "front_steer.yaw"
 engine = "engine"
 ask = "steer.value"
 torque = 400000
-rate_deg = 30
+rate_deg = 42
 
 # v34: the rear leg: a body on a slider under the hull, the rear truck turning under it. The step script works its
 # ram to keep the machine level, the rear wheels let down into the cut as they reach it.
@@ -1260,9 +1519,22 @@ parent = "rear_leg"
 child = "rear_truck"
 at = [0.0, {PIV_Y:.3f}, {ZR:.3f}]
 axes = [
-  {{ name = "roll", axis = [0.0, 0.0, 1.0], min_deg = 0, max_deg = 0 }},
+  {{ name = "roll", axis = [0.0, 0.0, 1.0], min_deg = -10, max_deg = 10, hz = 2.8, damping = 1.08 }},   # v55: the script levels side to side (v56: +-10)
   {{ name = "yaw", axis = [0.0, 1.0, 0.0], min_deg = -{STEER_R}, max_deg = {STEER_R}, hz = 2.8, damping = 1.08 }},
 ]
+
+# v55: the rear axle's roll, which the step script sets (rear_roll) to keep the machine's side-to-side lean where it
+# stood as the drum went down: the outer track climbing out of the cut in a turn is pressed down, the drum stays level
+[[value]]
+name = "rear_roll"
+
+[[steer]]
+name = "rear_rolling"
+joint = "rear_steer.roll"
+engine = "engine"
+ask = "rear_roll.value"
+torque = 3000000
+rate_deg = 12
 
 [[steer]]
 name = "rear_steering"
@@ -1270,7 +1542,7 @@ joint = "rear_steer.yaw"
 engine = "engine"
 ask = "steer.value"
 torque = 400000
-rate_deg = 18
+rate_deg = 36
 
 [wheels]
 radius = {WR:.2f}
@@ -1297,7 +1569,7 @@ z = {ZF:.3f}
 y = {HUB_Y:.3f}
 track = {2 * XW:.2f}
 mount = "tyre"
-oscillate = {{ pivot_y = {PIV_Y:.3f}, roll_max_deg = 6, roll_rate = 1.0, roll_friction = 0.03 }}
+oscillate = {{ pivot_y = {PIV_Y:.3f}, roll_max_deg = 6, roll_rate = 1.0, roll_friction = 0.03 }}   # v59: free again
 
 [[axle]]
 name = "rear"
@@ -1382,7 +1654,7 @@ kind = "hold"
 name = "range"
 kind = "select"
 positions = [0.97, 0.98, 0.99, 1.0]  # v28: the step script's ranges 1 to 4 (the drive itself runs at its full range in each)
-start = 0
+start = 3                            # v55: a new planer starts in Range 4, transport
 
 [[control]]
 name = "drum_height"
@@ -1549,14 +1821,13 @@ pitch = 0.954
 
 
 def rig_toml(info):
-    out = ["# v22: the four road wheels at their hubs (front right, front left, rear right, rear left), spun by the game.", ""]
+    out = ["# v47: the road wheels are tiny pins at the hidden wheels' hubs (so the game draws no tyres); the machine is",
+           "# drawn on crawler units, run by the render script.", ""]
     for i, name in enumerate(info["wheels"]):
         out += ["[[road_wheel]]", 'part = "%s"' % name, "wheel = %d" % i, ""]
     # v14: the loading conveyor's kit belt, its points [z, y, 0] in the model's frame at the drawn pose
     lpts, llen, ln = info["load"]
-    p0 = math.radians(CONV_P0)
-    d0, u0 = (0.0, math.sin(p0), math.cos(p0)), (0.0, math.cos(p0), -math.sin(p0))
-    at = lambda s_, up=0.0: add(add(PIVOT, mul(d0, s_)), mul(u0, up))
+    at = conv_at                                    # v47: along the curved line, its idlers square to it
     out += ["[loop.load]", 'parts = ["conv_boom"]', "points = [" + ", ".join("[%.5f, %.5f, 0]" % p for p in lpts) + "]",
             "length = %.6f" % llen, "segments = %d" % ln, "thickness = 0.0200", "width = %.4f" % (2 * BELT_HALF), ""]
     for i in range(ln):
@@ -1571,6 +1842,26 @@ def rig_toml(info):
         out += ["[[load_support]]", "z = %.5f" % c[2], "y = %.5f" % c[1], "r = %.5f" % r, 'kind = "%s"' % kind, ""]
     for node in ("load_tail", "load_head"):
         out += ["[[load_pulley]]", 'node = "%s"' % node, "radius_m = %.4f" % R_BELT, ""]
+    # v46: the primary conveyor's kit belt, on the hull, its points [z, y, 0] in the model's frame
+    ppts, plen, pn = info["prim"]
+    out += ["[loop.primary]", 'parts = ["frame"]', "points = [" + ", ".join("[%.5f, %.5f, 0]" % q for q in ppts) + "]",
+            "length = %.6f" % plen, "segments = %d" % pn, "thickness = 0.0200", "width = %.4f" % (2 * PRIM_HALF), ""]
+    for i in range(pn):
+        out += ["[[primary_segment]]", 'node = "pbelt_%03d"' % i, "index = %d" % i, ""]
+    run = norm((0.0, PRIM_HEAD[1] - PRIM_TAIL[1], PRIM_HEAD[0] - PRIM_TAIL[0]))
+    pup = (0.0, run[2], -run[1])
+    pl = math.dist(PRIM_TAIL, PRIM_HEAD)
+    tail3 = (0.0, PRIM_TAIL[1], PRIM_TAIL[0])
+    sup = [(tail3, R_BELT, "plain")]
+    s_ = 0.8
+    while s_ < pl - 0.5:
+        sup.append((add(add(tail3, mul(run, s_)), mul(pup, R_BELT - 0.07)), 0.07, "idler"))
+        s_ += 1.0
+    sup.append(((0.0, PRIM_HEAD[1], PRIM_HEAD[0]), R_BELT, "drive"))
+    for c, r, kind in sup:
+        out += ["[[primary_support]]", "z = %.5f" % c[2], "y = %.5f" % c[1], "r = %.5f" % r, 'kind = "%s"' % kind, ""]
+    for node in ("prim_tail", "prim_head"):
+        out += ["[[primary_pulley]]", 'node = "%s"' % node, "radius_m = %.4f" % R_BELT, ""]
     return "\n".join(out)
 
 
@@ -1603,6 +1894,9 @@ local HALF_CUT = {HALF_CUT:.3f}
 local PIVOT = {{ {PIVOT[0]:.3f}, {PIVOT[1]:.3f}, {PIVOT[2]:.3f} }}   -- the conveyor's slew and raise pivot
 local CONV_L = {CONV_L:.3f}
 local CONV_P0 = {CONV_P0:.1f}
+local BEND_S, BEND_R, BEND_DEG = {CONV_BEND_S:.3f}, {CONV_BEND_R:.3f}, {CONV_BEND_DEG:.2f}   -- v47: the conveyor's curve
+local CHUTE_FROM_Y, CHUTE_FROM_Z = {G + 0.75:.3f}, {DRUM_O[2] + 1.55:.3f}   -- v50: the hidden chutes (see belt)
+local CHUTE_TO_Y, CHUTE_TO_Z = {G + 0.55:.3f}, {DRUM_O[2] + 0.85:.3f}
 local BELT_HALF = {BELT_HALF:.2f}
 local BELT_AREA = 0.30                 -- v26: the belt's load cross-section, m2
 '''
@@ -1620,17 +1914,25 @@ local beltDialRam = machine.ram("belt_dial_ram")
 local warnDialRam = machine.ram("warn_dial_ram")
 local millDialRam = machine.ram("mill_switch_ram")
 local hasTerrain = terrain ~= nil and terrain.dig ~= nil and terrain.fill ~= nil and terrain.height ~= nil
-local hasBelt = crusher_rocks ~= nil and crusher_rocks.belt ~= nil and crusher_rocks.open ~= nil
+-- v52: the crusher_rocks code mod is not used, even where it is loaded: the kit belts carry the cut, and its slots
+-- (one more each time the script started, none ever closed: seven in one session) were the likeliest source of the
+-- material that kept pouring at the nose with everything stopped. What the script digs is heaped under the tip.
+local hasBelt = false
 -- v14: the kit's own conveyor and cutting drum. The teeth cut soft ground loose and the drum intake lays it on the kit
 -- belt. Hard ground (below) the script cuts ahead of and under the drum, all but the last LEAVE of it ahead, which the
 -- chisels are left to try; once they are seen to cut a hard material it is left to them as well.
 local loadBelt = machine.belt("load")
+local primaryBelt = machine.belt("primary")       -- v46: the primary conveyor, from the drum to the discharge belt
 local wasBeltStopped = false
 local movingWait = 0
 local intakePaused = false
 local beltStopped = false
 local wasOnBelt = false
+local clearWait = 0          -- v53: seconds the belts still run after B, to empty into the truck
+local CLEAR_S = 8.0
+local wasTransport = false
 local drumIntake = machine.intake("drum")
+local transferIntake = machine.intake("transfer")  -- v46: the primary's head onto the discharge belt
 local drumBody = machine.body("drum_unit")
 -- v22: the hammering tooth bars and their rams, and the bodies whose teeth meet the ground
 local banks = { machine.body("bank_a"), machine.body("bank_b") }
@@ -1645,11 +1947,11 @@ local BANDS = {
     { dz = 0.55, leave = LEAVE, hardOnly = true },    -- ahead of the teeth: hard ground cut to LEAVE over the drum
     { dz = 0.25, leave = 0, hardOnly = true },        -- under the drum's front and bottom: hard ground cut right down
     { dz = 0.0, leave = 0, hardOnly = true },
-    { dz = -0.45, leave = 0, hardOnly = false },      -- behind it: whatever the teeth left, of any ground
+    { dz = -0.45, leave = 0, hardOnly = true },       -- behind it (v55: left to the teeth too, nothing heaped)
 }
 local TRUST_YIELDS = 20     -- yields on a hard material before the script leaves it to the chisels
 local teethSeen = {}
-local teethCut = {}          -- hard materials the chisels are trusted with
+local teethCut = { asphalt = true, concrete = true, rock = true, quartz = true, ice = true }  -- v53: the chisels cut it all, so it all goes up the belts
 local teethYields = {}       -- yields seen on each hard material
 local contactWait = 0
 local diagLeft = 6          -- v15: the first cells' ground calls, logged
@@ -1740,9 +2042,24 @@ local function conveyorAxes()
     return dx, dy, dz, ux, uy, uz
 end
 
+-- v47: a point along the conveyor's curved line and up off it, as (a, b) along the foot's line and its up
+local function conveyorLocal(along: number, up: number): (number, number)
+    local th, a, b = 0, along, 0
+    if along > BEND_S then
+        local t = math.min(along - BEND_S, BEND_R * math.rad(BEND_DEG))
+        th = t / BEND_R
+        a, b = BEND_S + BEND_R * math.sin(th), -BEND_R * (1 - math.cos(th))
+        local rest = along - BEND_S - t
+        a += rest * math.cos(th)
+        b -= rest * math.sin(th)
+    end
+    return a + up * math.sin(th), b + up * math.cos(th)
+end
+
 local function conveyorPoint(along: number, up: number)
     local dx, dy, dz, ux, uy, uz = conveyorAxes()
-    return toWorld(PIVOT[1] + dx * along + ux * up, PIVOT[2] + dy * along + uy * up, PIVOT[3] + dz * along + uz * up)
+    local a, b = conveyorLocal(along, up)
+    return toWorld(PIVOT[1] + dx * a + ux * b, PIVOT[2] + dy * a + uy * b, PIVOT[3] + dz * a + uz * b)
 end
 
 -- Queues the cells under the drum's line that have not been queued lately, with the level each is cut to.
@@ -1965,23 +2282,35 @@ local function lanePoint(along: number, up: number, across: number)
     local dx, dy, dz, ux, uy, uz = conveyorAxes()
     local s = math.rad(machine.joint("conv_swing"))
     local cx, cz = math.cos(s), -math.sin(s)
-    return toWorld(PIVOT[1] + dx * along + ux * up + cx * across, PIVOT[2] + dy * along + uy * up,
-        PIVOT[3] + dz * along + uz * up + cz * across)
+    local a, b = conveyorLocal(along, up)
+    return toWorld(PIVOT[1] + dx * a + ux * b + cx * across, PIVOT[2] + dy * a + uy * b,
+        PIVOT[3] + dz * a + uz * b + cz * across)
 end
 
-local function belt(dt: number)
-    local speed = if machine.running() then beltSpeed() else 0
+-- v50: with the kit's belts (v46: primary and discharge), the code mod's three lanes are no conveyor any more but a
+-- short hidden chute each, ahead of the drum across its width, that lays what the script milled on the ground in the
+-- drum intake's box: the intake takes it up with the rest, so everything rides the kit belts and pours in one stream
+-- at the tip, B and the belt speed governing it all (v12-v49 ran them up the conveyor's line and threw them off the
+-- tip at the dial's speed, whatever B: a second stream). Points in the hull's frame, +z forward; the chute runs
+-- back toward the drum and lets go a little ahead of its front, low in the intake's box at any depth of cut.
+local CHUTE_X = { -1.20, 0.0, 1.20 }
+local CHUTE_FROM = { CHUTE_FROM_Y, CHUTE_FROM_Z }
+local CHUTE_TO = { CHUTE_TO_Y, CHUTE_TO_Z }
+local CHUTE_SPEED = 2.0
+local CHUTE_LAND_S0, CHUTE_LAND_S1 = 0.05, 0.35
+local function belt(dt: number, run: boolean)
+    local speed = if machine.running() and run then CHUTE_SPEED else 0
     local waitingAll = 0
-    for k, across in LANES do
-        local fx, fy, fz = lanePoint(0.5, 0.26, across)
-        local tx, ty, tz = lanePoint(CONV_L, 0.26, across)
-        local ux, uy, uz = lanePoint(0.5, 1.26, across)
+    for k, across in CHUTE_X do
+        local fx, fy, fz = toWorld(across, CHUTE_FROM[1], CHUTE_FROM[2])
+        local tx, ty, tz = toWorld(across, CHUTE_TO[1], CHUTE_TO[2])
+        local ux, uy, uz = toWorld(across, CHUTE_FROM[1] + 1.0, CHUTE_FROM[2])
         ux, uy, uz = ux - fx, uy - fy, uz - fz
         -- each lane takes from the largest lot waiting, as itself (or as gravel where the belt has no such material)
         local lot, id, most = biggestLot()
-        local give = if id ~= nil then math.min(most / (#LANES - k + 1), 0.5) else 0
+        local give = if id ~= nil and speed > 0 then math.min(most / (#CHUTE_X - k + 1), 0.5) else 0
         local ok, taken, _, waiting, poured = pcall(crusher_rocks.belt, slot, k - 1, fx, fy, fz, tx, ty, tz, ux, uy, uz, LANE_HALF, speed, dt, 1,
-            if give > 0 then id else -1, give, LAND_S0, LAND_S1, (fx + tx) / 2, (fy + ty) / 2, (fz + tz) / 2)
+            if give > 0 then id else -1, give, CHUTE_LAND_S0, CHUTE_LAND_S1, (fx + tx) / 2, (fy + ty) / 2, (fz + tz) / 2)
         if not ok then
             warnOnce("belt" .. k, "Conveyor: the crusher_rocks belt " .. tostring(k - 1) .. " refused: " .. tostring(taken))
             if k == 1 then hasBelt = false end
@@ -2157,6 +2486,43 @@ local rearRam = machine.ram("rear_leg_ram")
 local levelRef: number? = nil
 local levelState = "home"
 local LEVEL_GAIN, LEVEL_BAND = 1.0, 0.05          -- share of the ram's rate a degree, degrees left alone
+-- v55: side to side: the rear axle's roll (rear_steer.roll, +-ROLL_MAX) held so the hull's lean stays where it stood
+-- as the drum went down. rollSign is which way the steer's ask turns the joint; checked as it runs, flipped if wrong.
+local rearRoll = machine.value("rear_roll")
+local ROLL_MAX, ROLL_GAIN, ROLL_BAND = 10.0, 2.5, 0.08   -- v57: gain 4 bounced
+-- v56: the log of v55 showed an ask of -1 standing the joint at +max: so the ask is minus the target's share
+local rollTarget, rollSign, rollRef = 0, -1, nil :: number?
+local rollF: number? = nil
+local rollCheck, rollState = 0, "home"
+local function hullRoll(): number
+    local r = hull:right()
+    return -math.deg(math.asin(math.clamp(r.y, -1, 1)))      -- above zero: the left side is high
+end
+local function levelRoll(dt: number, cutMode: boolean)
+    local raw = hullRoll()
+    if rollF == nil then rollF = raw end
+    rollF = (rollF :: number) + (raw - (rollF :: number)) * math.min(1, dt / 0.5)
+    if not machine.running() then rollState = "engine off"; return end
+    if not cutMode then
+        rollRef = nil
+        rollTarget = if math.abs(rollTarget) < 3 * dt then 0 else rollTarget - math.sign(rollTarget) * 3 * dt
+        rollState = if rollTarget == 0 then "home" else "going home"
+    else
+        if rollRef == nil then rollRef = rollF end
+        local err = (rollF :: number) - (rollRef :: number)     -- above zero: the left side has come up
+        if math.abs(err) > ROLL_BAND then
+            -- the truck's left up on the hull (the joint's plus about +z) lets the hull's left down
+            rollTarget = math.clamp(rollTarget + err * ROLL_GAIN * dt, -ROLL_MAX, ROLL_MAX)
+            -- v57: never more than 3 degrees ahead of where the rear axle stands (it follows the target one for one)
+            local jr = machine.joint("rear_steer.roll")
+            rollTarget = math.clamp(rollTarget, jr - 3, jr + 3)
+            rollState = if err > 0 then "pressing left down" else "pressing right down"
+        else
+            rollState = "level"
+        end
+    end
+    rearRoll:set(rollSign * rollTarget / ROLL_MAX)
+end
 local function levelRear(cutMode: boolean)
     local leg = machine.joint("rear_lift")
     if not machine.running() then
@@ -2194,6 +2560,7 @@ local function rangeIndex(): number
     return math.clamp(math.floor((share - 0.97) / 0.01 + 0.5) + 1, 1, 4)
 end
 local cruiseOn = false
+local capLogged = -1
 local speedCap: number? = nil         -- v36: the travel speed the cut is held to so the drum takes no more than intake_max
 local function drive(dt: number)
     local r = rangeIndex()
@@ -2221,10 +2588,15 @@ local function drive(dt: number)
     speedCap = nil
     local depth = -machine.joint("drum_lift")
     if machine.lever("mill") >= 0.5 and machine.lever("transport_mode") < 0.5 and depth > 0.03 then
-        local cap = math.max(0.03, takeRate() * 0.95 / (1.3 * 2 * HALF_CUT * depth))
+        local cap = math.max(0.03, takeRate() * tune.belt_fill / (1.3 * 2 * HALF_CUT * depth))
         if want > cap then
             want = cap
             speedCap = cap
+        end
+        -- v54: log the held speed when it moves, to tune belt_fill by
+        if math.abs(cap - capLogged) > 0.05 then
+            capLogged = cap
+            log(string.format("cut speed held to %.0f m/min: %.2f m deep, belt %.1f m/s, belt_fill %.2f", cap * 60, depth, beltSpeed(), tune.belt_fill))
         end
     end
     local v = machine.forward_speed()
@@ -2269,7 +2641,7 @@ function step(dt)
             warnOnce("guest", "Milling works only on the host's game")
         else
             machine.toast(string.format("Cutting to %.2f m (Up / Down sets the depth)", cutDepth or tune.cut_depth))
-            if not hasBelt then warnOnce("nobelt", "No crusher_rocks: hard ground the script cuts is heaped at the tip") end
+            if not hasBelt then warnOnce("nobelt", "The chisels cut all the ground: it all goes up the belts") end
         end
     end
     if not on and wasOn and machine.occupied() then machine.toast("Cut off: drum up") end
@@ -2283,29 +2655,49 @@ function step(dt)
     -- v26: cutting more than the belt carries (a loose cut, 1.3 times the solid) says SLOW DOWN
     if cutting and -lift > 0.03 then
         local cutRate = 1.3 * 2 * HALF_CUT * (-lift) * math.max(0, machine.forward_speed())
-        if cutRate > takeRate() * 0.9 then tooFast = 1.0 end
+        if cutRate > takeRate() * tune.belt_fill then tooFast = 1.0 end
     end
     pulse(dt, cutting and machine.lever("hammer_off") < 0.5)
     local vy = hull:velocity().y
     bounceMax = math.max(bounceMax, math.abs(vy))
     feedDrum(dt, on and not transport)
     levelRear(on and not transport)
+    levelRoll(dt, on and not transport)
     -- v33: B stops the conveyor (its own toggle; N is the drum): what rides it waits there until B runs it again
-    if machine.pressed("conveyor_stop") then beltStopped = not beltStopped end
-    if on and not wasOnBelt then beltStopped = false end      -- the drum going down starts the conveyor
+    -- v53: B stops the drum's take at once but runs the belts CLEAR_S more seconds to empty them into the truck (a
+    -- stopped, raised conveyor's load slid back off its foot at the nose); B again while clearing stops them now
+    local wasClearing = clearWait > 0
+    if machine.pressed("conveyor_stop") then
+        if clearWait > 0 then clearWait = 0
+        elseif beltStopped then beltStopped = false
+        else beltStopped = true; clearWait = CLEAR_S end
+    end
+    if on and not wasOnBelt then beltStopped = false; clearWait = 0 end      -- the drum going down starts the conveyor
     wasOnBelt = on
-    if beltStopped ~= wasBeltStopped and machine.occupied() then
-        machine.toast(if beltStopped then "Conveyor stopped (B runs it)" else "Conveyor running")
+    if transport and not wasTransport then clearWait = CLEAR_S end          -- into transport: empty the belts first
+    wasTransport = transport
+    clearWait = math.max(0, clearWait - dt)
+    local clearing = clearWait > 0
+    if machine.occupied() then
+        if beltStopped ~= wasBeltStopped then
+            machine.toast(if beltStopped then "Conveyor clearing into the truck (B stops it now)" else "Conveyor running")
+        elseif wasClearing and not clearing then
+            machine.toast(if beltStopped then "Conveyor stopped (B runs it)" else "Conveyor stopped")
+        end
     end
     wasBeltStopped = beltStopped
-    loadBelt:run(if machine.running() and not transport and not beltStopped then math.clamp(beltSpeed() / 10, 0, 1) else 0)
+    local beltRuns = machine.running() and ((not transport and not beltStopped) or clearing)
+    local beltShare = if beltRuns then math.clamp(beltSpeed() / 10, 0, 1) else 0
+    loadBelt:run(beltShare)
+    primaryBelt:run(beltShare)          -- v46: both belts together, the transfer taking all it can while they run
+    transferIntake:run(if beltShare > 0 then 1 else 0)
     -- v31: the intake takes no faster than the belt pours (speed x area over its 5000 l/s); taking more queued a
     -- backlog that kept pouring long after the cut stopped
     -- v39: the intake takes only while the machine moves forward (and a second after): stood with the drum down it
     -- took the loose pile round the drum for as long as it stood, and the conveyor poured it out
     if machine.forward_speed() > 0.03 then movingWait = 1.0 else movingWait = math.max(0, movingWait - dt) end
     intakePaused = cutting and movingWait <= 0
-    drumIntake:run(if cutting and not intakePaused then math.clamp(takeRate() / 5.0, 0, 1) else 0)
+    drumIntake:run(if cutting and not intakePaused and not beltStopped then math.clamp(takeRate() / 5.0, 0, 1) else 0)
     if cutting then
         contactWait -= dt
         if contactWait <= 0 then
@@ -2320,8 +2712,8 @@ function step(dt)
         if hasBelt then
             openSlot(dt)
             -- the turning, lowered drum takes up loose material too, standing or driving
-            if slot ~= nil and on and not transport and machine.running() and lift < 0.05 then pickLoose() end
-            if slot ~= nil then belt(dt) end
+            -- v50: no loose pickup by the code mod: the kit's drum intake takes the loose material
+            if slot ~= nil then belt(dt, not transport and not beltStopped) end
         end
         if not hasBelt then heap(dt) end
     end
@@ -2347,7 +2739,7 @@ function step(dt)
         elseif intakePaused then
             state = "Stopped: drum intake paused till you drive on"
         elseif milling then
-            state = if speedCap then string.format("MILLING, speed held to %.0f m/min (intake_max)", (speedCap :: number) * 60) else "MILLING"
+            state = if speedCap then string.format("MILLING, speed held to %.0f m/min (belt_fill)", (speedCap :: number) * 60) else "MILLING"
         else
             state = "Milling on: drive forward"
         end
@@ -2369,6 +2761,8 @@ function step(dt)
         if on then
             log(string.format("level: rear leg %.3f m (%s), pitch %.2f deg, held to %s", machine.joint("rear_lift"), levelState,
                 pitchF or 0, if levelRef then string.format("%.2f", levelRef :: number) else "-"))
+            log(string.format("level: rear roll %.2f deg (target %.2f, %s), lean %.2f deg, held to %s, sign %d", machine.joint("rear_steer.roll"),
+                rollTarget, rollState, rollF or 0, if rollRef then string.format("%.2f", rollRef :: number) else "-", rollSign))
             log(string.format("hammer: bars travel A %.0f mm, B %.0f mm | feed %s, target %.2f m, peak ram load %.0f%%, peak nose %.2f deg",
                 1000 * math.max(0, spanA[2] - spanA[1]), 1000 * math.max(0, spanB[2] - spanB[1]), feedState, cutDepth or 0,
                 100 * feedPeakLoad, feedPeakNose))
@@ -2393,7 +2787,11 @@ end
 RENDER = r'''-- Big Dig Cold Planer: drawn motion (render script, on every game that has the machine).
 --   * the drum turns while the engine runs and milling is on;
 --   * the side plates ride the ground beside the cut;
---   * (the loading conveyor is drawn by its own bodies, the wheels by the game).
+--   * v49: each crawler is held under its own leg and so pivots about it as its truck steers;
+--   * v46: the crawlers' shoes run round their loops and their idler and sprocket turn, each at the pace its own
+--     truck moves over the ground there (the wheels under them are hidden: the game drives on those);
+--   * v46: the two cooling fans behind the rear grille turn while the engine runs;
+--   * (the conveyors are run by the game).
 local drum = machine.part("drum")
 local floats = { machine.part("float_l"), machine.part("float_r") }
 local spin = 0
@@ -2411,6 +2809,44 @@ function render(dt)
     -- the side plates ride the ground beside the cut: up by the drum's depth under the wheels
     local depth = math.max(0, -machine.joint("drum_lift"))
     for _, f in floats do f:slide(vector.create(0, depth, 0)) end
+
+    -- v46: the fans, spun up while the engine runs and coasting down after
+    local fanWant = if machine.running() then 900 + machine.rpm() * 0.5 else 0
+    fanRate += math.clamp(fanWant - fanRate, -300 * dt, 600 * dt)
+    if fanRate > 0 then
+        fanAngle = (fanAngle + dt * fanRate) % 360
+        for _, f in fans do f:turn(fanAngle) end
+    end
+
+    -- v46: the crawlers. Each one's pace is its truck's motion along its forward at the crawler's side (the truck's
+    -- velocity plus its spin across the crawler's offset), so the outer crawlers run faster in a turn
+    local hr = hullBody:right()
+    for _, c in crawlers do
+        local b = c.body
+        local f, rt, v, w = b:forward(), b:right(), b:velocity(), b:spin()
+        -- v49: the crawler stands under its leg on the hull, whatever its truck's steering: its place in the truck's
+        -- frame is the hull's left (-right) seen from the truck, so it is slid there and keeps the truck's heading
+        local lx = hr.x * rt.x + hr.y * rt.y + hr.z * rt.z              -- the hull's left along the truck's left
+        local lz = -(hr.x * f.x + hr.y * f.y + hr.z * f.z)              -- and along the truck's forward
+        c.pod:slide(vector.create(c.x * lx - c.x, 0, c.x * lz))
+        local rx, ry, rz = -hr.x * c.x, -hr.y * c.x, -hr.z * c.x          -- the crawler's offset, out to the left for +x
+        local px = v.x + (w.y * rz - w.z * ry)
+        local py = v.y + (w.z * rx - w.x * rz)
+        local pz = v.z + (w.x * ry - w.y * rx)
+        local pace = px * f.x + py * f.y + pz * f.z
+        if pace == pace and math.abs(pace) < 50 then                      -- not NaN, not a teleport
+            c.travel = (c.travel + pace * dt) % LOOP
+        end
+        for i, sh in c.shoes do
+            local s0 = c.s0[i]
+            local y0, z0, dy0, dz0 = loopAt(c.zc, s0)
+            local y, z, dy, dz = loopAt(c.zc, s0 - c.travel)
+            sh:slide(vector.create(0, y - y0, z - z0))
+            sh:turn(math.deg(math.atan2(dz, dy) - math.atan2(dz0, dy0)))
+        end
+        local wa = math.deg(c.travel / RP) % 360
+        for _, wp in c.wheels do wp:turn(wa) end
+    end
 end
 '''
 
@@ -2464,7 +2900,53 @@ end
 
 
 def render_luau(info):
-    return RENDER
+    """v46: the render script with the crawlers' table and their shoe loop's shape written in from the model."""
+    rows = []
+    for tag, x, zc, shoes in info["crawlers"]:
+        body = "front_truck" if tag[0] == "f" else "rear_truck"
+        rows.append('    { tag = "%s", body = "%s", x = %.4f, zc = %.4f, s0 = { %s } },'
+                    % (tag, body, x, zc, ", ".join("%.5f" % v for v in shoes)))
+    head = """
+-- v46: the crawlers, written in by the build: each with its truck body, its side offset, its loop's centre and
+-- its shoes' places round the loop as modelled
+local A, RP, HUB, TOP = %.4f, %.4f, %.4f, %.4f
+local LOOP = 4 * A + 2 * math.pi * RP
+local CRAWLER_ROWS = {
+%s
+}
+
+-- a point s metres round a crawler's shoe loop (forward along the bottom) and the loop's direction there, as y, z
+local function loopAt(zc: number, s: number): (number, number, number, number)
+    s = s %% LOOP
+    local half = math.pi * RP
+    if s <= 2 * A then return HUB - RP, zc - A + s, 0, 1 end
+    s -= 2 * A
+    if s <= half then
+        local th = s / RP - math.pi / 2
+        return HUB + RP * math.sin(th), zc + A + RP * math.cos(th), math.cos(th), -math.sin(th)
+    end
+    s -= half
+    if s <= 2 * A then return TOP, zc + A - s, 0, -1 end
+    s -= 2 * A
+    local th = s / RP + math.pi / 2
+    return HUB + RP * math.sin(th), zc - A + RP * math.cos(th), math.cos(th), -math.sin(th)
+end
+
+local crawlers = {}
+for _, r in CRAWLER_ROWS do
+    local c = { body = machine.body(r.body), x = r.x, zc = r.zc, s0 = r.s0, travel = 0, shoes = {}, wheels = {},
+        pod = machine.part("pod_" .. r.tag) }
+    for i = 1, #r.s0 do c.shoes[i] = machine.part(string.format("shoe_%%s_%%02d", r.tag, i - 1)) end
+    for e = 0, 1 do c.wheels[e + 1] = machine.part(string.format("cwheel_%%s_%%d", r.tag, e)) end
+    table.insert(crawlers, c)
+end
+local fans = { machine.part("fan_l"), machine.part("fan_r") }
+local hullBody = machine.body("hull")
+local fanAngle, fanRate = 0, 0
+""" % (A, RP, HUB, TOP, "\n".join(rows))
+    marker = "local spin = 0\n"
+    assert RENDER.count(marker) == 1
+    return RENDER.replace(marker, head.lstrip("\n") + marker)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -2494,7 +2976,7 @@ def main():
     if r.returncode:
         sys.exit(1)
     os.remove(glb)
-    r = subprocess.run(["uv", "run", os.path.join(ZIP, "tools", "mod_walk.py"), OUT, "--skip", "^(wheel_|truck_|leg_|detail_|conv_|drum|dash|lbelt_|load_|float_)"],
+    r = subprocess.run(["uv", "run", os.path.join(ZIP, "tools", "mod_walk.py"), OUT, "--skip", "^(wheel_|truck_|leg_|detail_|conv_|drum|dash|lbelt_|load_|float_|shoe_|cwheel_|pbelt_|prim_|fan_|hubpin_|pod_)"],
                        capture_output=True, text=True)
     print("mod_walk:", (r.stdout + r.stderr).strip()[-1500:])
     if r.returncode:

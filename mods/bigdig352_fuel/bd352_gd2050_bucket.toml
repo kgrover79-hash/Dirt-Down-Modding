@@ -43,7 +43,7 @@ cut = { sharpness = 0.02, face = { width = 2.05, height = 1.10997, thickness = 0
 half_width = 1.072812
 depth = 1.494145
 wall_height = 1.163618
-heap = 0.25
+heap = 0.6
 load_half_width = 0.882301
 floor_y = -1.040618
 back_z = -0.231589

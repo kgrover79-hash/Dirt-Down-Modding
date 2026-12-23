@@ -1,26 +1,27 @@
-# v22: the four road wheels at their hubs (front right, front left, rear right, rear left), spun by the game.
+# v47: the road wheels are tiny pins at the hidden wheels' hubs (so the game draws no tyres); the machine is
+# drawn on crawler units, run by the render script.
 
 [[road_wheel]]
-part = "wheel_0"
+part = "hubpin_0"
 wheel = 0
 
 [[road_wheel]]
-part = "wheel_1"
+part = "hubpin_1"
 wheel = 1
 
 [[road_wheel]]
-part = "wheel_2"
+part = "hubpin_2"
 wheel = 2
 
 [[road_wheel]]
-part = "wheel_3"
+part = "hubpin_3"
 wheel = 3
 
 [loop.load]
 parts = ["conv_boom"]
-points = [[4.72228, 0.33984, 0], [12.22459, 3.38340, 0], [12.25944, 3.39170, 0], [12.29527, 3.39203, 0], [12.33027, 3.38438, 0], [12.36269, 3.36914, 0], [12.39091, 3.34706, 0], [12.41351, 3.31926, 0], [12.42935, 3.28712, 0], [12.43765, 3.25227, 0], [12.43798, 3.21644, 0], [12.43033, 3.18144, 0], [12.41509, 3.14901, 0], [12.39301, 3.12079, 0], [12.36520, 3.09820, 0], [12.33307, 3.08235, 0], [4.72228, 0.01984, 0], [4.68087, 0.02529, 0], [4.64228, 0.04127, 0], [4.60914, 0.06670, 0], [4.58372, 0.09984, 0], [4.56773, 0.13842, 0], [4.56228, 0.17984, 0], [4.56773, 0.22125, 0], [4.58372, 0.25984, 0], [4.60914, 0.29297, 0], [4.64228, 0.31840, 0], [4.68087, 0.33438, 0]]
-length = 17.302838
-segments = 173
+points = [[4.59971, 0.36749, 0], [4.77186, 0.46688, 0], [4.94401, 0.56627, 0], [5.11616, 0.66566, 0], [5.28831, 0.76505, 0], [5.46046, 0.86444, 0], [5.63261, 0.96383, 0], [5.80475, 1.06322, 0], [5.97690, 1.16261, 0], [6.14905, 1.26200, 0], [6.32120, 1.36139, 0], [6.49335, 1.46078, 0], [6.66550, 1.56017, 0], [6.83765, 1.65956, 0], [7.00980, 1.75895, 0], [7.18195, 1.85834, 0], [7.35409, 1.95773, 0], [7.52624, 2.05712, 0], [7.71125, 2.15904, 0], [7.90236, 2.25236, 0], [8.09787, 2.33606, 0], [8.29729, 2.40996, 0], [8.50014, 2.47385, 0], [8.70208, 2.52706, 0], [8.89496, 2.57514, 0], [9.08783, 2.62323, 0], [9.28071, 2.67132, 0], [9.47358, 2.71941, 0], [9.66646, 2.76750, 0], [9.85934, 2.81559, 0], [10.05221, 2.86368, 0], [10.24509, 2.91177, 0], [10.43796, 2.95986, 0], [10.63084, 3.00795, 0], [10.82372, 3.05604, 0], [11.01659, 3.10413, 0], [11.20947, 3.15222, 0], [11.40234, 3.20031, 0], [11.59522, 3.24840, 0], [11.78809, 3.29649, 0], [11.98097, 3.34457, 0], [12.17385, 3.39266, 0], [12.20936, 3.39738, 0], [12.24504, 3.39408, 0], [12.27909, 3.38293, 0], [12.30980, 3.36447, 0], [12.33563, 3.33965, 0], [12.35530, 3.30970, 0], [12.36780, 3.27612, 0], [12.37252, 3.24061, 0], [12.36922, 3.20493, 0], [12.35806, 3.17088, 0], [12.33961, 3.14017, 0], [12.31479, 3.11434, 0], [12.28484, 3.09467, 0], [12.25126, 3.08217, 0], [12.05839, 3.03408, 0], [11.86551, 2.98599, 0], [11.67263, 2.93790, 0], [11.47976, 2.88981, 0], [11.28688, 2.84172, 0], [11.09401, 2.79363, 0], [10.90113, 2.74554, 0], [10.70825, 2.69745, 0], [10.51538, 2.64936, 0], [10.32250, 2.60128, 0], [10.12963, 2.55319, 0], [9.93675, 2.50510, 0], [9.74387, 2.45701, 0], [9.55100, 2.40892, 0], [9.35812, 2.36083, 0], [9.16525, 2.31274, 0], [8.97237, 2.26465, 0], [8.77950, 2.21656, 0], [8.58866, 2.16634, 0], [8.40098, 2.10722, 0], [8.21647, 2.03886, 0], [8.03558, 1.96141, 0], [7.85876, 1.87507, 0], [7.68624, 1.77999, 0], [7.51409, 1.68060, 0], [7.34195, 1.58121, 0], [7.16980, 1.48182, 0], [6.99765, 1.38243, 0], [6.82550, 1.28304, 0], [6.65335, 1.18365, 0], [6.48120, 1.08426, 0], [6.30905, 0.98487, 0], [6.13690, 0.88548, 0], [5.96475, 0.78609, 0], [5.79261, 0.68670, 0], [5.62046, 0.58731, 0], [5.44831, 0.48792, 0], [5.27616, 0.38853, 0], [5.10401, 0.28914, 0], [4.93186, 0.18975, 0], [4.75971, 0.09036, 0], [4.72112, 0.07437, 0], [4.67971, 0.06892, 0], [4.63830, 0.07437, 0], [4.59971, 0.09036, 0], [4.56657, 0.11579, 0], [4.54115, 0.14892, 0], [4.52516, 0.18751, 0], [4.51971, 0.22892, 0], [4.52516, 0.27033, 0], [4.54115, 0.30892, 0], [4.56657, 0.34206, 0]]
+length = 17.369605
+segments = 174
 thickness = 0.0200
 width = 1.1000
 
@@ -716,57 +717,61 @@ index = 171
 node = "lbelt_172"
 index = 172
 
+[[load_segment]]
+node = "lbelt_173"
+index = 173
+
 [[load_support]]
-z = 4.72228
-y = 0.17984
+z = 4.67971
+y = 0.22892
 r = 0.16000
 kind = "plain"
 
 [[load_support]]
-z = 5.43031
-y = 0.56297
+z = 5.32753
+y = 0.70687
 r = 0.07000
 kind = "idler"
 
 [[load_support]]
-z = 6.35750
-y = 0.93757
+z = 6.19356
+y = 1.20687
 r = 0.07000
 kind = "idler"
 
 [[load_support]]
-z = 7.28468
-y = 1.31218
+z = 7.05958
+y = 1.70687
 r = 0.07000
 kind = "idler"
 
 [[load_support]]
-z = 8.21186
-y = 1.68679
+z = 7.95370
+y = 2.19880
 r = 0.07000
 kind = "idler"
 
 [[load_support]]
-z = 9.13905
-y = 2.06139
+z = 8.94029
+y = 2.51430
 r = 0.07000
 kind = "idler"
 
 [[load_support]]
-z = 10.06623
-y = 2.43600
+z = 9.91059
+y = 2.75623
 r = 0.07000
 kind = "idler"
 
 [[load_support]]
-z = 10.99342
-y = 2.81061
+z = 10.88088
+y = 2.99815
 r = 0.07000
 kind = "idler"
 
 [[load_support]]
-z = 12.27883
-y = 3.23288
+z = 12.21255
+y = 3.23742
 r = 0.16000
 kind = "drive"
 
@@ -776,4 +781,374 @@ radius_m = 0.1600
 
 [[load_pulley]]
 node = "load_head"
+radius_m = 0.1600
+
+[loop.primary]
+parts = ["frame"]
+points = [[0.85000, 0.16000, 0], [4.22097, 1.10734, 0], [4.25671, 1.10986, 0], [4.29211, 1.10436, 0], [4.32541, 1.09112, 0], [4.35492, 1.07080, 0], [4.37917, 1.04442, 0], [4.39694, 1.01331, 0], [4.40734, 0.97903, 0], [4.40986, 0.94329, 0], [4.40436, 0.90789, 0], [4.39112, 0.87459, 0], [4.37080, 0.84508, 0], [4.34442, 0.82083, 0], [4.31331, 0.80306, 0], [4.27903, 0.79266, 0], [0.85000, -0.16000, 0], [0.80859, -0.15455, 0], [0.77000, -0.13856, 0], [0.73686, -0.11314, 0], [0.71144, -0.08000, 0], [0.69545, -0.04141, 0], [0.69000, -0.00000, 0], [0.69545, 0.04141, 0], [0.71144, 0.08000, 0], [0.73686, 0.11314, 0], [0.77000, 0.13856, 0], [0.80859, 0.15455, 0]]
+length = 8.063282
+segments = 81
+thickness = 0.0200
+width = 1.0000
+
+[[primary_segment]]
+node = "pbelt_000"
+index = 0
+
+[[primary_segment]]
+node = "pbelt_001"
+index = 1
+
+[[primary_segment]]
+node = "pbelt_002"
+index = 2
+
+[[primary_segment]]
+node = "pbelt_003"
+index = 3
+
+[[primary_segment]]
+node = "pbelt_004"
+index = 4
+
+[[primary_segment]]
+node = "pbelt_005"
+index = 5
+
+[[primary_segment]]
+node = "pbelt_006"
+index = 6
+
+[[primary_segment]]
+node = "pbelt_007"
+index = 7
+
+[[primary_segment]]
+node = "pbelt_008"
+index = 8
+
+[[primary_segment]]
+node = "pbelt_009"
+index = 9
+
+[[primary_segment]]
+node = "pbelt_010"
+index = 10
+
+[[primary_segment]]
+node = "pbelt_011"
+index = 11
+
+[[primary_segment]]
+node = "pbelt_012"
+index = 12
+
+[[primary_segment]]
+node = "pbelt_013"
+index = 13
+
+[[primary_segment]]
+node = "pbelt_014"
+index = 14
+
+[[primary_segment]]
+node = "pbelt_015"
+index = 15
+
+[[primary_segment]]
+node = "pbelt_016"
+index = 16
+
+[[primary_segment]]
+node = "pbelt_017"
+index = 17
+
+[[primary_segment]]
+node = "pbelt_018"
+index = 18
+
+[[primary_segment]]
+node = "pbelt_019"
+index = 19
+
+[[primary_segment]]
+node = "pbelt_020"
+index = 20
+
+[[primary_segment]]
+node = "pbelt_021"
+index = 21
+
+[[primary_segment]]
+node = "pbelt_022"
+index = 22
+
+[[primary_segment]]
+node = "pbelt_023"
+index = 23
+
+[[primary_segment]]
+node = "pbelt_024"
+index = 24
+
+[[primary_segment]]
+node = "pbelt_025"
+index = 25
+
+[[primary_segment]]
+node = "pbelt_026"
+index = 26
+
+[[primary_segment]]
+node = "pbelt_027"
+index = 27
+
+[[primary_segment]]
+node = "pbelt_028"
+index = 28
+
+[[primary_segment]]
+node = "pbelt_029"
+index = 29
+
+[[primary_segment]]
+node = "pbelt_030"
+index = 30
+
+[[primary_segment]]
+node = "pbelt_031"
+index = 31
+
+[[primary_segment]]
+node = "pbelt_032"
+index = 32
+
+[[primary_segment]]
+node = "pbelt_033"
+index = 33
+
+[[primary_segment]]
+node = "pbelt_034"
+index = 34
+
+[[primary_segment]]
+node = "pbelt_035"
+index = 35
+
+[[primary_segment]]
+node = "pbelt_036"
+index = 36
+
+[[primary_segment]]
+node = "pbelt_037"
+index = 37
+
+[[primary_segment]]
+node = "pbelt_038"
+index = 38
+
+[[primary_segment]]
+node = "pbelt_039"
+index = 39
+
+[[primary_segment]]
+node = "pbelt_040"
+index = 40
+
+[[primary_segment]]
+node = "pbelt_041"
+index = 41
+
+[[primary_segment]]
+node = "pbelt_042"
+index = 42
+
+[[primary_segment]]
+node = "pbelt_043"
+index = 43
+
+[[primary_segment]]
+node = "pbelt_044"
+index = 44
+
+[[primary_segment]]
+node = "pbelt_045"
+index = 45
+
+[[primary_segment]]
+node = "pbelt_046"
+index = 46
+
+[[primary_segment]]
+node = "pbelt_047"
+index = 47
+
+[[primary_segment]]
+node = "pbelt_048"
+index = 48
+
+[[primary_segment]]
+node = "pbelt_049"
+index = 49
+
+[[primary_segment]]
+node = "pbelt_050"
+index = 50
+
+[[primary_segment]]
+node = "pbelt_051"
+index = 51
+
+[[primary_segment]]
+node = "pbelt_052"
+index = 52
+
+[[primary_segment]]
+node = "pbelt_053"
+index = 53
+
+[[primary_segment]]
+node = "pbelt_054"
+index = 54
+
+[[primary_segment]]
+node = "pbelt_055"
+index = 55
+
+[[primary_segment]]
+node = "pbelt_056"
+index = 56
+
+[[primary_segment]]
+node = "pbelt_057"
+index = 57
+
+[[primary_segment]]
+node = "pbelt_058"
+index = 58
+
+[[primary_segment]]
+node = "pbelt_059"
+index = 59
+
+[[primary_segment]]
+node = "pbelt_060"
+index = 60
+
+[[primary_segment]]
+node = "pbelt_061"
+index = 61
+
+[[primary_segment]]
+node = "pbelt_062"
+index = 62
+
+[[primary_segment]]
+node = "pbelt_063"
+index = 63
+
+[[primary_segment]]
+node = "pbelt_064"
+index = 64
+
+[[primary_segment]]
+node = "pbelt_065"
+index = 65
+
+[[primary_segment]]
+node = "pbelt_066"
+index = 66
+
+[[primary_segment]]
+node = "pbelt_067"
+index = 67
+
+[[primary_segment]]
+node = "pbelt_068"
+index = 68
+
+[[primary_segment]]
+node = "pbelt_069"
+index = 69
+
+[[primary_segment]]
+node = "pbelt_070"
+index = 70
+
+[[primary_segment]]
+node = "pbelt_071"
+index = 71
+
+[[primary_segment]]
+node = "pbelt_072"
+index = 72
+
+[[primary_segment]]
+node = "pbelt_073"
+index = 73
+
+[[primary_segment]]
+node = "pbelt_074"
+index = 74
+
+[[primary_segment]]
+node = "pbelt_075"
+index = 75
+
+[[primary_segment]]
+node = "pbelt_076"
+index = 76
+
+[[primary_segment]]
+node = "pbelt_077"
+index = 77
+
+[[primary_segment]]
+node = "pbelt_078"
+index = 78
+
+[[primary_segment]]
+node = "pbelt_079"
+index = 79
+
+[[primary_segment]]
+node = "pbelt_080"
+index = 80
+
+[[primary_support]]
+z = 0.85000
+y = 0.00000
+r = 0.16000
+kind = "plain"
+
+[[primary_support]]
+z = 1.59627
+y = 0.30196
+r = 0.07000
+kind = "idler"
+
+[[primary_support]]
+z = 2.55938
+y = 0.57107
+r = 0.07000
+kind = "idler"
+
+[[primary_support]]
+z = 3.52249
+y = 0.84017
+r = 0.07000
+kind = "idler"
+
+[[primary_support]]
+z = 4.25000
+y = 0.95000
+r = 0.16000
+kind = "drive"
+
+[[primary_pulley]]
+node = "prim_tail"
+radius_m = 0.1600
+
+[[primary_pulley]]
+node = "prim_head"
 radius_m = 0.1600

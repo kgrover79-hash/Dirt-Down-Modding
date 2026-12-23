@@ -1,0 +1,71 @@
+name = "395 GP bucket"
+
+# The Big Dig 395's GP bucket less the coupler's 1.1 t.
+# An S70 tool: its frame is the coupler's (origin on the bucket pin, the carrier's axes with the bucket hinge at 0),
+# every box the carrier's old one moved by the pin and turned about the S pins' line. Made by tools/coupler_395.py.
+[[body]]
+name = "bucket"
+part = "tool"
+mass = 3030
+shape = [
+  { box = [0.783748, 0.1824673936408784, 0.035], at = [0.0, -0.094663, 0.209345], rot_deg = [50.141707, 0.0, 0.0], grains = true },   # moved 0.46 m off the coupler
+  { box = [0.783748, 0.03453780830209988, 0.035], at = [0.0, -0.233746, 0.067823], rot_deg = [48.234849, 0.0, 0.0], grains = true },   # moved 0.48 m off the coupler
+  { box = [0.783748, 0.6272333649904096, 0.035], at = [0.0, -0.871037, 0.102535], rot_deg = [-7.178235, 0.0, 0.0], grains = true },   # moved 0.46 m off the coupler
+  { box = [0.783748, 0.06408444044108123, 0.035], at = [0.0, -1.471813, -0.241583], rot_deg = [-32.117434, 0.0, 0.0], grains = true },
+  { box = [0.783748, 0.318020056220235, 0.035], at = [0.0, -1.601807, 0.096038], rot_deg = [-75.615846, 0.0, 0.0], grains = true },
+  { box = [0.783748, 0.36562982012411777, 0.035], at = [0.0, -1.47077, 0.697317], rot_deg = [-125.250966, 0.0, 0.0], grains = true },
+  { box = [0.783748, 0.5359677807532084, 0.035], at = [0.0, -0.834486, 1.312412], rot_deg = [-143.240402, 0.0, 0.0], grains = true },
+  { box = [0.783748, 0.31215718588527097, 0.035], at = [0.0, -0.135572, 1.778458], rot_deg = [-151.590641, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.10857, 0.555479], at = [0.70223, 0.123949, 1.373692], rot_deg = [8.787982, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.10857, 0.992093], at = [0.70223, 0.0103, 0.844647], rot_deg = [8.787982, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.10857, 1.042666], at = [0.70223, -0.162328, 0.697113], rot_deg = [8.787982, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.108571, 1.04842], at = [0.70223, -0.341803, 0.593871], rot_deg = [8.787982, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.108571, 0.983281], at = [0.70223, -0.527038, 0.527886], rot_deg = [8.787982, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.108571, 0.904365], at = [0.70223, -0.714297, 0.474999], rot_deg = [8.787982, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.10857, 0.825449], at = [0.70223, -0.901558, 0.422112], rot_deg = [8.787982, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.10857, 0.746533], at = [0.70223, -1.088818, 0.369225], rot_deg = [8.787982, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.10857, 0.662258], at = [0.70223, -1.27526, 0.311042], rot_deg = [8.787982, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.156856, 0.534762], at = [0.70223, -1.502816, 0.202767], rot_deg = [8.787982, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.10857, 0.555479], at = [-0.70223, 0.123949, 1.373692], rot_deg = [8.787982, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.10857, 0.992093], at = [-0.70223, 0.0103, 0.844647], rot_deg = [8.787982, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.10857, 1.042666], at = [-0.70223, -0.162328, 0.697113], rot_deg = [8.787982, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.108571, 1.04842], at = [-0.70223, -0.341803, 0.593871], rot_deg = [8.787982, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.108571, 0.983281], at = [-0.70223, -0.527038, 0.527886], rot_deg = [8.787982, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.108571, 0.904365], at = [-0.70223, -0.714297, 0.474999], rot_deg = [8.787982, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.10857, 0.825449], at = [-0.70223, -0.901558, 0.422112], rot_deg = [8.787982, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.10857, 0.746533], at = [-0.70223, -1.088818, 0.369225], rot_deg = [8.787982, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.10857, 0.662258], at = [-0.70223, -1.27526, 0.311042], rot_deg = [8.787982, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.156856, 0.534762], at = [-0.70223, -1.502816, 0.202767], rot_deg = [8.787982, 0.0, 0.0], grains = true },
+]
+cut = { sharpness = 0.02, face = { width = 1.587496, height = 1.119363, thickness = 0.05, at = [0.0, 0.136354, 1.925545] } }
+
+[bucket]                                     # bucket_frame.py: the load box off the shell, in the kit bucket's proportions
+half_width = 0.830773
+depth = 1.902757
+wall_height = 1.293286
+heap = 0.25
+load_half_width = 0.683244
+floor_y = -1.170945
+back_z = -0.183093
+lip_z = 1.902757
+guard_back = [-0.297898, -0.496747]
+guard_front = [-0.183093, -0.197307]
+strike_lip = [1.902757, 0.12234]
+
+[s_pins]
+pins = [[0.0, 0.062648, -0.402108], [0.0, -0.607383, -0.505724]]
+
+[[recovery]]
+body = "bucket"
+side = "rear"
+at = [0.0, -1.425069, -0.189898]
+through = [-1.0, 0.0, 0.0]
+face = [0.0, -0.946717, -0.322067]
+drawn = false
+name = "hook"
+
+[model]
+file = "bd395_gp_bucket.mesh"
+coarse = "bd395_gp_bucket.coarse"
+axes = ["left", "up", "forward"]
+rot_deg = [178.793559, 0.0, 0.0]   # the model turned with the body into the game's bucket frame (bucket_frame.py)

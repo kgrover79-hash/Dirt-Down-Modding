@@ -1,8 +1,8 @@
 format = 2
 id = "bigdig395_fuel"
-name = "Big Dig 395 CAT with fuel"
+name = "Big Dig 395 with fuel"
 author = "Model by Roughneck Modding Crew, with permission; Big Dig rig"
-version = 24
+version = 26
 
 [[item]]
 id = "bigdig395_fuel"
