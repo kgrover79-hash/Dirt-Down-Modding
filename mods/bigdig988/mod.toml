@@ -1,13 +1,17 @@
 format = 2
 id = "bigdig988"
-name = "Big Dig 988 (CAT Yellow)"
+name = "Big Dig 988"
 author = "CAT 988 V19 personal conversion (model); Big Dig 988 setup"
-version = 26
+version = 27
 
 [[item]]
 id = "bigdig988"
 file = "bigdig988.toml"
 
 [[item]]
-id = "bigdig988_big"
-file = "bigdig988_big.toml"
+id = "bigdig988_rock_bucket"
+file = "bigdig988_rock_bucket.toml"
+
+[[item]]
+id = "bigdig988_hc_bucket"
+file = "bigdig988_hc_bucket.toml"

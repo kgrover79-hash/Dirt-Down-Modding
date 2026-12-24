@@ -44,7 +44,7 @@ base = "tilt_link_cyl_base"
 end = "tilt_link_cyl_end"
 barrel = "tilt_link"
 shaft = "tilt_link_tail"
-barrel_length_m = 1.249520
+barrel_length_m = 1.260198
 pin_axis = [1, 0, 0]
 
 [[cylinder]]

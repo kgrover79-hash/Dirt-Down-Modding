@@ -9,7 +9,7 @@ local rocker=nil
 function render(dt)
  if rocker==nil then rocker=machine.part("tilt_rocker") end
  if rocker==nil then return end
- local a=math.rad(machine.joint("curl_joint"))
+ local a=math.rad(machine.joint("coupler_mount.curl")-machine.joint("boom_joint"))
  local c,s=math.cos(a),math.sin(a)
  local dz,dy=KZ-BZ,KY-BY
  local z,y=BZ+dz*c-dy*s-SZ,BY+dz*s+dy*c-SY
@@ -104,6 +104,7 @@ end
 -- which is unchanged: the render it defines last is wrapped here. With the mod loader's
 -- extended Luau on, the host's game watches the synced fuel hinge rise and takes the
 -- price of what was added; every game logs what it saw bought when tune.fuel_log is on.
+-- It also shows the level near the machine (below).
 -- ======================================================================
 local FUEL_RLABEL = "Big Dig 988"
 local FUEL_R_EMPTY_DEG, FUEL_R_FULL_DEG = -88, 88
@@ -157,8 +158,50 @@ local function fuelBill(dt: number)
     end
 end
 
+-- The level on screen, first and third person alike, only to the player driving this
+-- machine: on the Tracked Jaw HUD's FUEL panel when that is installed, else on the
+-- loader's Fuel (L) bar. A render script cannot read the seat, so it asks the loader which
+-- machine this player drives (loader.controlled) and which machine this is (the one
+-- nearest its own body, looked up every 2 s).
+local fuelGaugeBody = machine.body("rear")
+local fuelMyName: string? = nil
+local fuelNameWait = 0
+
+local function fuelDrivingThis(dt: number): boolean
+    if loader == nil or loader.controlled == nil or world == nil or world.nearest == nil then
+        return false
+    end
+    local okc, driving = pcall(loader.controlled)
+    if not okc or type(driving) ~= "string" then return false end
+    if string.find(driving, "walker", 1, true) then return false end -- on foot
+    fuelNameWait -= dt
+    -- look again soon while the name does not match, so boarding shows it at once
+    if fuelMyName == nil or fuelNameWait <= 0 then
+        fuelNameWait = if driving == fuelMyName then 2 else 0.25
+        -- world.nearest gives the machine as a table { name, position } and its distance
+        local ok, near, dist = pcall(world.nearest, fuelGaugeBody:position())
+        local name = if ok and type(near) == "table" then near.name else nil
+        if type(name) == "string" and type(dist) == "number" and dist <= tune.fuel_gauge_m
+            and not string.find(name, "walker", 1, true) then
+            fuelMyName = name
+        end
+    end
+    return driving == fuelMyName
+end
+
+local function fuelShowLevel(dt: number)
+    if tune.fuel_gauge < 0.5 or not fuelDrivingThis(dt) then return end
+    local l = fuelRLitres()
+    if loader.tracked_jaw_fuel ~= nil then
+        pcall(loader.tracked_jaw_fuel, l / tune.tank_l, l)
+    elseif loader.gauge ~= nil then
+        pcall(loader.gauge, "bigdig988_fuel", "Fuel (L)", math.floor(l + 0.5), 0, tune.tank_l, 0.5)
+    end
+end
+
 local fuelOriginalRender = render
 function render(dt)
     fuelOriginalRender(dt)
     fuelBill(dt)
+    fuelShowLevel(dt)
 end

@@ -34,12 +34,12 @@ end
 -- cylinder's frame pin C, the rocker's pivot S on the boom, its cylinder pin E and its link pin J,
 -- the bucket's pin B and the link's pin K on the bucket.
 local AZ, AY = 0.8600, 1.6800
-local CZ, CY = 1.2500, 1.4000
+local CZ, CY = 1.2000, 1.5000
 local SZ, SY = 3.4700, 0.7600
 local EZ, EY = 3.6000, 1.8600
 local JZ, JY = 3.2000, -0.3300
 local BZ, BY = 4.5700, -0.5600
-local KZ, KY = 4.4200, -0.0600
+local KZ, KY = 4.4500, -0.1700
 local LINK_S = math.sqrt((JZ - SZ) ^ 2 + (JY - SY) ^ 2)
 local LINK_M = math.sqrt((KZ - JZ) ^ 2 + (KY - JY) ^ 2)
 local REST = math.atan2(JY - SY, JZ - SZ)

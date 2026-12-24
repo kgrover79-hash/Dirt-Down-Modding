@@ -9,7 +9,7 @@ local rocker=nil
 function render(dt)
  if rocker==nil then rocker=machine.part("tilt_rocker") end
  if rocker==nil then return end
- local a=math.rad(machine.joint("curl_joint"))
+ local a=math.rad(machine.joint("coupler_mount.curl")-machine.joint("boom_joint"))
  local c,s=math.cos(a),math.sin(a)
  local dz,dy=KZ-BZ,KY-BY
  local z,y=BZ+dz*c-dy*s-SZ,BY+dz*s+dy*c-SY

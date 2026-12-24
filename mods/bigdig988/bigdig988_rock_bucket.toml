@@ -1,0 +1,70 @@
+# 988 Rock bucket 6.7 m3 / 8.8 yd3, an attachment for any loader bracket (tools/coupler_988.py): the Big Dig 988's bucket off its quick coupler,
+# its frame the bucket body's, +x left, +y up, +z toward the lip, its origin on the floor under the lower hook pin.
+
+name = "988 Rock bucket 6.7 m3 / 8.8 yd3"
+
+[[body]]
+name = "bucket"
+part = "bucket"
+mass = 3015.0
+cut = { sharpness = 0.02, face = { width = 3.1800, height = 0.88, thickness = 0.055, at = [0.0, -0.01, 1.72] } }
+shape = [
+  { box = [1.59, 0.035, 0.45532], at = [0.0, 1.385, 0.745], rot_deg = [149.03624, 0.0, 0.0], grains = true },
+  { box = [1.59, 0.035, 0.08601], at = [0.0, 1.095, 0.35], rot_deg = [107.10273, 0.0, 0.0], grains = true },
+  { box = [1.59, 0.035, 0.15629], at = [0.0, 0.895, 0.3], rot_deg = [102.52881, 0.0, 0.0], grains = true },
+  { box = [1.59, 0.035, 0.16933], at = [0.0, 0.61, 0.25], rot_deg = [97.59464, 0.0, 0.0], grains = true },
+  { box = [1.59, 0.035, 0.12489], at = [0.0, 0.355, 0.25], rot_deg = [79.2157, 0.0, 0.0], grains = true },
+  { box = [1.59, 0.035, 0.12766], at = [0.0, 0.175, 0.35], rot_deg = [43.15239, 0.0, 0.0], grains = true },
+  { box = [1.59, 0.035, 0.14781], at = [0.0, 0.065, 0.555], rot_deg = [15.64225, 0.0, 0.0], grains = true },
+  { box = [1.59, 0.035, 0.18368], at = [0.0, 0.015, 0.845], rot_deg = [5.19443, 0.0, 0.0], grains = true, mouth = true },
+  { box = [1.59, 0.035, 0.368], at = [0.0, 0.0, 1.36], rot_deg = [0.0, 0.0, 0.0], grains = true, mouth = true },
+  { box = [1.59, 0.035, 0.05406], at = [0.0, -0.02, 1.74], rot_deg = [33.69007, 0.0, 0.0], grains = true, mouth = true },
+  { box = [0.035, 0.09586, 0.59082], at = [-1.59, 0.06786, 1.11061], rot_deg = [0.0, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.09586, 0.59082], at = [1.59, 0.06786, 1.11061], rot_deg = [0.0, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.09586, 0.67055], at = [-1.59, 0.22357, 0.94374], rot_deg = [0.0, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.09586, 0.67055], at = [1.59, 0.22357, 0.94374], rot_deg = [0.0, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.09586, 0.65338], at = [-1.59, 0.37929, 0.87376], rot_deg = [0.0, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.09586, 0.65338], at = [1.59, 0.37929, 0.87376], rot_deg = [0.0, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.09586, 0.6125], at = [-1.59, 0.535, 0.8275], rot_deg = [0.0, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.09586, 0.6125], at = [1.59, 0.535, 0.8275], rot_deg = [0.0, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.09586, 0.55855], at = [-1.59, 0.69071, 0.79431], rot_deg = [0.0, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.09586, 0.55855], at = [1.59, 0.69071, 0.79431], rot_deg = [0.0, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.09586, 0.50075], at = [-1.59, 0.84643, 0.76496], rot_deg = [0.0, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.09586, 0.50075], at = [1.59, 0.84643, 0.76496], rot_deg = [0.0, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.09586, 0.43988], at = [-1.59, 1.00214, 0.73869], rot_deg = [0.0, 0.0, 0.0], grains = true },
+  { box = [0.035, 0.09586, 0.43988], at = [1.59, 1.00214, 0.73869], rot_deg = [0.0, 0.0, 0.0], grains = true }
+]
+
+# The hooks: the bucket's lug bosses on the 988 coupler's two front pins, the upper one the shaft.
+[hooks]
+offset = [0.0, -0.4, 0.4]
+bar = [0.0, 0.39, 0.28]
+ear_x = 0.45
+seat_radius = 0.08
+
+[bucket]                                     # coupler_988.py: read off the plates as the game's large bucket's
+half_width = 1.3995
+depth = 1.78498
+wall_height = 1.063
+heap = 0.6
+load_half_width = 1.555
+floor_y = 0.035
+back_z = 0.285
+lip_z = 1.78498
+guard_back = [0.35457, 1.15074]
+guard_front = [1.13543, 1.61926]
+strike_lip = [1.78498, -0.04999]
+
+[[recovery]]
+body = "bucket"
+side = "rear"
+name = "hook"
+at = [0.0, 1.15074, 0.35457]
+face = [0.0, 0.6, -0.8]
+drawn = false
+
+[model]
+file = "bigdig988_rock_bucket.mesh"
+axes = ["left", "up", "forward"]
+color = [0.93, 0.62, 0.10]
+trim = [0.20, 0.21, 0.23]

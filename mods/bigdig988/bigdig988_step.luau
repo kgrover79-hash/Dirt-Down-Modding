@@ -5,14 +5,12 @@
 --   full lever over KEY_RAMP_S, as the game's own machines ramp a held key; a stick passes as it reads;
 --   the bucket by hand: the tilt lever works the curl ram, rackback at RACKBACK_SHARE of the dump's
 --   speed (Cat 988K: dump 2.2 s, rackback 4.5 s);
---   the Z bar: with the tilt lever at rest the tilt cylinder holds its length, as its oil does, and the
---   bucket goes where the linkage puts it: each tick the curl at which the cylinder is that long at the
---   boom's angle is solved and the curl ram driven there. Through a lift the linkage keeps the bucket
---   within about 8 degrees of level, and the drawn cylinder does not stretch.
+--   the Z bar: the coupler hangs on the coupler_mount gimbal, whose level turn is set to the lift ram's
+--   command last in the tick (tools/coupler_988.py), so the bucket keeps its attitude on the front
+--   frame through a lift and the tilt lever works that attitude; nothing is solved or corrected.
 local liftRam = machine.ram("boom_ram")
 local hold = machine.grade("hold")
 local curl = machine.ram("curl_ram")
-local lo, hi = machine.joint_range("curl_joint")
 local function clamp(x: number, a: number, b: number): number return math.max(a, math.min(b, x)) end
 
 local RACKBACK_SHARE = 0.489
@@ -30,55 +28,9 @@ local function keyed(v: number, st, dt: number): number
     return v
 end
 
--- The Z bar in the model's frame (z forward, y up), the boom down: the boom's pivot A, the tilt
--- cylinder's frame pin C, the rocker's pivot S on the boom, its cylinder pin E and its link pin J,
--- the bucket's pin B and the link's pin K on the bucket.
-local AZ, AY = 0.8600, 1.6800
-local CZ, CY = 1.2000, 1.5000
-local SZ, SY = 3.4700, 0.7600
-local EZ, EY = 3.6000, 1.8600
-local JZ, JY = 3.2000, -0.3300
-local BZ, BY = 4.5700, -0.5600
-local KZ, KY = 4.4500, -0.1700
-local LINK_S = math.sqrt((JZ - SZ) ^ 2 + (JY - SY) ^ 2)
-local LINK_M = math.sqrt((KZ - JZ) ^ 2 + (KY - JY) ^ 2)
-local REST = math.atan2(JY - SY, JZ - SZ)
 
-local function turn(z: number, y: number, oz: number, oy: number, a: number): (number, number)
-    local c, s = math.cos(a), math.sin(a)
-    local dz, dy = z - oz, y - oy
-    return oz + dz * c - dy * s, oy + dz * s + dy * c
-end
--- the rocker's turn on the boom at a curl (the mod's render script's four-bar, the same branch)
-local function rockerTurn(curlDeg: number): number
-    local kz, ky = turn(KZ, KY, BZ, BY, math.rad(curlDeg))
-    local z, y = kz - SZ, ky - SY
-    local d = math.sqrt(z * z + y * y)
-    if d < 1e-4 then return 0 end
-    local m = (LINK_S * LINK_S - LINK_M * LINK_M + d * d) / (2 * d)
-    local h = -math.sqrt(math.max(0, LINK_S * LINK_S - m * m))
-    local jz, jy = (m * z - h * y) / d, (m * y + h * z) / d
-    return math.atan2(jy, jz) - REST
-end
-local function cylLength(curlDeg: number, boomDeg: number): number
-    local ez, ey = turn(EZ, EY, SZ, SY, rockerTurn(curlDeg))
-    ez, ey = turn(ez, ey, AZ, AY, math.rad(boomDeg))
-    return math.sqrt((ez - CZ) ^ 2 + (ey - CY) ^ 2)
-end
--- the curl near `from` at which the cylinder is `len` long at this boom angle (Newton's steps)
-local function curlFor(len: number, boomDeg: number, from: number): number
-    local c = from
-    for _ = 1, 6 do
-        local f = cylLength(c, boomDeg) - len
-        local d = (cylLength(c + 0.05, boomDeg) - cylLength(c - 0.05, boomDeg)) / 0.1
-        if math.abs(d) < 1e-6 then break end
-        c = clamp(c - f / d, lo, hi)
-        if math.abs(f) < 1e-5 then break end
-    end
-    return c
-end
-
-local held: number? = nil      -- the tilt cylinder's length the Z bar holds
+-- (tools/coupler_988.py) No solved Z bar: the coupler_mount gimbal's level turn keeps the bucket's
+-- attitude through a lift, set at the end of the step script.
 local lastErr = 0
 local wasHolding = false
 
@@ -105,17 +57,63 @@ function step(dt: number)
         liftRam:ask(lift, if lift < 0 then LOWER_GAIN else 1)
     end
     wasHolding = holding
-    local boom = machine.joint("boom_joint")
-    local bucket = machine.joint("curl_joint")
-
     if math.abs(tilt) > 0.08 then
         curl:ask(if tilt > 0 then tilt * RACKBACK_SHARE else tilt, 1)
-        held = nil              -- the cylinder's new length is held once the lever is let go
+    end
+end
+
+-- ======================================================================
+-- Big Dig 988 on a quick coupler (tools/coupler_988.py, 2026-12-23):
+--   return to dig, on its own key: the bucket rolls to flat (its floor level with the front frame) and the boom
+--   comes down to dig height, the bucket on the ground; either lever moved past a fifth cancels it;
+--   the coupler hangs on the coupler_mount gimbal: its level turn is set to the lift's stroke at the end of the
+--   tick (below), so the curl is the bucket's attitude on the front frame and no Z bar is solved.
+-- The step above is wrapped here.
+-- ======================================================================
+local rtdInner = step
+local RTD_BOOM = 0.0          -- the boom's angle with the bucket's floor on the ground
+local RTD_CANCEL = 0.2
+local rtdOn = false
+local rtdCurl = machine.ram("curl_ram")
+local rtdLift = machine.ram("boom_ram")
+local rtdHold = machine.grade("hold")
+local function rtdClamp(x: number, a: number, b: number): number return math.max(a, math.min(b, x)) end
+local function rtdToast(s: string) pcall(machine.toast, s) end
+
+function step(dt: number)
+    if machine.pressed("rtd") then
+        rtdOn = not rtdOn
+        rtdToast(if rtdOn then "Return to dig" else "Return to dig off")
+    end
+    if rtdOn and (math.abs(machine.lever("lift")) > RTD_CANCEL or math.abs(machine.lever("tilt")) > RTD_CANCEL) then
+        rtdOn = false
+    end
+    if not rtdOn then
+        rtdInner(dt)
         return
     end
-    if held == nil then held = cylLength(bucket, boom) end
-    local desired = curlFor(held :: number, boom, bucket)
-    local err = desired - bucket
-    local rate = math.max(curl:rate(), 0.01)
-    curl:ask(if math.abs(err) > 0.12 then clamp(err / (rate * 0.12), -1, 1) else 0, 1)
+    rtdHold:let_go()
+    local boom = machine.joint("boom_joint")
+    local att = machine.joint("coupler_mount.curl")  -- the bucket's pitch on the front frame, 0 flat
+    local eb = RTD_BOOM - boom
+    rtdLift:ask(rtdClamp(eb / 4, -1, 1), if eb < 0 then LOWER_GAIN else 1)
+    rtdCurl:ask(rtdClamp(-att / 6, -1, 1), 0.75)    -- the tilt at 0.75 of its rate here (user, 2026-12-24)
+    if math.abs(eb) < 0.8 and math.abs(att) < 1.5 then
+        rtdOn = false
+        rtdLift:ask(0, 1)
+        rtdCurl:ask(0, 1)
+        rtdToast("Ready to dig")
+    end
+end
+
+-- ======================================================================
+-- The Z bar (tools/coupler_988.py, 2026-12-24, the kit loader's): the coupler_mount's level turn set to the lift
+-- ram's command, last in the tick, so the coupler keeps its attitude on the front frame through a lift.
+-- ======================================================================
+local zbarLevel = machine.axis("coupler_mount.level")
+local zbarLift = machine.ram("boom_ram")
+local zbarInner = step
+function step(dt: number)
+    zbarInner(dt)
+    zbarLevel:set(zbarLift:command())
 end

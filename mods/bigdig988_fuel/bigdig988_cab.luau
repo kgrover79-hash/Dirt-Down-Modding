@@ -94,7 +94,7 @@ function cab(dt, fresh)
 		rpm = num(machine.rpm) / 2200, spd = math.abs(fs) / TOP, dir = direction(thr, fs),
 		gear = gearIndex(RANGE, hand("range")),
 		t1 = hand("park") > 0.5, t2 = hand("float") > 0.5,
-		att = num(machine.joint, "boom_joint") + num(machine.joint, "curl_joint"),
+		att = num(machine.joint, "coupler_mount.curl"),
 		work = math.max(math.abs(lift), math.abs(tilt), math.abs(steer) * 0.6), load = math.abs(thr),
 	})
 	turn(stic, lever("stic_fa", thr, 12, k), lever("stic_lr", steer, 16, k))
@@ -114,7 +114,8 @@ local _cab_page1 = cab
 function cab(dt, fresh)
 	_cab_page1(dt, fresh)
 	local k = if fresh then 1 else 1 - math.exp(-dt / 0.1)
-	local bj, cj = num(machine.joint, "boom_joint"), num(machine.joint, "curl_joint")
+	local bj = num(machine.joint, "boom_joint")
+	local cj = num(machine.joint, "coupler_mount.curl") - bj
 	s2.boom = ease(s2.boom, bj, k)
 	s2.bkt = ease(s2.bkt, cj, k)
 	s2.lvl = ease(s2.lvl, if math.abs(bj + cj) < 4 then 180 else 0, k)
@@ -144,8 +145,7 @@ end
 -- ======================================================================
 -- Fuel gauge, added after the machine's own cab script above, which is unchanged: the
 -- cab it defines last is wrapped here. With the mod loader's extended Luau on it shows,
--- at a forward station, the price to fill, and the level too if tune.fuel_gauge is 1 (off by
--- default: the fuel HUD shows it). It also sets the dash's own fuel needle
+-- at a forward station, the price to fill. It also sets the dash's own fuel needle
 -- (the variable `fuel` above) to the real level.
 -- ======================================================================
 local fuelCabBody = machine.body("rear")
@@ -161,10 +161,7 @@ end
 local function fuelGauge(dt: number, fresh: boolean)
     if loader == nil or loader.gauge == nil then return end
     local l = fuelCLitres()
-    if tune.fuel_gauge >= 0.5 then
-        pcall(loader.gauge, "bigdig988_fuel", "Fuel (L)", math.floor(l + 0.5), 0, tune.tank_l, 0.5)
-    end
-
+    -- (the level itself is shown by the render script, in first and third person)
     if world == nil or world.nearest == nil or loader.show == nil then return end
     fuelCheck -= dt
     if fresh or fuelCheck <= 0 then

@@ -94,7 +94,7 @@ function cab(dt, fresh)
 		rpm = num(machine.rpm) / 2200, spd = math.abs(fs) / TOP, dir = direction(thr, fs),
 		gear = gearIndex(RANGE, hand("range")),
 		t1 = hand("park") > 0.5, t2 = hand("float") > 0.5,
-		att = num(machine.joint, "boom_joint") + num(machine.joint, "curl_joint"),
+		att = num(machine.joint, "coupler_mount.curl"),
 		work = math.max(math.abs(lift), math.abs(tilt), math.abs(steer) * 0.6), load = math.abs(thr),
 	})
 	turn(stic, lever("stic_fa", thr, 12, k), lever("stic_lr", steer, 16, k))
@@ -114,7 +114,8 @@ local _cab_page1 = cab
 function cab(dt, fresh)
 	_cab_page1(dt, fresh)
 	local k = if fresh then 1 else 1 - math.exp(-dt / 0.1)
-	local bj, cj = num(machine.joint, "boom_joint"), num(machine.joint, "curl_joint")
+	local bj = num(machine.joint, "boom_joint")
+	local cj = num(machine.joint, "coupler_mount.curl") - bj
 	s2.boom = ease(s2.boom, bj, k)
 	s2.bkt = ease(s2.bkt, cj, k)
 	s2.lvl = ease(s2.lvl, if math.abs(bj + cj) < 4 then 180 else 0, k)

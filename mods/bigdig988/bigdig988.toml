@@ -1,4 +1,4 @@
-name = "Big Dig 988 CAT - Rock Bucket"
+name = "Big Dig 988"
 [scripts]
 cab = "bigdig988_cab.luau"
 step = "bigdig988_step.luau"
@@ -10,14 +10,14 @@ lit = ["cab_scr", "cab_scr_rpm", "cab_scr_spd", "cab_scr_fuel", "cab_scr_temp", 
 file = "bigdig988.mesh"
 rig = "bigdig988_rig.toml"
 axes = ["left", "up", "forward"]
-color = [1.0, 0.804, 0.067]
-trim = [0.27, 0.29, 0.30]
+color = [0.93, 0.62, 0.10]
+trim = [0.20, 0.21, 0.23]
 
 [[body]]
 name = "rear"
 part = "rear"
-mass = 27589
-center_of_mass = [0.000, 0.200, -1.263]
+mass = 28697
+center_of_mass = [0.000, 0.200, -1.833]
 inertia_box = [1.3, 1.0, 2.5]
 hull = true
 shape = [{ box = [0.72, 0.38, 2.3], at = [0, 0.03, -2.65] }, { box = [1.03, 0.78, 1.55], at = [0, 1.05, -3.65] }, { box = [0.78, 0.88, 0.82], at = [0, 2.35, -0.65] }]
@@ -26,7 +26,7 @@ shape = [{ box = [0.72, 0.38, 2.3], at = [0, 0.03, -2.65] }, { box = [1.03, 0.78
 name = "front"
 part = "front"
 origin = [0, 0, 0]
-mass = 11538
+mass = 12001
 center_of_mass = [0, 0.25, 1.3]
 inertia_box = [0.9, 0.7, 1.2]
 hull = true
@@ -35,41 +35,32 @@ shape = [{ box = [0.65, 0.32, 1.02], at = [0, 0.12, 1.15] }, { box = [0.56, 0.76
 [[body]]
 name = "boom"
 part = "boom"
+drawn = "joint"
+sleeps = false
+solver = { velocity_steps = 40, position_steps = 8 }
 origin = [0, 1.68, 0.86]
-mass = 4388
+mass = 4564
 shape = [{ box = [0.58, 0.23, 1.65], at = [0, 0.58, 2.75], rot_deg = [27,0,0], ground = false }]
 
+# The quick coupler, the [bracket]'s body: its origin the boom's pin, its frame the coupler's, the bucket's before.
 [[body]]
-name = "rock_bucket"
-part = "bucket"
-origin = [0, -0.56, 4.57]
-mass = 3015
-cut = { sharpness = 0.02, face = { width = 3.1800, height = 0.88, thickness = 0.055, at = [0, -0.9700, 6.2900] } }
+name = "coupler"
+part = "coupler"
+drawn = "joint"
+origin = [0.0, -0.56, 4.57]
+mass = 1100
+inertia = "shapes"
+friction = 0.2
+sleeps = false
+solver = { velocity_steps = 40, position_steps = 8 }
 shape = [
-  { box = [1.59000, 0.03500, 0.45532], at = [0.00000, 0.42500, 5.31500], rot_deg = [149.03624, 0, 0], grains = true },
-  { box = [1.59000, 0.03500, 0.08601], at = [0.00000, 0.13500, 4.92000], rot_deg = [107.10273, 0, 0], grains = true },
-  { box = [1.59000, 0.03500, 0.15629], at = [0.00000, -0.06500, 4.87000], rot_deg = [102.52881, 0, 0], grains = true },
-  { box = [1.59000, 0.03500, 0.16933], at = [0.00000, -0.35000, 4.82000], rot_deg = [97.59464, 0, 0], grains = true },
-  { box = [1.59000, 0.03500, 0.12489], at = [0.00000, -0.60500, 4.82000], rot_deg = [79.21570, 0, 0], grains = true },
-  { box = [1.59000, 0.03500, 0.12766], at = [0.00000, -0.78500, 4.92000], rot_deg = [43.15239, 0, 0], grains = true },
-  { box = [1.59000, 0.03500, 0.14781], at = [0.00000, -0.89500, 5.12500], rot_deg = [15.64225, 0, 0], grains = true },
-  { box = [1.59000, 0.03500, 0.18368], at = [0.00000, -0.94500, 5.41500], rot_deg = [5.19443, 0, 0], grains = true },
-  { box = [1.59000, 0.03500, 0.36800], at = [0.00000, -0.96000, 5.93000], rot_deg = [-0.00000, 0, 0], grains = true },
-  { box = [1.59000, 0.03500, 0.05406], at = [0.00000, -0.98000, 6.31000], rot_deg = [33.69007, 0, 0], grains = true },
-  { box = [0.03500, 0.09586, 0.59082], at = [-1.59000, -0.89214, 5.68061], rot_deg = [0.00000, 0, 0], grains = true },
-  { box = [0.03500, 0.09586, 0.59082], at = [1.59000, -0.89214, 5.68061], rot_deg = [0.00000, 0, 0], grains = true },
-  { box = [0.03500, 0.09586, 0.67055], at = [-1.59000, -0.73643, 5.51374], rot_deg = [0.00000, 0, 0], grains = true },
-  { box = [0.03500, 0.09586, 0.67055], at = [1.59000, -0.73643, 5.51374], rot_deg = [0.00000, 0, 0], grains = true },
-  { box = [0.03500, 0.09586, 0.65338], at = [-1.59000, -0.58071, 5.44376], rot_deg = [0.00000, 0, 0], grains = true },
-  { box = [0.03500, 0.09586, 0.65338], at = [1.59000, -0.58071, 5.44376], rot_deg = [0.00000, 0, 0], grains = true },
-  { box = [0.03500, 0.09586, 0.61250], at = [-1.59000, -0.42500, 5.39750], rot_deg = [0.00000, 0, 0], grains = true },
-  { box = [0.03500, 0.09586, 0.61250], at = [1.59000, -0.42500, 5.39750], rot_deg = [0.00000, 0, 0], grains = true },
-  { box = [0.03500, 0.09586, 0.55855], at = [-1.59000, -0.26929, 5.36431], rot_deg = [0.00000, 0, 0], grains = true },
-  { box = [0.03500, 0.09586, 0.55855], at = [1.59000, -0.26929, 5.36431], rot_deg = [0.00000, 0, 0], grains = true },
-  { box = [0.03500, 0.09586, 0.50075], at = [-1.59000, -0.11357, 5.33496], rot_deg = [0.00000, 0, 0], grains = true },
-  { box = [0.03500, 0.09586, 0.50075], at = [1.59000, -0.11357, 5.33496], rot_deg = [0.00000, 0, 0], grains = true },
-  { box = [0.03500, 0.09586, 0.43988], at = [-1.59000, 0.04214, 5.30869], rot_deg = [0.00000, 0, 0], grains = true },
-  { box = [0.03500, 0.09586, 0.43988], at = [1.59000, 0.04214, 5.30869], rot_deg = [0.00000, 0, 0], grains = true }
+  { box = [0.035, 0.32, 0.36], at = [0.275, -0.39, 4.75], ground = false },
+  { box = [0.035, 0.32, 0.36], at = [0.835, -0.39, 4.75], ground = false },
+  { box = [0.035, 0.32, 0.36], at = [-0.275, -0.39, 4.75], ground = false },
+  { box = [0.035, 0.32, 0.36], at = [-0.835, -0.39, 4.75], ground = false },
+  { box = [0.035, 0.13, 0.3], at = [0.165, -0.17, 4.65], ground = false },
+  { box = [0.035, 0.13, 0.3], at = [-0.165, -0.17, 4.65], ground = false },
+  { box = [0.87, 0.27, 0.04], at = [0.0, -0.39, 4.78], ground = false }
 ]
 
 [[joint]]
@@ -78,7 +69,7 @@ kind = "articulation"
 parent = "rear"
 child = "front"
 at = [0,0,0]
-axes = [{ name = "roll", axis = [0,0,1], min_deg = -4, max_deg = 4 }, { name = "steer", axis = [0,-1,0], min_deg = -43, max_deg = 43, hz = 4.0, damping = 1.0 }]
+axes = [{ name = "roll", axis = [0,0,1], min_deg = 0, max_deg = 0 }, { name = "steer", axis = [0,-1,0], min_deg = -43, max_deg = 43, hz = 4.0, damping = 1.0 }]
 
 [[joint]]
 name = "boom_joint"
@@ -91,14 +82,15 @@ min_deg = -8
 max_deg = 77
 
 [[joint]]
-name = "curl_joint"
-kind = "hinge"
+name = "coupler_mount"
+kind = "gimbal"
 parent = "boom"
-child = "rock_bucket"
+child = "coupler"
 at = [0,-0.56,4.57]
-axis = [-1,0,0]
-min_deg = -137
-max_deg = 45
+axes = [
+  { name = "level", axis = [1, 0, 0], set = true, reads = "boom_joint", rod = "set" },
+  { name = "curl", axis = [-1, 0, 0], min_deg = -60, max_deg = 37, hard_stops = true },
+]
 
 [[steer]]
 name = "steering"
@@ -109,16 +101,6 @@ held = true
 torque = 469000
 rate_deg = 25.29
 
-[[roll_spring]]
-name = "roll_support"
-joint = "articulate.roll"
-body = "rear"
-axle = "rear_axle"
-k = 14.0
-from_deg = 1
-to_deg = 4
-max = 0.4
-
 [[ram]]
 name = "boom_ram"
 joint = "boom_joint"
@@ -127,16 +109,22 @@ rate_deg = 10.6
 force = 2272125
 float_relief = 4000
 lever = 0.9116
+inertia = 28600
+hung_reach = 4.33
 revs = { rise = 0.9, strain = 0.1 }
 
 [[ram]]
 name = "curl_ram"
-joint = "curl_joint"
+joint = "coupler_mount.curl"
 pump = "pump"
 ask = "tilt.value"
 rate_deg = 82.7
 force = 392000
-lever = 1.7682
+lever = 2.2
+inertia = 396.0
+damping = 10.0
+hung_reach = 1.0
+yields = true
 revs = { rise = 0.9, strain = 0.1 }
 
 [wheels]
@@ -165,6 +153,7 @@ z = -2.315
 y = 0.0
 track = 2.55
 mount = "tyre"
+oscillate = { pivot_y = 0.17, roll_max_deg = 13, roll_rate = 1.0, roll_friction = 0.03, roll_spring = 10.0, roll_spring_from_deg = 8, roll_spring_to_deg = 15 }
 
 [[axle]]
 name = "front_axle"
@@ -271,7 +260,7 @@ engine_drag_downshift = 0.45
 shuttle_brake = 1.0
 stall_rpm = 1500
 gear_ratios = [5.872, 3.291, 1.871, 1.100]
-reverse_ratios = [-5.089, -2.870, -1.645]
+reverse_ratios = [-1.100]
 differential_ratio = 25
 
 
@@ -307,7 +296,7 @@ start = { file = "hauler_start.wav", gain = 1.28 }
 [[grade_hold]]
 name = "hold"
 body = "front"
-edge = { body = "rock_bucket", across = [1.0, 0.0, 0.0], width = 3.18 }
+edge = "pinned"
 engine = "engine"
 tilt_lock = false
 releases = "float"
@@ -323,3 +312,42 @@ start = 3
 [[horn]]
 file = "LaBambaHorn.wav"
 release_s = 3.08
+
+# Return to dig (the step script): the bucket flat and the boom down to dig height; either lever cancels it.
+[[control]]
+name = "rtd"
+label = "Return to dig"
+kind = "press"
+key = "U"
+pad = "RB"
+
+# The attachment lock, the game's Attachment lock press: lets go of what the coupler pins, or draws one home.
+[[control]]
+name = "lock"
+label = "Attachment lock"
+kind = "press"
+key = "Y"
+
+# The attachment lever, the game's row of that label: a pinned plow's angle, a flipper's flaps, the forks' tines.
+[[control]]
+name = "slew"
+label = "Attachment lever"
+kind = "axis"
+key = "E / Q"
+pad = "d-pad up / d-pad down"
+stick = "right button 1 / left button 1"
+
+# The quick coupler: its hook shaft the coupler's upper front pin; the boom lets down past its stop with nothing on
+# it, so the shaft drops out of the hooks of an attachment standing on the ground.
+[bracket]
+body = "coupler"
+bar = [0.0, -0.17, 4.85]
+curl = "curl_ram"
+release = { joint = "boom_joint", min_deg = -12 }
+lock = "lock.value"
+slew = "slew.value"
+lock_reach = 0.3
+assist_s = 0.5
+ask_reach = 4.0
+keep_reach = 8.0
+takes = ["bucket", "large_bucket", "loader_planing_bucket", "loader_rock_bucket", "plow", "flipper", "forks", "jib"]
