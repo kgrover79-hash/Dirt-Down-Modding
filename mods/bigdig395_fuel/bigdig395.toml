@@ -32,6 +32,7 @@ sleeps = false
 solver = { velocity_steps = 40, position_steps = 8 }
 origin = [0.0, 1.324, -0.008]
 mass = 23500.0
+grains = true   # the house pushes loose dirt (house_grains.py)
 shape = [{ box = [0.501023, 0.587234, 0.919095], at = [-1.235997, 2.577486, -0.326677], ground = true }, { box = [0.536566, 0.381667, 0.569962], at = [-1.207673, 2.039558, 1.173446], ground = true }, { box = [0.489134, 0.975302, 1.351921], at = [-1.251525, 2.640384, -2.602829], ground = true }, { box = [1.190572, 0.149522, 1.189549], at = [0.431, 2.121153, -1.128107], ground = true }, { box = [1.181351, 0.646972, 0.20873], at = [0.447009, 2.618158, -1.010611], ground = true }, { box = [1.251817, 0.837919, 0.84088], at = [0.490603, 2.798738, -3.11473], ground = true }, { box = [0.545892, 0.969373, 0.804984], at = [1.243231, 2.622995, 1.202937], ground = true }, { box = [0.232343, 0.100879, 2.542413], at = [2.006117, 1.856115, -1.266071], ground = true }, { box = [0.23322, 0.103775, 2.198926], at = [-2.00155, 1.852806, -1.611936], ground = true }, { box = [1.76, 1.08, 0.585], at = [0.0, 2.72, -4.165], ground = true }]
 friction = 0.05
 center_of_mass = [0.0, 2.474, -2.55]
@@ -180,7 +181,7 @@ flat_length = 0.60
 wear = 3
 rolling_resistance = 0.04
 compact_depth = 0.30
-ground_hold = 2.0   # 12-21: the game's excavator's: each station holds the ground as it starts to lift (no rocking onto the track ends)
+ground_hold = 3.0   # 12-24: raised from 2.0 (the max); 12-21: the game's excavator's: each station holds the ground as it starts to lift (no rocking onto the track ends)
 bearing_rows = true   # 12-21: the game's excavator's: the tracks answer the arm's push on the same tick (no bounce)
 
 [[seat]]
@@ -199,7 +200,7 @@ idle_rpm = 900
 rated_rpm = 1900
 power = 470000
 start_s = 1.5
-governor = { range = "range.position", range_rpm = [1500, 1500], demand = "pump.ask", load_rpm = 400, demand_free = 0.3, demand_full = 0.75 }
+governor = { range = "range.position", range_rpm = [1500, 1500, 1900], demand = "pump.ask", load_rpm = 400, demand_free = 0.3, demand_full = 0.75 }
 
 [[pump]]
 name = "pump"
@@ -213,7 +214,7 @@ name = "drive"
 brake = "park.value"           # the travel motors' spring brake, on with the levers at rest
 engine = "engine"
 tracks = "tracks"
-top_speed = 3.675
+top_speed = 10   # the third range's 10 m/s (travel_range.py); was 3.675
 rimpull = 1230000
 pivot_speed = 0.975
 turn_speed = 0.75
@@ -232,7 +233,7 @@ key = "V"
 [[control]]
 name = "range"
 kind = "select"
-positions = [0.5, 0.75]
+positions = [0.18375, 0.275625, 1]
 start = 0
 
 [[control]]

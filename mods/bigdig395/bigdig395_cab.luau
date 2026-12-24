@@ -83,7 +83,7 @@ local SL, SR = part("cab_stick_l"), part("cab_stick_r")
 local TL, TR = part("cab_travel_l"), part("cab_travel_r")
 local TOP = math.max(0.5, num(machine.top_speed))
 local SLEW = { "slew_joint" }
-local RANGE = { 0.5, 0.75 }
+local RANGE = { 0.18375, 0.275625, 1 }   -- travel_range.py: three ranges
 local function tracks()
 	local ok, l, r = pcall(machine.track_speed)
 	if ok and type(l) == "number" then return l, r end

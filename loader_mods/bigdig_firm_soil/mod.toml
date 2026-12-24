@@ -1,0 +1,80 @@
+name = "Big Dig firm soil"
+version = "1.1"
+author = "Big Dig"
+description = "Firmer ground: each soft soil bears 1.5x the load before it gives way, and packs down only under 1.5x the pressure, so heavy machines sink less. Digging and drainage are unchanged."
+loader = "2.0"
+
+# Edits materials/materials.toml in memory (the loader's [[site_edit]]); data.pack stays intact. Each find runs from the
+# material's name to its bearing line, so it is unique and leaves Real Drainage's anchors alone. Built by tools/build_firm_soil.py.
+
+# dirt: bearing 410000 -> 615000 Pa
+[[site_edit]]
+file = "materials/materials.toml"
+find = "name = \"dirt\"\nrepose_deg = 50.0\nslide_deg = 28.0\ncohesion = 1.2\nrate = 1.0\nbulk_density = 1600\nprice = 10\nbearing = 410000\n"
+replace = "name = \"dirt\"\nrepose_deg = 50.0\nslide_deg = 28.0\ncohesion = 1.2\nrate = 1.0\nbulk_density = 1600\nprice = 10\nbearing = 615000\n"
+
+# clay: bearing 400000 -> 600000 Pa
+[[site_edit]]
+file = "materials/materials.toml"
+find = "name = \"clay\"\nrepose_deg = 50.0\nslide_deg = 32.0\ncohesion = 1.2\nrate = 1.0\nbulk_density = 1600\nprice = 10\nbearing = 400000\n"
+replace = "name = \"clay\"\nrepose_deg = 50.0\nslide_deg = 32.0\ncohesion = 1.2\nrate = 1.0\nbulk_density = 1600\nprice = 10\nbearing = 600000\n"
+
+# topsoil: bearing 250000 -> 375000 Pa
+[[site_edit]]
+file = "materials/materials.toml"
+find = "name = \"topsoil\"\nlitter = true\nrepose_deg = 45.0\nslide_deg = 30.0\ncohesion = 0.5\nrate = 1.0\nbulk_density = 1300\nprice = 10\nbearing = 250000\n"
+replace = "name = \"topsoil\"\nlitter = true\nrepose_deg = 45.0\nslide_deg = 30.0\ncohesion = 0.5\nrate = 1.0\nbulk_density = 1300\nprice = 10\nbearing = 375000\n"
+
+# duff: bearing 250000 -> 375000 Pa
+[[site_edit]]
+file = "materials/materials.toml"
+find = "name = \"duff\"\nlitter = true\nrepose_deg = 45.0\nslide_deg = 30.0\ncohesion = 0.5\nrate = 1.0\nbulk_density = 1300\nprice = 10\nbearing = 250000\n"
+replace = "name = \"duff\"\nlitter = true\nrepose_deg = 45.0\nslide_deg = 30.0\ncohesion = 0.5\nrate = 1.0\nbulk_density = 1300\nprice = 10\nbearing = 375000\n"
+
+# moraine: bearing 300000 -> 450000 Pa
+[[site_edit]]
+file = "materials/materials.toml"
+find = "name = \"moraine\"\nrepose_deg = 38.0\nslide_deg = 28.0\ncohesion = 0.1\nrate = 0.8\nbulk_density = 1800\nprice = 10\nbearing = 300000\n"
+replace = "name = \"moraine\"\nrepose_deg = 38.0\nslide_deg = 28.0\ncohesion = 0.1\nrate = 0.8\nbulk_density = 1800\nprice = 10\nbearing = 450000\n"
+
+# sand: bearing 350000 -> 525000 Pa
+[[site_edit]]
+file = "materials/materials.toml"
+find = "name = \"sand\"\nrepose_deg = 34.0\nslide_deg = 25.0\ncohesion = 0.0\nrate = 1.0\nbulk_density = 1600\nprice = 30\nbearing = 350000\n"
+replace = "name = \"sand\"\nrepose_deg = 34.0\nslide_deg = 25.0\ncohesion = 0.0\nrate = 1.0\nbulk_density = 1600\nprice = 30\nbearing = 525000\n"
+
+# dirt: compact_pressure 55000 -> 82000 Pa
+[[site_edit]]
+file = "materials/materials.toml"
+find = "wet_bearing = 0.35\nundrained = true\nswell = 0.25\nshear_friction = 1.0\nshear_friction_wet = 0.3\ntensile = 25000\nshear_depth = 0.01\nshear_packed = 0.05\ncompact_pressure = 55000\n"
+replace = "wet_bearing = 0.35\nundrained = true\nswell = 0.25\nshear_friction = 1.0\nshear_friction_wet = 0.3\ntensile = 25000\nshear_depth = 0.01\nshear_packed = 0.05\ncompact_pressure = 82000\n"
+
+# clay: compact_pressure 55000 -> 82000 Pa
+[[site_edit]]
+file = "materials/materials.toml"
+find = "wet_bearing = 0.34722222\nundrained = true\nswell = 0.25\nshear_friction = 1.0\nshear_friction_wet = 0.3\ntensile = 25000\nshear_depth = 0.01\nshear_packed = 0.05\ncompact_pressure = 55000\n"
+replace = "wet_bearing = 0.34722222\nundrained = true\nswell = 0.25\nshear_friction = 1.0\nshear_friction_wet = 0.3\ntensile = 25000\nshear_depth = 0.01\nshear_packed = 0.05\ncompact_pressure = 82000\n"
+
+# topsoil: compact_pressure 40000 -> 60000 Pa
+[[site_edit]]
+file = "materials/materials.toml"
+find = "wet_bearing = 0.25\nundrained = true\nswell = 0.3\nshear_friction = 1.0\nshear_friction_wet = 0.2\ntensile = 15000\nshear_depth = 0.01\nshear_packed = 0.05\ncompact_pressure = 40000\n"
+replace = "wet_bearing = 0.25\nundrained = true\nswell = 0.3\nshear_friction = 1.0\nshear_friction_wet = 0.2\ntensile = 15000\nshear_depth = 0.01\nshear_packed = 0.05\ncompact_pressure = 60000\n"
+
+# duff: compact_pressure 40000 -> 60000 Pa
+[[site_edit]]
+file = "materials/materials.toml"
+find = "wet_bearing = 0.15\ndamp = 0.4\nundrained = true\nswell = 0.3\nshear_friction = 1.0\nshear_friction_wet = 0.2\ntensile = 15000\nshear_depth = 0.01\nshear_packed = 0.05\ncompact_pressure = 40000\n"
+replace = "wet_bearing = 0.15\ndamp = 0.4\nundrained = true\nswell = 0.3\nshear_friction = 1.0\nshear_friction_wet = 0.2\ntensile = 15000\nshear_depth = 0.01\nshear_packed = 0.05\ncompact_pressure = 60000\n"
+
+# moraine: compact_pressure 55000 -> 82000 Pa
+[[site_edit]]
+file = "materials/materials.toml"
+find = "wet_bearing = 0.85\nswell = 0.10\nshear_friction = 1.5\nshear_friction_wet = 1.3\nshear_depth = 0.025\ncompact_pressure = 55000\nregrow = 2\n"
+replace = "wet_bearing = 0.85\nswell = 0.10\nshear_friction = 1.5\nshear_friction_wet = 1.3\nshear_depth = 0.025\ncompact_pressure = 82000\nregrow = 2\n"
+
+# sand: compact_pressure 55000 -> 82000 Pa
+[[site_edit]]
+file = "materials/materials.toml"
+find = "wet_bearing = 0.5\nswell = 0.15\nshear_friction = 1.2\nshear_friction_wet = 0.9\nshear_depth = 0.02\ncompact_pressure = 55000\n"
+replace = "wet_bearing = 0.5\nswell = 0.15\nshear_friction = 1.2\nshear_friction_wet = 0.9\nshear_depth = 0.02\ncompact_pressure = 82000\n"

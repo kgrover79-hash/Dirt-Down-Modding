@@ -1,0 +1,326 @@
+# Big Dig twin-engine scraper, STAGE 1: drives, steers and lifts its bowl. Built by tools/build_scraper.py.
+# The item frame: +x left, +y up, +z forward, the origin on the ground under the hitch.
+name = "Big Dig twin scraper"
+
+[model]
+file = "bigdig_scraper.mesh"
+walk = "bigdig_scraper.walk.toml"
+axes = ["left", "up", "forward"]
+color = [0.2, 0.42, 0.17]
+trim = [0.07, 0.07, 0.07]
+
+# The tractor: front axle, front engine and the cab.
+[[body]]
+name = "tractor"
+part = "tractor"
+mass = 15000
+center_of_mass = [0.0, 1.30, 1.60]
+damping = { linear = 0.0, angular = 0.2 }
+hull = true
+nose = { run = 0.6, rise = 0.35 }
+grains = true
+shape = [
+  { box = [0.550, 0.300, 2.290], at = [0.000, 1.050, 1.890] },
+  { box = [0.780, 0.500, 1.175], at = [0.000, 1.850, 2.725] },
+  { box = [0.625, 1.105, 0.750], at = [0.775, 2.455, 0.800] },
+  { box = [0.550, 0.425, 0.650], at = [-0.700, 1.775, 0.800] },
+]
+
+# The gooseneck and its yoke and draft arms, on the kingpin.
+[[body]]
+name = "gooseneck"
+part = "gooseneck"
+origin = [0.000, 1.300, 0.000]
+mass = 4000
+center_of_mass = [0.0, 2.60, -1.80]
+damping = { linear = 0.0, angular = 0.2 }
+shape = [
+  { box = [0.420, 0.500, 0.300], at = [0.000, 1.400, -0.450] },
+  { box = [0.470, 0.675, 0.400], at = [0.000, 2.675, -1.000] },
+  { box = [1.780, 0.225, 0.225], at = [0.000, 3.075, -2.525] },
+  { box = [0.090, 1.000, 0.525], at = [1.700, 2.000, -3.075] },
+  { box = [0.090, 1.000, 0.525], at = [-1.700, 2.000, -3.075] },
+]
+
+# The bowl, with the rear axle and the rear engine, on the trunnions.
+[[body]]
+name = "bowl"
+part = "bowl"
+origin = [0.000, 1.000, -3.600]
+mass = 22000
+center_of_mass = [0.0, 1.30, -6.60]
+damping = { linear = 0.0, angular = 0.2 }
+grains = true
+shape = [
+  { box = [1.480, 0.060, 1.950], at = [0.000, 0.360, -5.250] },
+  { box = [0.050, 1.075, 2.075], at = [1.530, 1.425, -5.125] },
+  { box = [0.050, 1.075, 2.075], at = [-1.530, 1.425, -5.125] },
+  { box = [1.500, 0.125, 0.200], at = [0.000, 0.175, -3.150] },
+  { box = [1.460, 0.875, 0.125], at = [0.000, 1.575, -3.125] },
+  { box = [1.480, 1.040, 0.090], at = [0.000, 1.460, -7.110] },
+  { box = [0.950, 0.900, 0.750], at = [0.000, 1.700, -7.950] },
+  { box = [0.820, 0.675, 0.490], at = [0.000, 1.925, -9.190] },
+  { box = [0.850, 0.350, 0.210], at = [0.000, 1.200, -9.890] },
+]
+
+[[joint]]
+name = "hitch"
+kind = "articulation"
+parent = "tractor"
+child = "gooseneck"
+at = [0.000, 1.300, 0.000]
+axes = [
+  { name = "roll", axis = [0.0, 0.0, 1.0], min_deg = -15, max_deg = 15 },
+  { name = "steer", axis = [0.0, 1.0, 0.0], min_deg = -55, max_deg = 55, hz = 4.0, damping = 1.0 },
+]
+
+[[steer]]
+name = "steering"
+joint = "hitch.steer"
+engine = "engine"
+ask = "steer.value"
+held = true
+torque = 700000
+rate_deg = 30
+
+[[roll_spring]]
+name = "roll_spring"
+joint = "hitch.roll"
+body = "tractor"
+axle = "front_axle"
+k = 10.0
+from_deg = 0.5
+to_deg = 3
+max = 0.3
+
+# The bowl's lift: positive raises the cutting edge (the bowl turns tail-down about the trunnions).
+[[joint]]
+name = "lift"
+kind = "hinge"
+parent = "gooseneck"
+child = "bowl"
+at = [0.000, 1.000, -3.600]
+axis = [-1.0, 0.0, 0.0]
+min_deg = -6.0
+max_deg = 14.0
+start_deg = 8.0
+
+[[ram]]
+name = "lift_ram"
+joint = "lift"
+pump = "pump"
+ask = "bowl.value"
+rate_deg = 6
+force = 900000
+lever = 1.5
+revs = { rise = 0.35, strain = 0.45 }
+
+[wheels]
+radius = 0.95
+width = 0.75
+mass = 700
+suspension_min = 0.0
+suspension_max = 0.15
+suspension_freq = 2.0
+suspension_damping = 0.6
+tyre_freq = 2.0
+tyre_damping = 0.6
+ride_damping = 0.3
+rim_radius = 0.37
+friction = 1.0
+wear = 4
+tyre_pressure = 300
+shear_gain = 1
+color = [0.10, 0.10, 0.10]
+rolling_resistance = 0.03
+compact_depth = 0.6
+
+[[axle]]
+name = "front_axle"
+body = "tractor"
+z = 1.9
+y = 1.070
+track = 2.45
+mount = "strut"
+
+[[axle]]
+name = "rear_axle"
+body = "bowl"
+z = -8.3
+y = 1.070
+track = 2.45
+mount = "tyre"
+
+[[seat]]
+name = "cab"
+body = "tractor"
+eye = [0.78, 2.85, 0.80]
+spring = { hz = 1.6, damping = 0.35, travel = 0.03 }
+fov_deg = 80
+chase_focus = { body = "bowl", at = [0.0, 1.5, -4.5] }
+chase_set = "drive"
+chase_speed_full = 12
+chase_distance_scale = 1.5
+
+[[control]]
+name = "throttle"
+label = "Drive"
+kind = "axis"
+ends = ["reverse", "forward"]
+key = "W / S"
+pad = "RT / LT"
+stick = "-left y"
+
+[[control]]
+name = "steer"
+label = "Steer"
+kind = "axis"
+ends = ["right", "left"]
+key = "A / D"
+pad = "-LS x"
+stick = "-left x"
+
+[[control]]
+name = "brake"
+label = "Brake / handbrake"
+kind = "hold"
+key = "Space"
+pad = "d-pad left"
+stick = "left button 2"
+
+[[control]]
+name = "park"
+label = "Parking brake"
+kind = "hold"
+
+[[control]]
+name = "range"
+kind = "select"
+positions = [0.15, 0.3, 0.55, 1.0]
+start = 3
+
+[[control]]
+name = "bowl"
+label = "Bowl"
+kind = "axis"
+ends = ["lower", "raise"]
+key = "Down / Up"
+pad = "LB + RS y"
+stick = "right y"
+
+# Two engines of ~210 kW each, as one.
+[[engine]]
+name = "engine"
+seat = "cab"
+start_s = 0.6
+idle_rpm = 650
+rated_rpm = 2100
+power = 420000
+
+[[pump]]
+name = "pump"
+engine = "engine"
+
+[[wheel_drive]]
+name = "drive"
+engine = "engine"
+axles = ["front_axle", "rear_axle"]
+throttle = "throttle.value"
+brake = "brake.value"
+park = "park.value"
+rimpull = 260000
+rise_s = 0.5
+brake_rise_s = 0.1
+climb_boost = 6.0
+top_speed = 13.5
+engine_brake = 0
+engine_drag = 45000
+engine_drag_speed = 2.0
+engine_drag_downshift = 0.45
+shuttle_brake = 0.70
+stall_rpm = 1500
+gear_ratios = [6.0, 3.4, 2.0, 1.1]
+reverse_ratios = [-1.1]
+differential_ratio = 25
+
+[[lamp]]
+part = "tractor"
+at = [0.60, 2.17, 4.06]
+aim = [0.0, -0.10, 1.0]
+
+[[lamp]]
+part = "tractor"
+at = [-0.60, 2.17, 4.06]
+aim = [0.0, -0.10, 1.0]
+
+[[lamp]]
+part = "bowl"
+kind = "tail"
+at = [0.55, 2.26, -9.58]
+aim = [0.0, -0.15, -1.0]
+
+[[lamp]]
+part = "bowl"
+kind = "tail"
+at = [-0.55, 2.26, -9.58]
+aim = [0.0, -0.15, -1.0]
+
+[exhaust]
+part = "tractor"
+at = [0.45, 3.25, 2.40]
+aim = [0.0, 1.0, 0.0]
+
+# Placeholder voice: the game's hauler recordings, until the owner's own engine is recorded.
+[[engine_voice]]
+name = "engine_voice"
+engine = "engine"
+gain = 0.2
+load_lift = 0.0
+cylinders = 8
+strokes = 2
+ignition = "compression"
+pipe_m = 1.9
+muffler_m = 0.9
+muffler_area = 7.0
+stack_m = 1.6
+packing_hz = 1000
+outlet_hz = 1000
+knock = 0.9
+block_modes_hz = [440, 780, 1260, 1950, 2950]
+valves = 1.0
+turbo = 1.0
+spool_s = 1.3
+fan = 1.0
+wander = 0.010
+samples = [{ file = "engine_hauler_1.wav", rpm = 644 }, { file = "engine_hauler_2.wav", rpm = 1512, at_rpm = 1150 }, { file = "engine_hauler_3.wav", rpm = 1604, at_rpm = 1400 }, { file = "engine_hauler_4.wav", rpm = 1909 }]
+sample_gain = 1.11
+sample_load_db = 3.0
+sample_stretch = 1.3
+start = { file = "hauler_start.wav", gain = 1.28 }
+
+[[pump_voice]]
+pump = "pump"
+whine = false
+relief = { file = "relief_valve_hiss.wav" }
+
+[[drive_voice]]
+driveline_whine = 0.006
+driveline_hiss = 0.1
+driveline_hz = 1050
+driveline_speed = 8.0
+driveline_hiss_hz = 410
+driveline_coast = 1.0
+brake_hiss = "dump_truck_hiss.wav"
+brake_hiss_gain = 0.3
+brake_hiss_from = 2.0
+brake_hiss_pitch = 0.2
+park_brake = "dump_truck_hiss.wav"
+park_brake_gain = 0.3
+ground_gravel = "tyres_gravel.wav"
+ground_gravel_gain = 0.6
+ground_speed = 3.0
+
+[[horn]]
+file = "horn_1.wav"
+release_s = 5.23
+pitch = 0.9

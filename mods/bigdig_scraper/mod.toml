@@ -1,0 +1,10 @@
+# Big Dig twin-engine scraper, built by tools/build_scraper.py.
+format = 2
+id = "bigdig_scraper"
+name = "Big Dig twin scraper"
+author = "Big Dig"
+version = 3
+
+[[item]]
+id = "bigdig_scraper"
+file = "bigdig_scraper.toml"

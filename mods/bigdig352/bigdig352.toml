@@ -32,6 +32,7 @@ sleeps = false
 solver = { velocity_steps = 40, position_steps = 8 }
 origin = [0.0, 1.119666, -0.006215]
 mass = 14805.4   # the 395's share of the 352's 49.1 t on the coupler
+grains = true   # the house pushes loose dirt (house_grains.py)
 shape = [{ box = [0.43355, 0.51683, 0.714008], at = [-1.069545, 2.22287, -0.253782], ground = true }, { box = [0.464306, 0.335909, 0.501629], at = [-1.045035, 1.749435, 1.03276], ground = true }, { box = [0.423262, 0.858372, 1.050253], at = [-1.082982, 2.278228, -2.022032], ground = true }, { box = [1.030237, 0.131596, 0.924112], at = [0.372957, 1.821248, -0.876381], ground = true }, { box = [1.022258, 0.569406, 0.162154], at = [0.38681, 2.258666, -0.785103], ground = true }, { box = [1.083234, 0.73746, 0.653246], at = [0.424533, 2.417596, -2.419708], ground = true }, { box = [0.472376, 0.853154, 0.708474], at = [1.075804, 2.262923, 1.058716], ground = true }, { box = [1.52298, 0.950518, 0.454463], at = [0.0, 2.348298, -3.23562], ground = true }]
 friction = 0.05
 center_of_mass = [0.0, 2.131791, -1.980992]
@@ -127,7 +128,7 @@ hung_reach = 11.019558   # the pinned tool and its load carried here
 joint = "slew_joint"
 pump = "pump"
 rate_deg = 49.8   # the Cat 352 sheet's 8.3 rpm swing
-relief = 1045000   # the 395's, by swing torque 189 / 362 kN m
+relief = 450000   # 12-24: was 1045000; under the tracks' grip, so swinging into a wall stalls the swing instead of turning the machine (Cat 189 kN m)
 brake = 5220000
 
 [[ram]]
@@ -180,7 +181,7 @@ flat_length = 0.60
 wear = 3
 rolling_resistance = 0.04
 compact_depth = 0.30
-ground_hold = 2.0   # 12-21: the game's excavator's: each station holds the ground as it starts to lift (no rocking onto the track ends)
+ground_hold = 3.0   # 12-24: raised from 2.0 (the max); 12-21: the game's excavator's: each station holds the ground as it starts to lift (no rocking onto the track ends)
 bearing_rows = true   # 12-21: the game's excavator's: the tracks answer the arm's push on the same tick (no bounce)
 
 [[seat]]
@@ -199,7 +200,7 @@ idle_rpm = 900
 rated_rpm = 1700   # Cat 352: C13B, 330 kW net at 1700 rpm
 power = 384000   # the 395's 470 kW by net power 330 / 404 kW
 start_s = 1.5
-governor = { range = "range.position", range_rpm = [1400, 1400], demand = "pump.ask", load_rpm = 400, demand_free = 0.3, demand_full = 0.75 }
+governor = { range = "range.position", range_rpm = [1400, 1400, 1700], demand = "pump.ask", load_rpm = 400, demand_free = 0.3, demand_full = 0.75 }
 
 [[pump]]
 name = "pump"
@@ -213,7 +214,7 @@ name = "drive"
 brake = "park.value"           # the travel motors' spring brake, on with the levers at rest
 engine = "engine"
 tracks = "tracks"
-top_speed = 3.595109   # the 395's, by travel speed 4.5 / 4.6 km/h
+top_speed = 10   # the third range's 10 m/s (travel_range.py); was 3.595109   # the 395's, by travel speed 4.5 / 4.6 km/h
 rimpull = 700000   # the 395's 1.37 x weight (Cat drawbar pull 351 kN)
 pivot_speed = 0.975
 turn_speed = 0.75
@@ -232,7 +233,7 @@ key = "V"
 [[control]]
 name = "range"
 kind = "select"
-positions = [0.5, 0.75]
+positions = [0.179755, 0.269633, 1]
 start = 0
 
 [[control]]
