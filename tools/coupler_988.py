@@ -44,6 +44,8 @@ BODY_AT = (0.0, -0.40, D)         # the bucket body's origin in the coupler's fr
 HOOKS = dict(offset=BODY_AT, bar=(0.0, BAR[0], BAR[1]), ear_x=0.45, seat_radius=0.08)
 COUPLER_MASS = 1100               # a 988-size pin-grab coupler
 HEAP = 0.6                        # as the 395's and 352's buckets
+START_BOOM = 12                   # the boom's rest, degrees up, where a new loader is built
+HITCH = (0.0, 0.0, -5.60)         # the hitch pin, axle high (~1 m off the ground), behind the counterweight's foot
 
 ORANGE = (237, 158, 26)          # [0.93, 0.62, 0.10]
 TRIM = (51, 54, 59, 255)              # [0.20, 0.21, 0.23]
@@ -193,6 +195,27 @@ def fix_stack(m):
 
 
 # ---- the carrier mesh -------------------------------------------------------------------------------------------
+def hitch_shapes():
+    """The pin hitch on the counterweight's foot, the rear part's frame (the item's): a grey mounting plate, an upper
+    and a lower jaw either side of a trailer's eye, and the upright steel pin through them at HITCH."""
+    x, y, z = HITCH
+    s = mesh_shapes.Shapes()
+    s.box((0.24, 0.17, 0.05), (x, y, -5.44), 0.0, TRIM)                    # the plate, into the counterweight
+    for dy in (0.075, -0.075):
+        s.box((0.13, 0.025, 0.11), (x, y + dy, z + 0.02), 0.0, TRIM)        # the jaws
+    pin = mesh_shapes.Shapes()
+    pin.cyl_x(z, x, 0.035, y - 0.14, y + 0.15, STEEL)                       # along x, turned upright below
+    b = bytearray(pin.verts)
+    for i in range(0, len(b), 28):                  # (x, y, z) to (z, x, y): a turn, so the winding holds
+        p = struct.unpack_from("<3f", b, i)
+        q = struct.unpack_from("<3f", b, i + 12)
+        struct.pack_into("<6f", b, i, p[2], p[0], p[1], q[2], q[0], q[1])
+    base = len(s.verts) // 28
+    s.verts.extend(b)
+    s.idx.extend(i + base for i in pin.idx)
+    return s
+
+
 def carrier_mesh(path_out):
     m = mesh_io.read_mesh(os.path.join(SRC, "bigdig988.mesh"))
     bi = part_index(m, "bucket")
@@ -208,6 +231,11 @@ def carrier_mesh(path_out):
     m["idx"].append(s.idx)
     stack = fix_stack(m)
     n = recolour(m)
+    ri = part_index(m, "rear")
+    m["prims"].append([ri, next(p[1] for p in m["prims"] if p[0] == ri), None])
+    hs = hitch_shapes()
+    m["verts"].append(bytes(hs.verts))
+    m["idx"].append(list(hs.idx))
     assert all(len(i) for i in m["idx"]), "an empty primitive"
     size = mesh_io.write_mesh(path_out, m)
     assert size < 16 * 1024 * 1024, size
@@ -237,7 +265,9 @@ def level_tabs(tab):
     return s
 
 
-def bucket_mesh(src_mesh, path_out):
+def bucket_mesh_dict(src_mesh):
+    """A bucket of the old 988 meshes alone, in Big Dig orange with its level tabs; its part's pivot (0, 0.40, 0), so a
+    vertex stands at its body-frame point less 0.40 up."""
     m = mesh_io.read_mesh(os.path.join(SRC, src_mesh))
     bi = part_index(m, "bucket")
     keep = [k for k, p in enumerate(m["prims"]) if p[0] == bi]
@@ -246,9 +276,18 @@ def bucket_mesh(src_mesh, path_out):
                 verts=[m["verts"][k] for k in keep], idx=[m["idx"][k] for k in keep])
     n = recolour(mesh)
     s = level_tabs(LEVEL_TAB[src_mesh])       # after the recolour: the tabs are Big Dig orange already
-    mesh["prims"].append([0, mesh["prims"][0][1], None])
+    add_prim(mesh, 0, s)
+    return mesh, n
+
+
+def add_prim(mesh, part, s):
+    mesh["prims"].append([part, mesh["prims"][0][1], None])
     mesh["verts"].append(bytes(s.verts))
-    mesh["idx"].append(s.idx)
+    mesh["idx"].append(list(s.idx))
+
+
+def bucket_mesh(src_mesh, path_out):
+    mesh, n = bucket_mesh_dict(src_mesh)
     assert all(len(i) for i in mesh["idx"])
     return mesh_io.write_mesh(path_out, mesh), n
 
@@ -368,6 +407,555 @@ trim = [0.20, 0.21, 0.23]
        vec(HOOKS["offset"]), vec(HOOKS["bar"]), f(HOOKS["ear_x"]), f(HOOKS["seat_radius"]), table,
        vec((0.0, hook[0], hook[1])), mesh_file)
     return item, full, cap, shapes
+
+
+# ---- the new buckets, each made from the rock bucket (user, 2026-12-24: "do all the buckets": a general purpose ~7.5
+# m3, a spade-nose rock ~6.0 m3, a sorting bucket and a grapple) -------------------------------------------------------
+X0 = 0.95             # nothing nearer the middle than this moves: the lugs and hooks (the coupler's plates end at 0.87)
+NOSE = 0.35           # the spade nose's point ahead of its corners
+GP_CAP, SPADE_CAP = 7.5, 6.0
+SKIN = 0.07           # a sorting bucket's shell skin: the rock mesh's triangles this near the bowl plates' centre lines
+GRID = 0.18           # the sorting bucket's ribs and cross bars apart
+# The rake grapple (user, 2026-12-24, a root rake grapple's picture: "The grapple needs to look more like a wide claw";
+# "something to pickup the rocks and trees"): a rake of curved tines on the rock bucket's back-and-floor curve, and a
+# claw of four hooked arms on a pin high over the rake's middle, all (y, z) body frame unless said. The pin there (user,
+# 2026-12-24: "see if the jaw can close all the way to the back of the frame"): the tips close onto the tine tips at 0
+# and sweep on back over the tines to the heel at CLAW_CLOSE, a clamshell's close; a pin at the back put them through
+# the floor.
+PIN = (2.40, 1.65)    # the claw's pin, on two towers off the rake's back
+CLAW_CLOSE = 42       # the claw's close past the tine tips, its tips at the heel
+CLAMP_X = (-1.30, -0.55, 0.55, 1.30)
+# each arm at 0 (its drawn pose), (y, z) from the pin: forward, down over the rake's front, its tip curling back in
+# onto the tine tips
+ARM = [(0.0, 0.0), (0.10, 0.45), (-0.25, 0.85), (-0.90, 1.05), (-1.60, 0.95), (-2.10, 0.70), (-2.30, 0.40)]
+ARM_TUBES = (1, 2, 3, 4, 5)     # the claw's cross tubes at these arm points
+RAM_X = (-0.92, 0.92)
+RAM_BARREL = (1.50, 0.30)       # each claw ram's barrel pin on the rake's back frame's top (y, z): 1.24 m open, 2.00 closed
+RAM_ROD = (-0.40, 0.0)          # its rod's pin on the claw's lever under the pin, (y, z) from the pin
+RAM_LEN = (1.12, 1.10)          # the drawn barrel and rod (user: "the cylinder rods are coming out of the barrel"): 0.22 m
+                                # in at full stretch, the rod's end 0.14 m clear of the barrel's pin fully in
+TINES = [-1.56 + i * 3.12 / 10 for i in range(11)]       # the rake's eleven tines, x
+RAKE_TOP = 1.50                 # the tines' and back frame's top
+TIP = 0.26                      # each tine's steel tip ahead of the old lip's edge
+TOE_Z, TOE_R = 0.12, 0.05       # the toe bar across the tines, this far ahead of the old lip's edge, its radius
+# The rock mesh's six teeth (user, 2026-12-24: "do the teeth count as chisels?" -- they did not; only the lip's face
+# cut): each (x centre, half width, tip z), body frame, read off the mesh; each runs back to the lip at TOOTH_BASE, its
+# centre TOOTH_Y high. Cut as the game's excavator teeth are: their own sharpness, a chisel bevel and a cut margin;
+# no grains (the kit: "other shapes still meet the ground"), so the bowl keeps its 28-plate count.
+TEETH = [(0.236, 0.084, 2.028), (0.708, 0.084, 2.003), (1.185, 0.085, 1.925)]
+TOOTH_BASE, TOOTH_Y, TOOTH_HY = 1.76, -0.082, 0.035
+
+
+def teeth(xm=lambda x: x, dz=lambda x: 0.0):
+    """The six teeth's boxes, their x through xm (a bucket's stretch) and moved forward dz(x) (the spade's nose)."""
+    out = []
+    for xc, hw, zt in TEETH:
+        for sg in (1, -1):
+            x0, x1 = xm(sg * (xc - hw)), xm(sg * (xc + hw))
+            x, hz = (x0 + x1) / 2, (zt - TOOTH_BASE) / 2
+            out.append(dict(box=[abs(x1 - x0) / 2, TOOTH_HY, hz], at=[x, TOOTH_Y, TOOTH_BASE + hz + dz(x)],
+                            rot_deg=[0.0, 0.0, 0.0], grains=False, chisel=True))
+    return out
+
+
+def with_teeth(item, shapes):
+    """An item's text with the boxes `shapes` added at the end of its root's shape list."""
+    end = " }\n]\n"
+    i = item.index(end) + 2
+    return item[:i] + ",\n" + ",\n".join(shape_row(s) for s in shapes) + item[i:]
+
+
+def read_rock():
+    """The rock bucket's mass, cut face (width, height, thickness) and face place, and its plates, body frame."""
+    item, full, cap, shapes = bucket_item("bigdig988.toml", "x", "x.mesh")
+    mass = float(re.search(r"(?m)^mass = (\S+)", item).group(1))
+    face = re.search(r"face = \{ width = (\S+), height = (\S+), thickness = (\S+), at = \[([^\]]*)\] \}", item)
+    return mass, [float(face.group(k)) for k in (1, 2, 3)], [float(x) for x in face.group(4).split(",")], shapes, cap
+
+
+def xmap(k):
+    return lambda x: x if abs(x) <= X0 else math.copysign(X0 + (abs(x) - X0) * k, x)
+
+
+def stretch(shapes, k):
+    """The plates widened (k > 1) or narrowed outside X0: the bowl's ends and the side plates move, the hooks stay."""
+    xm, out = xmap(k), []
+    for sh in shapes:
+        s = dict(sh, box=list(sh["box"]), at=list(sh["at"]))
+        if abs(s["at"][0]) < 0.3:
+            s["box"][0] = xm(s["box"][0])
+        else:
+            s["at"][0] = xm(s["at"][0])
+        out.append(s)
+    return out
+
+
+def clear_half(shapes):
+    return min(abs(sh["at"][0]) - sh["box"][0] for sh in shapes if abs(sh["at"][0]) >= 0.3)
+
+
+def k_for(shapes, cap_at_1, target):
+    """The stretch that brings a bucket of capacity cap_at_1 (unstretched) to target: the capacity goes as the clear width."""
+    side = next(sh for sh in shapes if abs(sh["at"][0]) >= 0.3)
+    lhw = clear_half(shapes) * target / cap_at_1
+    return (lhw + side["box"][0] - X0) / (abs(side["at"][0]) - X0)
+
+
+def warp(mesh, fn, parts=None):
+    """Every vertex of the mesh's prims (of `parts`, or all) moved by fn((x, y, z)), the part's own frame."""
+    for k, (p, v) in enumerate(zip(mesh["prims"], mesh["verts"])):
+        if parts is not None and p[0] not in parts:
+            continue
+        b = bytearray(v)
+        for i in range(0, len(b), 28):
+            struct.pack_into("<3f", b, i, *fn(struct.unpack_from("<3f", b, i)))
+        mesh["verts"][k] = bytes(b)
+
+
+def shape_row(sh):
+    extra = ""
+    if sh.get("mouth"):
+        extra += ", mouth = true"
+    if sh.get("passes"):
+        extra += ', passes = ["grains"]'
+    if sh.get("grains", True):
+        extra = ", grains = true" + extra
+    if sh.get("chisel"):
+        extra += ", sharpness = 0.01, bevel = 0.1, cut_margin = 0.12"     # the game's excavator teeth's
+    if sh.get("ground") is False:
+        extra += ", ground = false"
+    return "  { box = %s, at = %s, rot_deg = %s%s }" % (vec(sh["box"]), vec(sh["at"]), vec(sh["rot_deg"]), extra)
+
+
+def new_item(full, note, mass, face, fat, shapes, table, hook, mesh_file, more="", rig=None):
+    """A new bucket's item, as bucket_item writes the old ones'; table None for a tool with no load (it carries what it
+    holds as loose dirt and rocks), `more` its own rows after the root's."""
+    return '''# %s, an attachment for any loader bracket (tools/coupler_988.py): %s
+# Its frame the bucket body's, +x left, +y up, +z toward the lip, its origin on the floor under the lower hook pin.
+
+name = "%s"
+
+[[body]]
+name = "bucket"
+part = "bucket"
+mass = %d
+cut = { sharpness = 0.02, face = { width = %s, height = %s, thickness = %s, at = %s } }
+shape = [
+%s
+]
+%s
+# The hooks: the bucket's lug bosses on the 988 coupler's two front pins, the upper one the shaft.
+[hooks]
+offset = %s
+bar = %s
+ear_x = %s
+seat_radius = %s
+%s
+[[recovery]]
+body = "bucket"
+side = "rear"
+name = "hook"
+at = %s
+face = [0.0, 0.6, -0.8]
+drawn = false
+
+[model]
+file = "%s"
+%saxes = ["left", "up", "forward"]
+color = [0.93, 0.62, 0.10]
+trim = [0.20, 0.21, 0.23]
+''' % (full, note, full, round(mass), f(face[0]), f(face[1]), f(face[2]), vec(fat), ",\n".join(shape_row(s) for s in shapes),
+       more, vec(HOOKS["offset"]), vec(HOOKS["bar"]), f(HOOKS["ear_x"]), f(HOOKS["seat_radius"]), table or "",
+       vec((0.0, hook[0], hook[1])), mesh_file, 'rig = "%s"\n' % rig if rig else "")
+
+
+def cap_name(name, cap):
+    return "%s %.1f m3 / %.1f yd3" % (name, cap, cap * 1.30795)
+
+
+def gp_bucket(mesh_file):
+    """The general purpose bucket: the rock bucket widened outside the hooks to GP_CAP."""
+    mass, face, fat, shapes, cap0 = read_rock()
+    k = k_for(shapes, cap0, GP_CAP)
+    sh = stretch(shapes, k)
+    table, cap, hook = loader_table(sh)
+    ratio = clear_half(sh) / clear_half(shapes)
+    full = cap_name("988 General purpose bucket", cap)
+    xm = xmap(k)
+    item = new_item(full, "the rock bucket widened outside its hooks, its teeth cutting as chisels.", mass * ratio,
+                    [face[0] * ratio, face[1], face[2]], fat, sh + teeth(xm), table, hook, mesh_file)
+    mesh, _ = bucket_mesh_dict("bigdig988.mesh")
+    warp(mesh, lambda p: (xm(p[0]), p[1], p[2]))
+    return item, full, mesh
+
+
+def smooth(t):
+    t = max(0.0, min(1.0, t))
+    return t * t * (3 - 2 * t)
+
+
+def spade_bucket(mesh_file):
+    """The spade-nose rock bucket: the rock bucket narrowed outside its hooks, its floor's front drawn out to a V, the
+    point NOSE ahead of the corners, a plate each side of the point to cut it. Its capacity is read with the lip
+    half the nose forward, the V's mean."""
+    mass, face, fat, shapes, cap0 = read_rock()
+    lip_i = max(range(len(shapes)), key=lambda i: shapes[i]["at"][2] if abs(shapes[i]["at"][0]) < 0.3 else -9)
+
+    def table_shapes(sh):
+        t = [dict(s, at=list(s["at"])) for s in sh]
+        t[lip_i]["at"][2] += NOSE / 2
+        return t
+    cap1 = loader_table(table_shapes(shapes))[1]
+    k = k_for(shapes, cap1, SPADE_CAP)
+    sh = stretch(shapes, k)
+    table, cap, hook = loader_table(table_shapes(sh))
+    XL = clear_half(sh)
+    zt, yt = max(plate_ends(sh[lip_i]))
+    zt -= 0.03                                  # the V plates' back corners just behind the lip's edge
+    hyp = math.hypot(XL, NOSE)
+    depth = XL * NOSE / hyp                     # the half triangle's height off its long edge
+    yaw = math.degrees(math.atan2(NOSE, XL))
+    nz, nx = -XL / hyp, -NOSE / hyp            # into the triangle off the left half's edge (x, z): (-NOSE, -XL)/hyp
+    for sg in (1, -1):
+        mid = (sg * XL / 2, zt + NOSE / 2)
+        c = (mid[0] + sg * nx * depth / 2, mid[1] + nz * depth / 2)
+        sh.append(dict(box=[hyp / 2, 0.03, depth / 2], at=[c[0], yt, c[1]], rot_deg=[0.0, sg * yaw, 0.0], mouth=True))
+    ratio = XL / clear_half(shapes)
+    full = cap_name("988 Spade-nose rock bucket", cap)
+    xm = xmap(k)
+    nose = lambda x: NOSE * max(0.0, 1 - abs(x) / XL)
+    item = new_item(full, "the rock bucket narrowed, its lip drawn out to a spade nose %.2f m ahead of its corners, "
+                    "its teeth cutting as chisels." % NOSE, mass * ratio + 150, [2 * XL * 0.5, face[1], face[2]],
+                    [0.0, fat[1], fat[2] + NOSE / 2], sh + teeth(xm, nose), table, hook, mesh_file)
+    mesh, _ = bucket_mesh_dict("bigdig988.mesh")
+    # mesh z is the body's; the floor's front from z 1.30 drawn forward by the nose's share at its x
+    warp(mesh, lambda p: (xm(p[0]), p[1],
+                          p[2] + NOSE * max(0.0, 1 - abs(xm(p[0])) / XL) * smooth((p[2] - 1.30) / 0.40)))
+    return item, full, mesh
+
+
+def sorting_bucket(mesh_file):
+    """The sorting (skeleton) bucket: the rock bucket's shell, its back below the spill guard and its floor to the lip
+    a grid of ribs and cross bars that passes loose dirt and keeps rocks (the 90t sorting bucket's way: no load of its
+    own, what it holds is loose dirt and rocks)."""
+    mass, face, fat, shapes, cap = read_rock()
+    bowl = [i for i, s in enumerate(shapes) if abs(s["at"][0]) < 0.3]
+    guard = max(bowl, key=lambda i: shapes[i]["at"][1])
+    lip_i = max(bowl, key=lambda i: shapes[i]["at"][2])
+    top = 1                                         # the back's top plate under the hanger stays solid
+    grid = [i for i in bowl if i not in (guard, top, lip_i)]
+    sh = []
+    for i, s in enumerate(shapes):
+        s = dict(s)
+        s.pop("mouth", None)
+        if i in grid:
+            s["passes"] = True
+        sh.append(s)
+    full = cap_name("988 Sorting bucket", cap)
+    item = new_item(full, "the rock bucket's shell, its back and floor a grid that passes loose dirt and keeps rocks.",
+                    mass - 250, face, fat, sh, None, loader_table(shapes)[2], mesh_file)
+    # the mesh: the rock bucket with its back and floor skin cut out, ribs and bars drawn over the plates
+    mesh, _ = bucket_mesh_dict("bigdig988.mesh")
+    lift = -BODY_AT[1]
+    segs = [[(z, y - lift) for z, y in plate_ends(shapes[i])] for i in grid]
+
+    def dist(z, y):
+        best = 9.0
+        for a, b in segs:
+            dz, dy = b[0] - a[0], b[1] - a[1]
+            t = max(0.0, min(1.0, ((z - a[0]) * dz + (y - a[1]) * dy) / (dz * dz + dy * dy)))
+            best = min(best, math.hypot(z - a[0] - t * dz, y - a[1] - t * dy))
+        return best
+    zlip = min(plate_ends(shapes[lip_i]))[0] - 0.12
+    cut = 0
+    for k, (v, ind) in enumerate(zip(mesh["verts"], mesh["idx"])):
+        P = [struct.unpack_from("<3f", v, i) for i in range(0, len(v), 28)]
+        skin = [p[2] < zlip and dist(p[2], p[1]) < SKIN for p in P]
+        side = [abs(p[0]) > 1.52 for p in P]
+        keep = []
+        for t in range(0, len(ind), 3):
+            tri = ind[t:t + 3]
+            if all(skin[j] for j in tri) and not all(side[j] for j in tri):
+                cut += 1
+                continue
+            keep += tri
+        mesh["idx"][k] = keep
+    s = mesh_shapes.Shapes()
+    W = clear_half(shapes)
+    n = round(2 * (W - 0.06) / GRID)
+    ribs = [-(W - 0.06) + j * 2 * (W - 0.06) / n for j in range(n + 1)]
+    col = ORANGE + (255,)
+    for i in grid:
+        p = shapes[i]
+        rx, hz = p["rot_deg"][0], p["box"][2]
+        at = (p["at"][1] - lift, p["at"][2])
+        for x in ribs:
+            s.box((0.02, 0.05, hz + 0.015), (x, at[0], at[1]), rx, col)
+        zy, zz = -math.sin(math.radians(rx)), math.cos(math.radians(rx))
+        m = max(1, round(2 * hz / GRID))
+        for j in range(m):
+            tz = -hz + j * 2 * hz / m
+            s.box((W + 0.04, 0.045, 0.014), (0.0, at[0] + zy * tz, at[1] + zz * tz), rx, col)
+    add_prim(mesh, 0, s)
+    return item, full, mesh, cut
+
+
+def rake_profile(shapes):
+    """The tines' line, (y, z) body frame: up the rake's back from RAKE_TOP, along the rock bucket's back and floor
+    plates' centre lines (the guard left off) to the old lip's edge."""
+    bowl = [s for s in shapes if abs(s["at"][0]) < 0.3]
+    guard = max(bowl, key=lambda s: s["at"][1])
+    bowl = [s for s in bowl if s is not guard]
+    pts = []
+    for s in bowl:                                   # the file's order: from the back's top down and forward to the lip
+        e = [(y, z) for z, y in plate_ends(s)]
+        if pts:
+            e.sort(key=lambda p: math.dist(p, pts[-1]))
+            pts[-1] = ((pts[-1][0] + e[0][0]) / 2, (pts[-1][1] + e[0][1]) / 2)
+            pts.append(e[1])
+        else:
+            pts += sorted(e, key=lambda p: -p[0])    # its upper end first
+    return [(RAKE_TOP, pts[0][1])] + pts
+
+
+def rake_shapes(shapes):
+    """The rake's boxes: the rock bucket's back and floor plates (the guard and side plates left off) passing loose dirt
+    and keeping rocks and logs, the back carried up to RAKE_TOP, and the eleven tines' tips cutting as chisels."""
+    bowl = [s for s in shapes if abs(s["at"][0]) < 0.3]
+    guard = max(bowl, key=lambda s: s["at"][1])
+    out = []
+    for s in bowl:
+        if s is guard:
+            continue
+        s = dict(s, box=[1.60, s["box"][1], s["box"][2]], passes=True)
+        s.pop("mouth", None)
+        out.append(s)
+    prof = rake_profile(shapes)
+    (y0, z0), (y1, z1) = prof[0], prof[1]
+    out.append(dict(box=[1.60, 0.035, (y0 - y1) / 2], at=[0.0, (y0 + y1) / 2, (z0 + z1) / 2], rot_deg=[90.0, 0.0, 0.0],
+                    passes=True))
+    yl, zl = prof[-1]
+    for x in TINES:
+        out.append(dict(box=[0.035, 0.03, TIP / 2], at=[x, yl, zl + TIP / 2], rot_deg=[0.0, 0.0, 0.0], grains=False,
+                        chisel=True))
+    # the toe bar across the tines behind their tips (user, 2026-12-24: buried rocks "near the tips of the tines they
+    # don't move"; the game holds a bedded rock until a push beats its hold, and the thin chisel tips each push little):
+    # one full-width face for the rocks alone, meeting neither the ground nor the dirt, so the tips still do the cutting
+    out.append(dict(box=[1.60, TOE_R, TOE_R], at=[0.0, yl, zl + TOE_Z], rot_deg=[0.0, 0.0, 0.0], grains=False,
+                    ground=False))
+    return out
+
+
+def clamp_boxes():
+    """The claw's boxes, (half extents, at, rx), in the body frame: each arm's lengths, its cross tubes and the pin's
+    tube."""
+    out = []
+    for x in CLAMP_X:
+        for a, b in zip(ARM, ARM[1:]):
+            dy, dz = b[0] - a[0], b[1] - a[1]
+            L = math.hypot(dy, dz)
+            rx = math.degrees(math.atan2(-dy, dz))
+            out.append(((0.05, 0.08, L / 2 + 0.04), (x, PIN[0] + (a[0] + b[0]) / 2, PIN[1] + (a[1] + b[1]) / 2), rx))
+    for k in ARM_TUBES:
+        out.append(((1.40, 0.05, 0.05), (0.0, PIN[0] + ARM[k][0], PIN[1] + ARM[k][1]), 0.0))
+    out.append(((1.40, 0.09, 0.09), (0.0, PIN[0], PIN[1]), 0.0))
+    return out
+
+
+def catmull(pts, n):
+    """A Catmull-Rom curve through pts, n steps between each two."""
+    P = [pts[0]] + list(pts) + [pts[-1]]
+    out = []
+    for i in range(1, len(P) - 2):
+        p0, p1, p2, p3 = P[i - 1], P[i], P[i + 1], P[i + 2]
+        for k in range(n):
+            t = k / n
+            out.append(tuple(0.5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t
+                                    + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t ** 3) for j in range(2)))
+    return out + [pts[-1]]
+
+
+def shifted(s, dy):
+    """Shapes s moved dy up (body frame to the bucket part's, dy = -0.40)."""
+    b = bytearray(s.verts)
+    for i in range(0, len(b), 28):
+        x, y, z = struct.unpack_from("<3f", b, i)
+        struct.pack_into("<3f", b, i, x, y + dy, z)
+    s.verts = b
+    return s
+
+
+def grapple_bucket(mesh_file):
+    """The rake grapple: a rake of eleven curved tines on the rock bucket's back-and-floor curve, its plates passing
+    loose dirt and keeping rocks and logs (no load of its own: an item with a [bucket] has one body), the tines' tips
+    cutting as chisels, and over it a claw of four hooked arms on a pin high over the rake's middle, worked by the
+    Attachment lever, closing onto the tine tips and on back over the tines to the heel; its two rams on the back
+    frame's top."""
+    mass, face, fat, shapes, cap = read_rock()
+    sh = rake_shapes(shapes)
+    rows = ",\n".join("  { box = %s, at = %s, rot_deg = [%s, 0.0, 0.0] }" % (vec(h), vec(a), f(rx))
+                      for h, a, rx in clamp_boxes())
+    more = '''
+# The claw: four hooked arms tied by cross tubes on one pin high over the rake's middle, gripping as the excavator's thumb
+# does; drawn onto the tine tips, which is 0, opening to -100 degrees and closing on to the heel.
+[[body]]
+name = "clamp"
+part = "clamp"
+origin = %s
+mass = 1100
+bears = { edge = 0.08 }
+grip_friction = 5
+shape = [
+%s
+]
+
+[[joint]]
+name = "clamp"
+kind = "hinge"
+parent = "bucket"
+child = "clamp"
+at = %s
+axis = [1.0, 0.0, 0.0]
+min_deg = -100
+max_deg = %d
+
+# The claw's two rams, fed by the loader's pump: 2 x 160 kN at 0.4 m, 40 degrees a second, a claw of 1100 kg out to its
+# tips.
+[[ram]]
+name = "clamp_ram"
+joint = "clamp"
+ask = "clamp.value"
+rate_deg = 40
+force = 320000
+lever = 0.4
+inertia = %d
+
+# The Attachment lever (E / Q) works the claw while the loader pins the rake.
+[[control]]
+name = "clamp"
+label = "Grapple"
+kind = "axis"
+ends = ["open", "close"]
+like = "machines.slew"
+''' % (vec((0.0, PIN[0], PIN[1])), rows, vec((0.0, PIN[0], PIN[1])), CLAW_CLOSE,
+       round(1100 * math.dist(ARM[0], ARM[-2]) ** 2 / 3))
+    full = "988 Rake grapple"
+    item = new_item(full, "a rake of curved tines with a four-arm claw on the Attachment lever, for rocks and trees.",
+                    2600, [3.20, face[1], face[2]], fat, sh, None, loader_table(shapes)[2], mesh_file, more,
+                    mesh_file[:-5] + "_rig.toml")
+    # the mesh: the rock bucket's coupler lugs alone, then the rake and the claw drawn
+    mesh, _ = bucket_mesh_dict("bigdig988.mesh")
+    mesh["prims"], mesh["verts"], mesh["idx"] = mesh["prims"][:1], mesh["verts"][:1], mesh["idx"][:1]
+    src, _ = bucket_mesh_dict("bigdig988.mesh")
+    keep_v, keep_i = bytearray(), []
+    for v, ind in zip(src["verts"], src["idx"]):
+        P = [struct.unpack_from("<3f", v, i) for i in range(0, len(v), 28)]
+        for t in range(0, len(ind), 3):
+            tri = ind[t:t + 3]
+            if all(P[j][2] < 0.20 and abs(P[j][0]) < 1.0 for j in tri):
+                base = len(keep_v) // 28
+                for j in tri:
+                    keep_v += v[j * 28:(j + 1) * 28]
+                keep_i += [base, base + 1, base + 2]
+    mesh["verts"][0], mesh["idx"][0] = bytes(keep_v), keep_i
+    lift = -BODY_AT[1]
+    col, steel = ORANGE + (255,), STEEL
+    prof = rake_profile(shapes)
+    r = mesh_shapes.Shapes()
+    for x in TINES:                                  # the tines, deep in profile, thin across
+        for a, b in zip(prof, prof[1:]):
+            r.bar((x, a[0], a[1]), (x, b[0], b[1]), 0.035, 0.06, col)
+        for p in prof[1:-1]:
+            r.cyl_x(p[0], p[1], 0.06, x - 0.035, x + 0.035, col)
+        yl, zl = prof[-1]
+        r.bar((x, yl, zl - 0.02), (x, yl + 0.02, zl + TIP), 0.035, 0.035, steel)     # the steel tip
+    for k in (0, 3, 6, 8):                           # the rake's cross tubes through the tines
+        r.cyl_x(prof[k][0], prof[k][1], 0.05, -1.62, 1.62, TRIM)
+    r.cyl_x(prof[-1][0], prof[-1][1] + TOE_Z, TOE_R, -1.62, 1.62, TRIM)      # the toe bar behind the tips
+    r.box((0.95, 0.50, 0.02), (0.0, 0.62, 0.22), 0.0, col)           # the back plate the lugs are on
+    gusset = mesh_shapes.hull([(0.05, 0.24), (1.149, 0.24), (1.149, 0.342), (1.318, 0.642), (0.35, 0.60)])
+    for x0, x1 in ((1.62, 1.68), (-1.68, -1.62)):    # the end frames, the level tabs on their top edges
+        r.plate_x(gusset, x0, x1, col)
+    tower = mesh_shapes.round_hull([PIN, (RAKE_TOP - 0.05, 0.28), (RAKE_TOP - 0.40, 0.25), (1.95, 1.00)], 0.12)
+    for x0, x1 in ((1.56, 1.64), (-1.64, -1.56)):    # the two towers carrying the claw's pin, outside the arms
+        r.plate_x(tower, x0, x1, col)
+    r.cyl_x(PIN[0], PIN[1], 0.10, -1.68, 1.68, TRIM)                   # the claw's pin, through the towers
+    for x in RAM_X:                                  # the rams' ears on the back frame
+        for e in (x - 0.08, x + 0.08):
+            r.plate_x(mesh_shapes.round_hull([RAM_BARREL, (RAM_BARREL[0] - 0.22, RAM_BARREL[1] - 0.02)], 0.08), e - 0.02, e + 0.02, col)
+    add_prim(mesh, 0, shifted(r, -lift))
+    add_prim(mesh, 0, level_tabs(LEVEL_TAB["bigdig988.mesh"]))
+    # the claw part, its pivot the pin, drawn closed
+    mesh["parts"].append(["clamp", 0, [0.0, PIN[0] - lift, PIN[1]], [0.0, 0.0, 0.0, 1.0]])
+    c = mesh_shapes.Shapes()
+    curve = catmull(ARM, 6)                          # the arms drawn on a smooth curve through their points
+    for x in CLAMP_X:
+        for a, b in zip(curve, curve[1:]):
+            c.bar((x, a[0], a[1]), (x, b[0], b[1]), 0.05, 0.08, col)
+        for p in curve[1:-1]:
+            c.cyl_x(p[0], p[1], 0.08, x - 0.05, x + 0.05, col, seg=12)
+        a, b = ARM[-2], ARM[-1]
+        c.bar((x, a[0] + 0.3 * (b[0] - a[0]), a[1] + 0.3 * (b[1] - a[1])), (x, b[0] - 0.03, b[1] - 0.02),
+              0.055, 0.06, steel)                    # the steel hook tip
+    for k in ARM_TUBES:
+        c.cyl_x(ARM[k][0], ARM[k][1], 0.05, -1.40, 1.40, TRIM)
+    c.cyl_x(0.0, 0.0, 0.085, -1.40, 1.40, TRIM)                               # the pin's tube
+    for x in RAM_X:                                                             # the rams' ears on the tube
+        for e in (x - 0.07, x + 0.07):
+            c.plate_x(mesh_shapes.round_hull([(0.0, 0.0), RAM_ROD], 0.07), e - 0.015, e + 0.015, col)
+    add_prim(mesh, 1, c)
+    # the two rams, the rig's pinned rams: each barrel on its pin on the bucket, each rod on its pin on the clamp, laid
+    # along their parts' +z
+    for x in RAM_X:
+        side = "l" if x > 0 else "r"
+        mesh["parts"].append(["ram_%s_barrel" % side, 0, [x, RAM_BARREL[0] - lift, RAM_BARREL[1]], [0.0, 0.0, 0.0, 1.0]])
+        b = mesh_shapes.Shapes()
+        zcyl(b, 0.075, -0.06, RAM_LEN[0], TRIM)
+        zcyl(b, 0.05, -0.08, 0.0, STEEL, along_x=True)
+        add_prim(mesh, len(mesh["parts"]) - 1, b)
+        mesh["parts"].append(["ram_%s_rod" % side, 1, [x, RAM_ROD[0], RAM_ROD[1]], [0.0, 0.0, 0.0, 1.0]])
+        r = mesh_shapes.Shapes()
+        zcyl(r, 0.04, -0.03, RAM_LEN[1], STEEL)
+        zcyl(r, 0.045, -0.07, 0.0, STEEL, along_x=True)
+        add_prim(mesh, len(mesh["parts"]) - 1, r)
+    return item, full, mesh
+
+
+def zcyl(s, r, z0, z1, col, along_x=False):
+    """A cylinder along z from z0 to z1 about the part's origin, or with along_x a pin boss along x, z0 to -z0 wide."""
+    t = mesh_shapes.Shapes()
+    if along_x:
+        t.cyl_x(0.0, 0.0, r, z0, -z0, col)
+    else:
+        t.cyl_x(0.0, 0.0, r, z0, z1, col)
+    b = bytearray(t.verts)
+    if not along_x:                    # (x, y, z) to (y, z, x): the cylinder's x to z, a turn, so its winding holds
+        for i in range(0, len(b), 28):
+            p = struct.unpack_from("<3f", b, i)
+            n = struct.unpack_from("<3f", b, i + 12)
+            struct.pack_into("<6f", b, i, p[1], p[2], p[0], n[1], n[2], n[0])
+    base = len(s.verts) // 28
+    s.verts.extend(b)
+    s.idx.extend(i + base for i in t.idx)
+
+
+GRAPPLE_RIG = '''# The grapple bucket's rig (tools/coupler_988.py): its two clamp rams, each barrel on its pin on the bucket and each
+# rod on its pin on the clamp, drawn whole between them, rolled with the bucket's x.
+
+[[pinned_ram]]
+barrel = "ram_l_barrel"
+rod = "ram_l_rod"
+along = "x"
+
+[[pinned_ram]]
+barrel = "ram_r_barrel"
+rod = "ram_r_rod"
+along = "x"
+'''
+
+
+NEW_BUCKETS = [("bigdig988_gp_bucket", gp_bucket), ("bigdig988_spade_bucket", spade_bucket),
+               ("bigdig988_sorting_bucket", sorting_bucket), ("bigdig988_grapple_bucket", grapple_bucket)]
 
 
 # ---- the carrier item -------------------------------------------------------------------------------------------
@@ -521,6 +1109,16 @@ axes = [
     assert t.count(rear_old) == 1
     t = t.replace(rear_old, rear_old + 'oscillate = { pivot_y = 0.17, roll_max_deg = 13, roll_rate = 1.0, roll_friction = 0.03, '
                   'roll_spring = 10.0, roll_spring_from_deg = 8, roll_spring_to_deg = 15 }\n')
+    # A new loader built with the boom up (user, 2026-12-24: "the loader needs to spawn with the boom higher so the
+    # buckets start on it"): the boom's rest, its ram's stroke there, START_BOOM degrees up, the bracket ~0.75 m higher.
+    boom_old = 'name = "boom_joint"\nkind = "hinge"\nparent = "front"\nchild = "boom"\nat = [0,1.68,0.86]\naxis = [-1,0,0]\nmin_deg = -8\nmax_deg = 77\n'
+    assert t.count(boom_old) == 1
+    t = t.replace(boom_old, boom_old + "start_deg = %d\n" % START_BOOM)
+    # The counterweight pushes loose dirt (user, 2026-12-24: "the rear bumpers don't move the dirt"): its box meets the
+    # grains, and reaches the drawn bumper, back to z -5.42 from -5.20, down to y 0.15 and out to the drawn +-1.25 m.
+    cw_old = "{ box = [1.03, 0.78, 1.55], at = [0, 1.05, -3.65] }"
+    assert t.count(cw_old) == 1
+    t = t.replace(cw_old, "{ box = [1.25, 0.84, 1.66], at = [0, 0.99, -3.76], grains = true }")
     assert t.count('joint = "curl_joint"') == 1
     t = t.replace('joint = "curl_joint"', 'joint = "coupler_mount.curl"')
     t = re.sub(r'(?m)^force = 392000\nlever = 1\.7682$',
@@ -579,7 +1177,38 @@ assist_s = 0.5
 ask_reach = 4.0
 keep_reach = 8.0
 takes = ["bucket", "large_bucket", "loader_planing_bucket", "loader_rock_bucket", "plow", "flipper", "forks", "jib"]
-''' % vec((0.0, B[1] + BAR[0], B[2] + BAR[1]))
+
+# The pin hitch on the counterweight (user, 2026-12-24: "can we add the hitch function to the rear of the machine"), as
+# the game's large loader's: it takes all five of the game's trailer kinds and a mod trailer like one of them, brakes it
+# with the drive's brake, and works a coupled tipper off the rear outlets.
+[[hitch]]
+name = "pin"
+body = "rear"
+at = %s
+ask_reach = 4.0
+keep_reach = 8.0
+couple = "attach.value"
+brake = "drive.brake"
+unseated = "brake"
+outlet = "outlet.value"
+takes = ["trailer", "bale_trailer", "forward_station", "wheeled_crusher", "screener"]
+
+# Hitch: couples the trailer standing at the pin, or sets down the one on it (the game's loader's T, pad B).
+[[control]]
+name = "attach"
+label = "Hitch"
+kind = "press"
+key = "T"
+pad = "B"
+
+# The rear outlets a coupled tipping trailer's ram works off; off O / I (the 988's Refuel and Boom up) onto G / H.
+[[control]]
+name = "outlet"
+label = "Rear hydraulics"
+kind = "axis"
+ends = ["lower", "raise"]
+key = "G / H"
+''' % (vec((0.0, B[1] + BAR[0], B[2] + BAR[1])), vec(HITCH))
     return t
 
 
@@ -622,7 +1251,12 @@ def main():
             cab += cut(fs("bigdig988_cab.luau"))
             render += cut(fs("cat988_render.luau"))
             ft = fs("bigdig988.toml")
-            toml += ft[ft.index("\n# ---- Fuel (multiplayer-safe) ----"):]
+            fuel_toml = ft[ft.index("\n# ---- Fuel (multiplayer-safe) ----"):]
+            # Refuel off R, the game's Switch attachment, which the coupler brings alive (user, 2026-12-24: "move
+            # Refuel to O")
+            refuel_old = 'name = "refuel"\nlabel = "Refuel (hold, at the forward station)"\nkind = "hold"\nkey = "R"\n'
+            assert fuel_toml.count(refuel_old) == 1
+            toml += fuel_toml.replace(refuel_old, refuel_old.replace('key = "R"', 'key = "O"'))
         step += STEP_LEVEL      # last, after every ask of the tick, the fuel's included
         assert "curl_joint" not in step + cab + render + toml
         wr(os.path.join(out, "bigdig988_step.luau"), step)
@@ -634,9 +1268,25 @@ def main():
             mesh_file = bid + ".mesh"
             bsize, bn = bucket_mesh(src_mesh, os.path.join(out, mesh_file))
             item, full, cap, _ = bucket_item(old_toml, name, mesh_file)
+            if src_mesh == "bigdig988.mesh":            # the rock bucket's teeth cut as chisels
+                item = with_teeth(item, teeth())
+                assert item.count("bevel = ") == 6
             wr(os.path.join(out, bid + ".toml"), item)
             items.append('[[item]]\nid = "%s%s"\nfile = "%s.toml"\n' % (bid, sfx, bid))
             report.append("  %s%s: %s (%.2f MB mesh)" % (bid, sfx, full, bsize / 2 ** 20))
+        for bid, make in NEW_BUCKETS:
+            mesh_file = bid + ".mesh"
+            made = make(mesh_file)
+            item, full, mesh = made[:3]
+            assert all(len(i) for i in mesh["idx"]), bid
+            assert item.count("grains = true") <= 28, (bid, item.count("grains = true"))
+            bsize = mesh_io.write_mesh(os.path.join(out, mesh_file), mesh)
+            wr(os.path.join(out, bid + ".toml"), item)
+            if 'rig = "' in item:
+                wr(os.path.join(out, bid + "_rig.toml"), GRAPPLE_RIG)
+            items.append('[[item]]\nid = "%s%s"\nfile = "%s.toml"\n' % (bid, sfx, bid))
+            report.append("  %s%s: %s (%.2f MB mesh%s)" % (bid, sfx, full, bsize / 2 ** 20,
+                                                           ", %d skin triangles cut" % made[3] if len(made) > 3 else ""))
         wr(os.path.join(out, "mod.toml"), '''format = 2
 id = "%s"
 name = "Big Dig 988%s"

@@ -32,7 +32,13 @@ shape = [
   { box = [0.035, 0.09586, 0.50075], at = [-1.59, 0.84643, 0.76496], rot_deg = [0.0, 0.0, 0.0], grains = true },
   { box = [0.035, 0.09586, 0.50075], at = [1.59, 0.84643, 0.76496], rot_deg = [0.0, 0.0, 0.0], grains = true },
   { box = [0.035, 0.09586, 0.43988], at = [-1.59, 1.00214, 0.73869], rot_deg = [0.0, 0.0, 0.0], grains = true },
-  { box = [0.035, 0.09586, 0.43988], at = [1.59, 1.00214, 0.73869], rot_deg = [0.0, 0.0, 0.0], grains = true }
+  { box = [0.035, 0.09586, 0.43988], at = [1.59, 1.00214, 0.73869], rot_deg = [0.0, 0.0, 0.0], grains = true },
+  { box = [0.084, 0.035, 0.134], at = [0.236, -0.082, 1.894], rot_deg = [0.0, 0.0, 0.0], sharpness = 0.01, bevel = 0.1, cut_margin = 0.12 },
+  { box = [0.084, 0.035, 0.134], at = [-0.236, -0.082, 1.894], rot_deg = [0.0, 0.0, 0.0], sharpness = 0.01, bevel = 0.1, cut_margin = 0.12 },
+  { box = [0.084, 0.035, 0.1215], at = [0.708, -0.082, 1.8815], rot_deg = [0.0, 0.0, 0.0], sharpness = 0.01, bevel = 0.1, cut_margin = 0.12 },
+  { box = [0.084, 0.035, 0.1215], at = [-0.708, -0.082, 1.8815], rot_deg = [0.0, 0.0, 0.0], sharpness = 0.01, bevel = 0.1, cut_margin = 0.12 },
+  { box = [0.085, 0.035, 0.0825], at = [1.185, -0.082, 1.8425], rot_deg = [0.0, 0.0, 0.0], sharpness = 0.01, bevel = 0.1, cut_margin = 0.12 },
+  { box = [0.085, 0.035, 0.0825], at = [-1.185, -0.082, 1.8425], rot_deg = [0.0, 0.0, 0.0], sharpness = 0.01, bevel = 0.1, cut_margin = 0.12 }
 ]
 
 # The hooks: the bucket's lug bosses on the 988 coupler's two front pins, the upper one the shaft.

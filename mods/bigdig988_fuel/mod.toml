@@ -2,7 +2,7 @@ format = 2
 id = "bigdig988_fuel"
 name = "Big Dig 988 with fuel"
 author = "CAT 988 V19 personal conversion (model); Big Dig 988 setup; fuel"
-version = 4
+version = 9
 
 [[item]]
 id = "bigdig988_fuel"
@@ -15,3 +15,19 @@ file = "bigdig988_rock_bucket.toml"
 [[item]]
 id = "bigdig988_hc_bucket_fuel"
 file = "bigdig988_hc_bucket.toml"
+
+[[item]]
+id = "bigdig988_gp_bucket_fuel"
+file = "bigdig988_gp_bucket.toml"
+
+[[item]]
+id = "bigdig988_spade_bucket_fuel"
+file = "bigdig988_spade_bucket.toml"
+
+[[item]]
+id = "bigdig988_sorting_bucket_fuel"
+file = "bigdig988_sorting_bucket.toml"
+
+[[item]]
+id = "bigdig988_grapple_bucket_fuel"
+file = "bigdig988_grapple_bucket.toml"

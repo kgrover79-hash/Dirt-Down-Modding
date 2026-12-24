@@ -2,7 +2,7 @@ format = 2
 id = "bigdig988"
 name = "Big Dig 988"
 author = "CAT 988 V19 personal conversion (model); Big Dig 988 setup"
-version = 27
+version = 32
 
 [[item]]
 id = "bigdig988"
@@ -15,3 +15,19 @@ file = "bigdig988_rock_bucket.toml"
 [[item]]
 id = "bigdig988_hc_bucket"
 file = "bigdig988_hc_bucket.toml"
+
+[[item]]
+id = "bigdig988_gp_bucket"
+file = "bigdig988_gp_bucket.toml"
+
+[[item]]
+id = "bigdig988_spade_bucket"
+file = "bigdig988_spade_bucket.toml"
+
+[[item]]
+id = "bigdig988_sorting_bucket"
+file = "bigdig988_sorting_bucket.toml"
+
+[[item]]
+id = "bigdig988_grapple_bucket"
+file = "bigdig988_grapple_bucket.toml"
