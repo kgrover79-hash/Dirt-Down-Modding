@@ -4,9 +4,14 @@
 -- bodies' facings, so it needs no sign convention. The pins stand round the hitch's upright axis at x = z = 0.
 local tractor = machine.body("tractor")
 local goose = machine.body("gooseneck")
+local bowl = machine.body("bowl")
 local UP = vector.create(0, 1, 0)
-local AX, AZ, BX, BZ = 0.660, 1.450, 0.620, -0.250
+local LEFT = vector.create(1, 0, 0)
+local AX, AZ, BX, BZ = 1.070, 0.900, 0.289, -0.345
+local TY, TZ, LAY, LAZ, LBY, LBZ = 1.000, -4.450, 2.900, -2.600, 1.500, -3.070
 local rams = {}
+local lifts = { { barrel = machine.part("lift_barrel_l"), rod = machine.part("lift_rod_l") },
+	{ barrel = machine.part("lift_barrel_r"), rod = machine.part("lift_rod_r") } }
 for _, side in ipairs({ { "l", 1 }, { "r", -1 } }) do
 	table.insert(rams, { barrel = machine.part("steer_barrel_" .. side[1]), rod = machine.part("steer_rod_" .. side[1]), sx = side[2] })
 end
@@ -29,5 +34,20 @@ function render(dt)
 		-- the barrel's pin seen from the gooseneck
 		local axg, azg = ax * c - AZ * s, ax * s + AZ * c
 		r.rod:spin(math.deg(heading(axg - bx, azg - BZ) - heading(ax - bx, AZ - BZ)), UP)
+	end
+	-- the lift rams: the bowl turns about +x on the gooseneck, about the trunnions (y TY, z TZ); in the (y, z) plane a
+	-- turn t about +x adds t to atan2(z, y)
+	local fb = bowl:forward()
+	local t = math.atan2(-vector.dot(fb, goose:up()), vector.dot(fb, goose:forward()))
+	local ct, st = math.cos(t), math.sin(t)
+	local by, bz = LBY - TY, LBZ - TZ                    -- the rod's pin, from the trunnions, at rest
+	local ay, az = LAY - TY, LAZ - TZ                    -- the barrel's pin, likewise
+	local byt, bzt = by * ct - bz * st, by * st + bz * ct     -- the rod's pin as the bowl stands, seen from the gooseneck
+	local ayb, azb = ay * ct + az * st, -ay * st + az * ct    -- the barrel's pin seen from the bowl
+	local barrel = math.deg(math.atan2(bzt - az, byt - ay) - math.atan2(bz - az, by - ay))
+	local rod = math.deg(math.atan2(azb - bz, ayb - by) - math.atan2(az - bz, ay - by))
+	for _, r in ipairs(lifts) do
+		r.barrel:spin(barrel, LEFT)
+		r.rod:spin(rod, LEFT)
 	end
 end

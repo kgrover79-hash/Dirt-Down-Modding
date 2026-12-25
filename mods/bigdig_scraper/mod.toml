@@ -3,7 +3,7 @@ format = 2
 id = "bigdig_scraper"
 name = "Big Dig twin scraper"
 author = "Big Dig"
-version = 24
+version = 28
 
 [[item]]
 id = "bigdig_scraper"
