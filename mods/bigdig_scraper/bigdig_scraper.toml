@@ -5,6 +5,7 @@ name = "Big Dig twin scraper"
 [scripts]
 step = "bigdig_scraper_step.luau"
 render = "bigdig_scraper_render.luau"
+cab = "bigdig_scraper_cab.luau"
 
 [model]
 file = "bigdig_scraper.mesh"
@@ -12,6 +13,22 @@ walk = "bigdig_scraper.walk.toml"
 axes = ["left", "up", "forward"]
 color = [0.62, 0.68, 0.12]
 trim = [0.07, 0.07, 0.07]
+inside = ["cab_tach", "cab_oil", "cab_water", "cab_wheel"]
+lit = ["cab_tach", "cab_oil", "cab_water"]
+
+# v29: the cab's own colours, from the owner's photos
+[model.paint]
+wood = [0.47, 0.31, 0.17]
+seat = [0.72, 0.52, 0.24]
+stripe = [0.05, 0.05, 0.05]
+dial = [0.93, 0.93, 0.88]
+tick = [0.05, 0.05, 0.05]
+label = [0.92, 0.89, 0.78]
+needle = [0.90, 0.25, 0.06]
+knob = [0.55, 0.56, 0.55]
+pedal = [0.42, 0.24, 0.14]
+mat = [0.10, 0.10, 0.10]
+cabin = [0.62, 0.70, 0.56]
 
 # The tractor: front axle, front engine and the cab.
 [[body]]
@@ -213,6 +230,16 @@ metal = true
 tip = "tip_pin"
 hopper = { floor_half_width = 1.44, rail_half_width = 1.47, floor_y = 0.67, knee_y = 0.72, rail_y = 2.7, front_z = -7.02, chute_z = -4.56, lip_z = -3.36, lip_rise = 0.6, front_lean_deg = 0.0 }
 
+# v29: the game's grade hold on the cutting edge: the grade sticks and lines, the seat's grade rows; the step script
+# drives the bowl's lift to follow it.
+[[grade_hold]]
+name = "hold"
+body = "tractor"
+edge = { body = "edge", across = [1.0, 0.0, 0.0], width = 3.00 }
+engine = "engine"
+step = 0.02
+offset_max = 3.0
+
 [wheels]
 radius = 1.09
 width = 0.85
@@ -252,7 +279,7 @@ mount = "tyre"
 [[seat]]
 name = "cab"
 body = "tractor"
-eye = [0.78, 3.20, 1.65]
+eye = [0.78, 3.20, 1.45]
 spring = { hz = 1.6, damping = 0.35, travel = 0.03 }
 fov_deg = 80
 chase_focus = { body = "bowl", at = [0.0, 1.5, -4.5] }
@@ -381,7 +408,7 @@ aim = [0.0, -0.15, -1.0]
 
 [exhaust]
 part = "tractor"
-at = [0.85, 3.68, 2.60]
+at = [0.85, 3.98, 2.60]
 aim = [0.0, 1.0, 0.0]
 
 # Placeholder voice: the game's hauler recordings, until the owner's own engine is recorded.

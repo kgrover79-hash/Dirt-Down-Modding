@@ -10,8 +10,20 @@ local mode = ""
 local LOG = false         -- true for a test build: a status line to the game log every LOG_S while anything works
 local LOG_S = 1.0
 local logT = 0.0
+-- v29: the grade hold's servo, as the game's dozer: with the hold engaged the bowl's lift is asked on the edge's error,
+-- at its full rate; the hand on the Bowl lever past HOLD_RELEASE lets the hold go.
+local lift = machine.ram("lift_ram")
+local hold = machine.grade("hold")
+local HOLD_GAIN = 3.0       -- share of the lift's full rate per metre the edge stands off the held surface
+local HOLD_RELEASE = 0.1
 
 function step(dt)
+    if math.abs(machine.lever("bowl")) > HOLD_RELEASE then
+        hold:let_go()
+    end
+    if hold:engaged() then
+        lift:ask(math.clamp(HOLD_GAIN * hold:error(), -1, 1), 1)
+    end
     if tipcmd == nil then
         tipcmd = machine.value("tipcmd")
     end

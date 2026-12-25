@@ -30,14 +30,14 @@ import math, os, re, shutil, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-from build_paver import Part, write_glb, add, sub, mul, norm, cross   # the paver's GLB writer
+from build_paver import Part, write_glb, add, sub, mul, norm, cross, dot   # the paver's GLB writer
 
 KIT = os.path.join(ROOT, "reference", "dirt_town_mods_zip_20261220")
 HAULER = os.path.join(KIT, "examples", "articulated_hauler")
 OUT = os.path.join(ROOT, "mods", "bigdig_scraper")
 
 MOD_ID = ITEM = MESH = "bigdig_scraper"
-VERSION = 28
+VERSION = 30
 
 # ---------------------------------------------------------------------------------------------------------------
 # Colours: "paint" is tinted by [model] color (white here), "trim" by [model] trim.
@@ -179,11 +179,267 @@ def zrot_axes(deg):
     return ((math.cos(a), math.sin(a), 0), (-math.sin(a), math.cos(a), 0), (0, 0, 1))
 
 
+def tri_out(part, mat, col, a, b, c, n):
+    """v29: one triangle, wound to face n."""
+    if dot(cross(sub(b, a), sub(c, a)), n) < 0:
+        b, c = c, b
+    pos, nrm, cols, idx = part.prim(mat)
+    i = len(pos)
+    for q in (a, b, c):
+        pos.append(sub(q, part.origin)); nrm.append(n); cols.append(col)
+    idx += [i, i + 1, i + 2]
+
+
+def quad_out(part, mat, col, a, b, c, d, n):
+    """v29: one flat quad, wound to face n."""
+    if dot(cross(sub(b, a), sub(c, a)), n) < 0:
+        a, b, c, d = a, d, c, b
+    part.quad(mat, col, a, b, c, d, n)
+
+
+def prism_yz(part, mat, col, poly, x0, x1):
+    """v29: a solid from a convex polygon of (y, z) points, across x0..x1."""
+    cy = sum(q[0] for q in poly) / len(poly)
+    cz = sum(q[1] for q in poly) / len(poly)
+    for x, sgn in ((x1, 1.0), (x0, -1.0)):
+        pts = [(x, q[0], q[1]) for q in poly]
+        for i in range(1, len(pts) - 1):
+            tri_out(part, mat, col, pts[0], pts[i], pts[i + 1], (sgn, 0.0, 0.0))
+    for i in range(len(poly)):
+        a, b = poly[i], poly[(i + 1) % len(poly)]
+        dy, dz = b[0] - a[0], b[1] - a[1]
+        L = math.hypot(dy, dz)
+        if L < 1e-6:
+            continue
+        ny, nz = dz / L, -dy / L
+        if ny * ((a[0] + b[0]) / 2 - cy) + nz * ((a[1] + b[1]) / 2 - cz) < 0:
+            ny, nz = -ny, -nz
+        quad_out(part, mat, col, (x0, a[0], a[1]), (x1, a[0], a[1]), (x1, b[0], b[1]), (x0, b[0], b[1]), (0.0, ny, nz))
+
+
+def arc_pt(cy, cz, r, a):
+    """(y, z) on a circle round (cy, cz), angle a degrees from straight up, + toward the front."""
+    return (cy + r * math.cos(math.radians(a)), cz + r * math.sin(math.radians(a)))
+
+
+def annulus_yz(part, mat, col, cy, cz, r0, r1, a0, a1, x0, x1, n=24):
+    """v29: a solid curved band between radii r0 and r1 round the axis (y cy, z cz), from a0 to a1 degrees."""
+    for i in range(n):
+        b0, b1 = a0 + (a1 - a0) * i / n, a0 + (a1 - a0) * (i + 1) / n
+        prism_yz(part, mat, col, [arc_pt(cy, cz, r0, b0), arc_pt(cy, cz, r1, b0), arc_pt(cy, cz, r1, b1), arc_pt(cy, cz, r0, b1)], x0, x1)
+
+
+def tube_arc(part, mat, col, x, cy, cz, r, a0, a1, tr, n=16):
+    """v29: a round bar bent along an arc at x: a fender's rolled lip."""
+    pts = [arc_pt(cy, cz, r, a0 + (a1 - a0) * i / n) for i in range(n + 1)]
+    for (ya, za), (yb, zb) in zip(pts, pts[1:]):
+        part.cyl(mat, col, (x, ya, za), (x, yb, zb), tr, seg=10)
+
+
+def round_top_box(part, mat, col, x_half, y0, y1, z0, z1, R):
+    """v29: an engine hood: a box with its two long top edges rounded at radius R."""
+    part.span(mat, col, (-x_half, y0, z0), (x_half, y1 - R, z1))
+    part.span(mat, col, (-(x_half - R), y1 - R, z0), (x_half - R, y1, z1))
+    for sx in (1, -1):
+        part.cyl(mat, col, (sx * (x_half - R), y1 - R, z0), (sx * (x_half - R), y1 - R, z1), R, seg=20)
+
+
+# v30: the dash's strip font (from tools/build_planer.py, with O, W, K, V, Y, 4, 6, 7, 8 added): each glyph's strokes,
+# polylines on a 2 wide by 4 tall grid
+_S = [[(2, 4), (0, 4), (0, 2), (2, 2), (2, 0), (0, 0)]]
+GLYPHS = {
+    "A": [[(0, 0), (0, 3), (1, 4), (2, 3), (2, 0)], [(0, 2), (2, 2)]],
+    "B": [[(0, 0), (0, 4), (1.5, 4), (2, 3.5), (2, 2.5), (1.5, 2), (0, 2)], [(1.5, 2), (2, 1.5), (2, 0.5), (1.5, 0), (0, 0)]],
+    "C": [[(2, 4), (0, 4), (0, 0), (2, 0)]],
+    "D": [[(0, 0), (0, 4), (1.2, 4), (2, 3), (2, 1), (1.2, 0), (0, 0)]],
+    "E": [[(2, 4), (0, 4), (0, 0), (2, 0)], [(0, 2), (1.5, 2)]],
+    "F": [[(2, 4), (0, 4), (0, 0)], [(0, 2), (1.5, 2)]],
+    "G": [[(2, 4), (0, 4), (0, 0), (2, 0), (2, 2), (1, 2)]],
+    "H": [[(0, 0), (0, 4)], [(2, 0), (2, 4)], [(0, 2), (2, 2)]],
+    "I": [[(1, 0), (1, 4)], [(0.3, 4), (1.7, 4)], [(0.3, 0), (1.7, 0)]],
+    "K": [[(0, 0), (0, 4)], [(2, 4), (0, 2), (2, 0)]],
+    "L": [[(0, 4), (0, 0), (2, 0)]],
+    "M": [[(0, 0), (0, 4), (1, 2), (2, 4), (2, 0)]],
+    "N": [[(0, 0), (0, 4), (2, 0), (2, 4)]],
+    "O": [[(0.5, 0), (0, 0.5), (0, 3.5), (0.5, 4), (1.5, 4), (2, 3.5), (2, 0.5), (1.5, 0), (0.5, 0)]],
+    "P": [[(0, 0), (0, 4), (2, 4), (2, 2), (0, 2)]],
+    "R": [[(0, 0), (0, 4), (2, 4), (2, 2), (0, 2), (2, 0)]],
+    "S": _S,
+    "T": [[(0, 4), (2, 4)], [(1, 4), (1, 0)]],
+    "U": [[(0, 4), (0, 0), (2, 0), (2, 4)]],
+    "V": [[(0, 4), (1, 0), (2, 4)]],
+    "W": [[(0, 4), (0.5, 0), (1, 2), (1.5, 0), (2, 4)]],
+    "X": [[(0, 0), (2, 4)], [(0, 4), (2, 0)]],
+    "Y": [[(0, 4), (1, 2), (2, 4)], [(1, 2), (1, 0)]],
+    "/": [[(0, 0), (2, 4)]],
+    "0": [[(0, 0), (0, 4), (2, 4), (2, 0), (0, 0)]],
+    "1": [[(1, 0), (1, 4), (0.4, 3.4)]],
+    "2": [[(0, 4), (2, 4), (2, 2), (0, 2), (0, 0), (2, 0)]],
+    "3": [[(0, 4), (2, 4), (2, 0), (0, 0)], [(0.5, 2), (2, 2)]],
+    "4": [[(0, 4), (0, 2), (2, 2)], [(2, 4), (2, 0)]],
+    "5": _S,
+    "6": [[(2, 4), (0, 4), (0, 0), (2, 0), (2, 2), (0, 2)]],
+    "7": [[(0, 4), (2, 4), (0.8, 0)]],
+    "8": [[(0, 0), (0, 4), (2, 4), (2, 0), (0, 0)], [(0, 2), (2, 2)]],
+    "9": [[(0, 0), (2, 0), (2, 4), (0, 4), (0, 2), (2, 2)]],
+}
+
+
+def cab_inside(tr):
+    """v29: the cab's inside, from the owner's photos: floor and mat, the high-backed seat, the wood-grain dash with its
+    gauges under a black stripe, the three-spoke wheel, the brake and twin throttle pedals, and the three levers.
+    Returns the tachometer's needle part and the axis the cab script turns it about."""
+    P, S, D = "paint", "steel", "dark"
+    c = CAB
+    x0, x1, z0, z1 = c["x0"], c["x1"], c["z0"], c["z1"]
+    F = CAB_FLOOR
+    tr.span(P, W, (x0, DECK_Y, z0), (x1, F, z1))                                                  # floor plate
+    tr.span("paint:mat", W, (x0 + 0.04, F, z0 + 0.04), (x1 - 0.04, F + 0.01, z1 - 0.04))         # rubber mat
+    for lo, hi in (((x0, F, z0), (x1, c["sill"], z0 + 0.04)), ((x0, F, z1 - 0.04), (x1, c["sill"], z1)),
+                   ((x0, F, z0), (x0 + 0.04, c["sill"], z1)), ((x1 - 0.04, F, z0), (x1, c["sill"], z1))):
+        tr.span(P, W, lo, hi)                                                                     # lower walls
+    # the seat
+    tr.span(D, DARK, (0.70, F, 1.28), (0.86, F + 0.16, 1.55))                                     # pedestal
+    tr.span("paint:seat", W, (0.56, F + 0.16, 1.20), (1.00, F + 0.27, 1.68))                      # cushion
+    tr.box("paint:seat", W, (0.78, F + 0.58, 1.15), (0.22, 0.31, 0.05), tilt_axes(-12))            # high back
+    for x in (0.55, 1.01):
+        tr.span(D, DARK, (x - 0.02, F + 0.42, 1.22), (x + 0.02, F + 0.46, 1.55))                  # arm rests
+    # the dash: a wood-grain panel across the front, tilted to the driver's eye, a black stripe along its top
+    DC = (0.785, 2.76, 2.13)
+    n = norm(sub(SEAT_EYE, DC))
+    ux = (1.0, 0.0, 0.0)
+    uy = cross(ux, n)
+    ax = (ux, uy, cross(ux, uy))
+    PT = lambda u, v, d: add(DC, add(mul(ux, u), add(mul(uy, v), mul(n, d))))
+    tr.span("paint:cabin", W, (x0 + 0.04, F, 2.06), (x1 - 0.04, 2.63, z1 - 0.04))                # cowl under it
+    tr.box(D, DARK, PT(0, 0, -0.02), (0.49, 0.165, 0.012), ax)                                    # the panel's frame
+    tr.box("paint:wood", W, DC, (0.46, 0.13, 0.012), ax)                                          # wood-grain panel
+    tr.box("paint:stripe", W, PT(0, 0.150, 0.004), (0.49, 0.022, 0.010), ax)                      # black stripe
+    for v in (0.141, 0.159):
+        for u in (-0.33, 0.33):
+            tr.box("paint:dial", W, PT(u, v, 0.0145), (0.14, 0.0018, 0.001), ax)                  # pin stripes on it
+    # v30: the dials' faces read clockwise from lower left over 270 deg, as the driver sees them (his left is +u)
+    def dial_uv(cu, cv, r, frac):
+        a = math.radians(225.0 - 270.0 * frac)
+        return cu - r * math.cos(a), cv + r * math.sin(a)
+    def stroke(part, area, col, pa, pb, hw, d):
+        dd = sub(pb, pa)
+        ln = math.sqrt(dot(dd, dd))
+        dd = mul(dd, 1.0 / ln)
+        part.box(area, col, mul(add(pa, pb), 0.5), (hw, 0.0005, ln / 2 + hw), (cross(n, dd), n, dd))
+    def label(text, cu, cv, h, d, area):
+        """v30: text centred at (cu, cv) on the dash, h tall, in strips of paint, read left to right (toward -u)."""
+        sc = h / 4.0
+        u0 = cu + (3 * len(text) - 1) * sc / 2
+        for k, ch in enumerate(text):
+            for line in GLYPHS.get(ch, []):
+                for (ga, gb), (gc, gd) in zip(line, line[1:]):
+                    stroke(tr, area, W, PT(u0 - (3 * k + ga) * sc, cv - h / 2 + gb * sc, d),
+                           PT(u0 - (3 * k + gc) * sc, cv - h / 2 + gd * sc, d), sc * 0.24, d)
+    def gauge(u, v, r):
+        tr.cyl(S, STEEL, PT(u, v, 0.006), PT(u, v, 0.016), r + 0.013, seg=24)                      # v30: chrome ring
+        tr.cyl(D, DARK, PT(u, v, 0.008), PT(u, v, 0.018), r + 0.009, seg=24)                      # bezel
+        tr.cyl("paint:dial", W, PT(u, v, 0.018), PT(u, v, 0.021), r, seg=24)                      # white face
+    FACE = 0.0215                                                                                 # paint on a face
+    WOOD = 0.0125                                                                                 # paint on the wood
+    def ticks(cu, cv, r, n_div, long_every, r_long, r_short, red_from, hw):
+        for i in range(n_div + 1):
+            f = i / n_div
+            ri = r_long if i % long_every == 0 else r_short
+            area = "paint:needle" if f >= red_from - 1e-6 else "paint:tick"
+            stroke(tr, area, W, PT(*dial_uv(cu, cv, ri, f), FACE), PT(*dial_uv(cu, cv, r, f), FACE), hw, FACE)
+    def needle(part, cu, cv, frac, length, d):
+        c = PT(cu, cv, d)
+        u_, v_ = dial_uv(0.0, 0.0, 1.0, frac)
+        dn = norm(add(mul(ux, u_), mul(uy, v_)))
+        part.box("paint:needle", W, add(c, mul(dn, length / 2 - 0.004)), (length / 2, 0.0025, 0.001), (dn, cross(n, dn), n))
+        part.cyl(D, DARK, add(c, mul(n, -0.002)), add(c, mul(n, 0.004)), 0.005, seg=8)
+    # the tachometer: 0 to 2500 rpm, a tick each 100, numbered each 500, red from 2200
+    TU, TV = 0.33, -0.02
+    gauge(TU, TV, 0.075)
+    ticks(TU, TV, 0.071, 25, 5, 0.058, 0.065, 22 / 25, 0.0011)
+    for k, num in enumerate(("0", "5", "10", "15", "20", "25")):
+        label(num, *dial_uv(TU, TV, 0.046, k / 5), 0.0095, FACE, "paint:tick")
+    label("RPM", TU, TV - 0.030, 0.008, FACE, "paint:tick")
+    label("X100", TU, TV - 0.043, 0.007, FACE, "paint:tick")
+    label("TACH", TU, TV + 0.022, 0.007, FACE, "paint:tick")
+    # the five small gauges: six divisions each, the last one red, a name under each
+    SMALL = (("OIL", 0.17, None), ("WATER", 0.06, None), ("AMPS", -0.16, 0.50), ("AIR", -0.27, 0.72), ("TRANS", -0.38, 0.45))
+    SV = 0.06
+    for name, u, rest in SMALL:
+        gauge(u, SV, 0.033)
+        ticks(u, SV, 0.031, 6, 3, 0.022, 0.025, 1.0, 0.0009)
+        label(name, u, SV - 0.054, 0.012, WOOD, "paint:label")
+        if rest is not None:
+            needle(tr, u, SV, rest, 0.026, 0.0225)                                                # these rest where they read
+    gauge_parts = {}
+    for name, key in (("OIL", "cab_oil"), ("WATER", "cab_water")):
+        u = dict((s[0], s[1]) for s in SMALL)[name]
+        gp = Part(key, PT(u, SV, 0.0225), tr)                                                     # v30: turned by the cab script
+        needle(gp, u, SV, 0.0, 0.026, 0.0225)
+        gauge_parts[key] = gp
+    # the hourmeter: a window of counter digits, its name under it
+    HU = -0.05
+    tr.box(D, DARK, PT(HU, SV, 0.014), (0.036, 0.036, 0.006), ax)
+    tr.box("paint:dial", W, PT(HU, SV, 0.0205), (0.030, 0.009, 0.0005), ax)
+    label("04217", HU, SV, 0.0095, 0.0215, "paint:tick")
+    label("HOURS", HU, SV - 0.054, 0.012, WOOD, "paint:label")
+    # the switches and knobs, each named under it
+    for u, name in ((0.16, "LIGHTS"), (0.05, "WIPER"), (-0.12, "THROTTLE"), (-0.22, "START"), (-0.32, "STOP")):
+        tr.cyl("paint:knob", W, PT(u, -0.07, 0.012), PT(u, -0.07, 0.042), 0.014, seg=10)
+        tr.cyl(S, STEEL, PT(u, -0.07, 0.008), PT(u, -0.07, 0.014), 0.019, seg=12)                 # v30: its collar
+        label(name, u, -0.098, 0.009, WOOD, "paint:label")
+    tr.cyl("lamp", (1.0, 0.1, 0.05), PT(-0.02, -0.07, 0.012), PT(-0.02, -0.07, 0.026), 0.012, seg=10)   # high-beam lamp
+    tr.box("paint:knob", W, PT(-0.40, -0.07, 0.02), (0.03, 0.025, 0.008), ax)                     # parking brake handle
+    label("BRAKE", -0.40, -0.104, 0.009, WOOD, "paint:label")
+    pivot = PT(TU, TV, 0.026)
+    nd = Part("cab_tach", pivot, tr)                                                              # the needle, turned
+    d0 = norm(add(mul(ux, 0.707), mul(uy, -0.707)))                                                # resting at 0 rpm
+    nd.box("paint:needle", W, add(pivot, mul(d0, 0.03)), (0.036, 0.004, 0.0015), (d0, cross(n, d0), n))
+    nd.cyl(D, DARK, add(pivot, mul(n, -0.002)), add(pivot, mul(n, 0.005)), 0.009, seg=10)         # its hub
+    # the wheel: three spokes on a column rising out of the cowl. v30: the wheel is a part of its own that the cab
+    # script turns about the column with the hitch
+    C = (0.78, 2.92, 1.90)
+    wn = norm(sub(SEAT_EYE, C))
+    e1, e2 = (1.0, 0.0, 0.0), cross(wn, (1.0, 0.0, 0.0))
+    e2 = mul(e2, -1.0) if e2[1] < 0 else e2
+    wh = Part("cab_wheel", C, tr)
+    rim = [add(C, add(mul(e1, 0.20 * math.cos(2 * math.pi * i / 20)), mul(e2, 0.20 * math.sin(2 * math.pi * i / 20)))) for i in range(21)]
+    for a, b in zip(rim, rim[1:]):
+        beam(wh, D, DARK, a, b, 0.03, 0.03)                                                       # rim
+    for t in (0.0, math.pi, 1.5 * math.pi):
+        beam(wh, D, DARK, C, add(C, add(mul(e1, 0.19 * math.cos(t)), mul(e2, 0.19 * math.sin(t)))), 0.025, 0.015)   # spokes
+    wh.cyl(D, DARK, add(C, mul(wn, -0.01)), add(C, mul(wn, 0.03)), 0.05, seg=14)                  # hub
+    kp = add(C, add(mul(e1, 0.20 * math.cos(0.3 * math.pi)), mul(e2, 0.20 * math.sin(0.3 * math.pi))))
+    wh.cyl("paint:knob", W, add(kp, mul(wn, 0.01)), add(kp, mul(wn, 0.075)), 0.018, seg=10)      # v30: the spinner knob
+    beam(tr, D, DARK, add(C, mul(wn, -0.01)), (0.78, 2.52, 2.09), 0.06, 0.06)                     # column
+    global WHEEL_AXIS
+    WHEEL_AXIS = wn
+    # the pedals: brake on the left, the twin engines' throttles on the right
+    tr.box("paint:pedal", W, (1.02, F + 0.13, 1.98), (0.045, 0.10, 0.012), tilt_axes(40))
+    tr.box(D, DARK, (0.58, F + 0.13, 1.98), (0.04, 0.11, 0.012), tilt_axes(40))
+    tr.box(S, STEEL, (0.48, F + 0.13, 1.98), (0.035, 0.11, 0.008), tilt_axes(40))
+    # the three levers (bowl, apron, tip) on a console right of the seat
+    tr.span("paint:cabin", W, (0.20, F, 1.60), (0.46, 2.66, 1.95))
+    tr.span(D, DARK, (0.24, 2.66, 1.77), (0.42, 2.665, 1.88))
+    for x in (0.27, 0.33, 0.39):
+        tr.cyl(S, STEEL, (x, 2.66, 1.82), (x, 2.98, 1.86), 0.011, seg=8)
+        tr.cyl("paint:knob", W, (x, 2.965, 1.858), (x, 3.03, 1.866), 0.028, seg=12)
+    global TACH_AXIS
+    TACH_AXIS = n
+    return nd, n
+
+
 FENDER_R = 1.25                        # v26: the fender rolls' outer radius about the hub (8 cm over the 1.09 m tyre)
 DECK_Y = HUB_Y + FENDER_R              # 2.32: the fender decks' top; the cab stands on the left one
 CAB = dict(x0=0.15, x1=1.42, z0=0.95, z1=2.30, sill=2.55, eave=3.55)   # v27: ahead of the front axle
+CAB_FLOOR = 2.40                       # v29: the cab's floor, over the hood top (2.36)
+SEAT_EYE = (0.78, 3.20, 1.45)          # v29: over the seat
+ROPS = dict(xr=(0.00, 0.10), xl=(1.47, 1.57), zf=(2.34, 2.44), zb=(0.70, 0.80), top=3.80)   # v29: the rollover frame
+SLOPE_Y, SLOPE_Z = 1.90, -3.30           # v29: the bowl sides' upper front edge slopes back from (1.90, edge) to (top, -3.30)
 HX, HY0, HY1, HZ0, HZ1 = 0.78, 1.35, 2.22, 0.00, 2.80   # v27: the engine hood, ahead of the hitch; bumper front HZ1 + 0.32
 STACK_F = (0.85, HZ1 - 0.20)           # v27: the front stack, ahead of the windscreen
+STACK_TOP = 3.95                       # v29: up past the canopy's front edge
 # v24: the steering rams' pins, (x, z) in the item frame (mirrored for the right), and their lengths: across the hitch's
 # +-55 deg the pins stand 1.09 to 2.16 m apart, so the rod always stays in its barrel. The render script aims them.
 STEER_A, STEER_B, STEER_Y = (1.07, 0.90), (0.289, -0.345), 3.05   # v27: up top, the tractor's pins behind the cab; 0.96-1.84 m apart over +-80   # v26: for +-80 deg the pins stand 1.42 to 2.73 m apart      # A on the tractor's frame, B on the gooseneck's yoke
@@ -208,12 +464,9 @@ def build_model():
     tr.cyl(S, STEEL, (0.0, HITCH[1] + 0.65, -0.25), (0.0, HITCH[1] + 0.78, -0.25), 0.24, seg=18)   # kingpin cap, top
     tr.cyl(S, STEEL, (0.0, HITCH[1] - 0.55, -0.25), (0.0, HITCH[1] - 0.45, -0.25), 0.24, seg=18)   # and bottom
     tr.span(T, W, (-0.90, 0.95, FRONT_Z - 0.80), (0.90, 1.25, FRONT_Z + 0.80))   # front axle housing
-    # the engine hood: square sides, chamfered top corners, a lower centre top panel (the cab sits over its left half)
-    tr.span(P, W, (-HX, HY0, HZ0), (HX, HY1, HZ1))
-    tr.span(P, W, (-0.62, HY1, HZ0), (0.62, HY1 + 0.14, HZ1))          # hood top
+    # the engine hood (v29: its top edges rounded, as the photos; the cab sits over its left half)
+    round_top_box(tr, P, W, HX, HY0, HY1 + 0.14, HZ0, HZ1, 0.18)
     for sx in (1, -1):
-        tr.box(P, W, (sx * 0.70, HY1 + 0.02, (HZ0 + HZ1) / 2), (0.115, 0.06, (HZ1 - HZ0) / 2), zrot_axes(-sx * 45))   # chamfer
-        tr.span(T, W, (sx * HX - 0.02, HY1 - 0.04, HZ0), (sx * HX + 0.02, HY1, HZ1))                # hood side seam
         for z in (HZ0 + 1.40, HZ0 + 2.30):
             tr.span(T, W, (sx * HX - 0.015, HY0 + 0.10, z), (sx * HX + 0.015, HY1 - 0.08, z + 0.03))  # side door edges
         for i in range(7):                                             # louvres in each side door
@@ -221,7 +474,11 @@ def build_model():
             tr.box(D, DARK, (sx * (HX + 0.015), 1.86, z), (0.012, 0.22, 0.035), tilt_axes(-30))
         tr.span(S, STEEL, (sx * HX, 1.58, HZ1 - 0.37), (sx * (HX + 0.06), 1.62, HZ1 - 0.17))        # door latch handle
     # the radiator: a full-width panel, upright bars over a dark core, two round lamps each side
-    tr.span(P, W, (-1.02, 1.00, HZ1), (1.02, HY1 + 0.16, HZ1 + 0.10))  # radiator panel
+    RR = 0.14                                                          # v29: the radiator panel's top corners rounded
+    tr.span(P, W, (-1.02, 1.00, HZ1), (1.02, HY1 + 0.16 - RR, HZ1 + 0.10))  # radiator panel
+    tr.span(P, W, (-(1.02 - RR), HY1 + 0.16 - RR, HZ1), (1.02 - RR, HY1 + 0.16, HZ1 + 0.10))
+    for sx in (1, -1):
+        tr.cyl(P, W, (sx * (1.02 - RR), HY1 + 0.16 - RR, HZ1), (sx * (1.02 - RR), HY1 + 0.16 - RR, HZ1 + 0.10), RR, seg=16)
     for sx in (1, -1):
         for ly in HEADLAMP_Y:
             tr.cyl(D, DARK, (sx * HEADLAMP_X, ly, HZ1 + 0.10), (sx * HEADLAMP_X, ly, HZ1 + 0.17), 0.105, seg=16)   # lamp rim
@@ -240,6 +497,8 @@ def build_model():
     for sx in (1, -1):
         x0, x1 = sorted((sx * 0.80, sx * 1.68))
         arc_plate(tr, P, W, x0, x1, HUB_Y, FRONT_Z, FR - 0.04, -60.0, 80.0, 0.08)               # fender over the tyre
+        tube_arc(tr, P, W, sx * 1.70, HUB_Y, FRONT_Z, FR - 0.03, -60.0, 80.0, 0.05)             # v29: its rolled outer lip
+        tube_arc(tr, T, W, sx * 0.81, HUB_Y, FRONT_Z, FR - 0.04, -60.0, 0.0, 0.03, n=8)         # and inner edge
         tr.span(P, W, (x0, DECK_Y - 0.08, FRONT_Z), (x1, DECK_Y, HZ1))                          # deck ahead of the tyre
         o0, o1 = sorted((sx * 1.64, sx * 1.70))
         tr.span(T, W, (o0, DECK_Y - 0.16, FRONT_Z), (o1, DECK_Y + 0.01, HZ1))                   # deck edge flange
@@ -249,7 +508,7 @@ def build_model():
     # the cab: corner posts on the front left deck, glass all round, a roof with an overhang
     c = CAB
     z0, z1 = c["z0"], c["z1"]
-    tr.span(P, W, (c["x0"], DECK_Y, z0), (c["x1"], c["sill"], z1))                               # cab base, to the sill
+    tach, tach_axis = cab_inside(tr)                                                              # v29: floor, seat, dash
     tr.span(T, W, (c["x0"] - 0.02, c["sill"] - 0.04, z0 - 0.02), (c["x1"] + 0.02, c["sill"], z1 + 0.02))  # sill trim
     for x in (c["x0"] + 0.04, c["x1"] - 0.04):
         for z in (z0 + 0.04, z1 - 0.04):
@@ -293,8 +552,18 @@ def build_model():
     tr.cyl(D, DARK, (AC[0], HY1 + 0.76, AC[1]), (AC[0], HY1 + 0.82, AC[1]), 0.14, seg=16)       # its cap
     SX, SZ = STACK_F
     tr.cyl(D, DARK, (SX, DECK_Y, SZ), (SX, DECK_Y + 0.56, SZ), 0.17, seg=16)                     # muffler
-    tr.cyl(D, DARK, (SX, DECK_Y + 0.56, SZ), (SX, 3.65, SZ), 0.075, seg=12)                      # stack
-    tr.box(D, DARK, (SX, 3.68, SZ + 0.05), (0.09, 0.008, 0.09), tilt_axes(-25))                  # rain cap, flipped open
+    tr.cyl(D, DARK, (SX, DECK_Y + 0.56, SZ), (SX, STACK_TOP, SZ), 0.075, seg=12)                 # stack (v29: past the canopy)
+    tr.box(D, DARK, (SX, STACK_TOP + 0.03, SZ + 0.05), (0.09, 0.008, 0.09), tilt_axes(-25))      # rain cap, flipped open
+    # v29: the rollover frame, from the photos: four square posts outside the cab, a flat canopy, a rear cross bar
+    R = ROPS
+    for xa, xb in (R["xr"], R["xl"]):
+        for za, zb in (R["zf"], R["zb"]):
+            tr.span(P, W, (xa, DECK_Y, za), (xb, R["top"], zb))                                   # post
+    tr.span(P, W, (R["xr"][0] - 0.06, R["top"], R["zb"][0] - 0.06), (R["xl"][1] + 0.06, R["top"] + 0.08, R["zf"][1] + 0.06))   # canopy
+    tr.span(T, W, (R["xr"][0] - 0.07, R["top"] - 0.04, R["zb"][0] - 0.07), (R["xl"][1] + 0.07, R["top"], R["zf"][1] + 0.07))   # its rim
+    for za, zb in (R["zf"], R["zb"]):
+        tr.span(P, W, (R["xr"][0], R["top"] - 0.12, za), (R["xl"][1], R["top"], zb))              # header
+    tr.span(P, W, (R["xr"][0], 2.68, R["zb"][0] + 0.02), (R["xl"][1], 2.76, R["zb"][1] - 0.02))   # rear cross bar
 
     # -- the gooseneck (hangs off the kingpin) ----------------------------------------------------------------
     gn = Part("gooseneck", HITCH)
@@ -302,13 +571,15 @@ def build_model():
     gn.cyl(S, STEEL, (0.0, HITCH[1] - 0.45, -0.25), (0.0, HITCH[1] + 0.65, -0.25), 0.20, seg=18)   # the hitch collar round the kingpin
     # the neck: a box section rising from the yoke and arching back, deep and narrow at the hitch, wide at the top
     N0, N1, N2 = (0.0, 2.25, -0.50), (0.0, 3.55, -0.85), (0.0, 3.10, -2.50)   # v28: foot up 0.80, top up 0.30
-    curve_beam(gn, P, W, N0, N1, N2, 0.80, 1.05, 0.80, 0.58, n=10)
-    curve_beam(gn, T, W, tuple(a + b for a, b in zip(N0, (0, 0.40, 0))), tuple(a + b for a, b in zip(N1, (0, 0.30, 0))),
-               tuple(a + b for a, b in zip(N2, (0, 0.30, 0))), 0.86, 1.11, 0.04, 0.04, n=10)    # top flange cap
-    for t in (0.30, 0.55, 0.80):                                       # side stiffener ribs
-        p = bez(N0, N1, N2, t)
+    # v29: a wide box-section arch round a big round opening, as the photos: from over the kingpin up and back to the yoke
+    GC, GR0, GR1, GW = (2.20, -1.55), 0.80, 1.40, 0.52
+    annulus_yz(gn, P, W, GC[0], GC[1], GR0, GR1, -60.0, 95.0, -GW, GW, n=30)
+    annulus_yz(gn, T, W, GC[0], GC[1], GR1, GR1 + 0.04, -60.0, 95.0, -GW - 0.04, GW + 0.04, n=30)   # top flange
+    annulus_yz(gn, T, W, GC[0], GC[1], GR0 - 0.04, GR0, -60.0, 95.0, -GW - 0.04, GW + 0.04, n=30)   # opening's flange
+    for a in (60.0, 20.0, -20.0):                                      # side stiffener ribs
         for sx in (1, -1):
-            gn.span(T, W, (sx * (0.40 + 0.13 * t) - 0.02, p[1] - 0.34, p[2] - 0.04), (sx * (0.40 + 0.13 * t) + 0.02, p[1] + 0.30, p[2] + 0.04))
+            x0_, x1_ = sorted((sx * GW, sx * (GW + 0.03)))
+            annulus_yz(gn, T, W, GC[0], GC[1], GR0, GR1, a - 1.5, a + 1.5, x0_, x1_, n=1)
     # the yoke: deep at the neck, tapering out to the draft arms
     gn.span(P, W, (-0.62, 2.75, -2.78), (0.62, 3.38, -2.28))
     for sx in (1, -1):
@@ -319,7 +590,7 @@ def build_model():
     AX = 1.83
     for sx in (1, -1):
         curve_beam(gn, P, W, (sx * AX, 3.05, -2.52), (sx * AX, 2.00, -3.10), (sx * AX, TRUN[1], TRUN[2]),
-                   0.14, 0.14, 0.46, 0.28, n=8)
+                   0.14, 0.14, 0.46, 0.28, n=14)
         gn.cyl(S, STEEL, (sx * 1.58, TRUN[1], TRUN[2]), (sx * 1.94, TRUN[1], TRUN[2]), 0.12, seg=16)   # trunnion pin
         gn.cyl(T, W, (sx * (AX - 0.09), TRUN[1], TRUN[2]), (sx * (AX + 0.09), TRUN[1], TRUN[2]), 0.21, seg=18)  # boss
         gn.cyl(T, W, (sx * (AX - 0.09), 3.05, -2.52), (sx * (AX + 0.09), 3.05, -2.52), 0.17, seg=16)    # top boss
@@ -346,10 +617,13 @@ def build_model():
     bw = Part("bowl", TRUN)
     for sx in (1, -1):
         x0, x1 = sorted((sx * (BOWL_X - 0.10), sx * BOWL_X))
-        bw.span(P, W, (x0, FLOOR_Y + 0.05, BOWL_BACK), (x1, SIDE_TOP, EDGE_Z - 0.10))            # side plate
+        prism_yz(bw, P, W, [(FLOOR_Y + 0.05, BOWL_BACK), (SIDE_TOP, BOWL_BACK), (SIDE_TOP, SLOPE_Z),
+                            (SLOPE_Y, EDGE_Z - 0.10), (FLOOR_Y + 0.05, EDGE_Z - 0.10)], x0, x1)        # side plate (v29: sloped front)
         # v25: a heavy box-section top rail, outer ribs deeper at the foot, a mid rail and a wear strip
         r0, r1 = sorted((sx * (BOWL_X - 0.12), sx * (BOWL_X + 0.05)))
-        bw.span(T, W, (r0, SIDE_TOP - 0.18, BOWL_BACK - 0.02), (r1, SIDE_TOP + 0.06, EDGE_Z - 0.10))   # top rail
+        bw.span(T, W, (r0, SIDE_TOP - 0.18, BOWL_BACK - 0.02), (r1, SIDE_TOP + 0.06, SLOPE_Z))   # top rail
+        beam(bw, T, W, (sx * (BOWL_X - 0.035), SIDE_TOP - 0.06, SLOPE_Z + 0.02), (sx * (BOWL_X - 0.035), SLOPE_Y, EDGE_Z - 0.10),
+             0.17, 0.12)                                                                          # v29: trim down the slope
         bw.span(T, W, (x0 - 0.02, FLOOR_Y, BOWL_BACK), (x1 + 0.02, FLOOR_Y + 0.15, EDGE_Z - 0.10))  # bottom rail
         o0, o1 = sorted((sx * BOWL_X, sx * (BOWL_X + 0.04)))
         bw.span(T, W, (o0, 1.50, BOWL_BACK), (o1, 1.60, EDGE_Z - 0.40))                          # mid rail
@@ -395,7 +669,7 @@ def build_model():
         bw.cyl(T, W, (cx, SIDE_TOP + 0.05, cz), (cx, top + 0.20, cz), 0.075, seg=14)               # barrel
         bw.cyl(S, STEEL, (cx, top + 0.20, cz), (cx, top + 0.26, cz), 0.05, seg=12)                  # its top pin
         bw.span(T, W, (x0, top - 0.10, cz - 0.02), (x1, top + 0.02, RAIL_Z + 0.08))                 # top bracket to the rail
-        bw.span(T, W, (x0, SIDE_TOP + 0.02, cz - 0.08), (x1, SIDE_TOP + 0.10, RAIL_Z + 0.08))       # foot bracket
+        bw.span(T, W, (x0, SIDE_TOP + 0.02, cz - 0.08), (x1, SIDE_TOP + 0.10, SLOPE_Z - 0.04))       # foot bracket
     # -- the apron (v22): a curved front gate lifting straight up, its shoes riding the guide rails
     ap = Part("apron", APRON_AT)
     for c, h, ax in apron_boxes():
@@ -435,10 +709,8 @@ def build_model():
     bw.span(T, W, (-0.90, 0.90, REAR_Z - 0.40), (0.90, 1.25, REAR_Z + 0.40))     # rear axle housing
     # v25: the rear engine: square hood with chamfered top corners, louvred side doors, the radiator at the back
     RX, RY0, RY1, RZ0, RZ1 = 0.82, 1.25, 2.48, -9.55, -7.25
-    bw.span(P, W, (-RX, RY0, RZ0), (RX, RY1, RZ1))
-    bw.span(P, W, (-0.66, RY1, RZ0), (0.66, RY1 + 0.14, RZ1))                                  # hood top
+    round_top_box(bw, P, W, RX, RY0, RY1 + 0.14, RZ0, RZ1, 0.18)                               # v29: rounded top edges
     for sx in (1, -1):
-        bw.box(P, W, (sx * 0.74, RY1 + 0.02, (RZ0 + RZ1) / 2), (0.115, 0.06, (RZ1 - RZ0) / 2), zrot_axes(-sx * 45))   # chamfer
         for z in (-9.10, -8.15):
             bw.span(T, W, (sx * RX - 0.015, RY0 + 0.10, z), (sx * RX + 0.015, RY1 - 0.08, z + 0.03))  # door edges
         for i in range(7):
@@ -469,7 +741,8 @@ def build_model():
     for sx in (1, -1):
         x0, x1 = sorted((sx * 0.84, sx * 1.68))
         bw.span(P, W, (x0, DECK_Y - 0.08, REAR_Z), (x1, DECK_Y, BOWL_BACK - 0.22))               # deck
-        arc_plate(bw, P, W, x0, x1, HUB_Y, REAR_Z, FENDER_R - 0.04, -80.0, 0.0, 0.08)                       # rear roll
+        arc_plate(bw, P, W, x0, x1, HUB_Y, REAR_Z, FENDER_R - 0.04, -80.0, 45.0, 0.08)          # v29: wraps the tyre's front too
+        tube_arc(bw, P, W, sx * 1.70, HUB_Y, REAR_Z, FENDER_R - 0.03, -80.0, 45.0, 0.05)        # rolled outer lip
         f0, f1 = sorted((sx * 1.64, sx * 1.70))
         bw.span(T, W, (f0, DECK_Y - 0.16, REAR_Z), (f1, DECK_Y + 0.01, BOWL_BACK - 0.22))        # edge flange
     # v26: the rear ladder stands off the bowl's left side, ahead of the bigger tyre
@@ -511,6 +784,7 @@ name = "Big Dig twin scraper"
 [scripts]
 step = "{MESH}_step.luau"
 render = "{MESH}_render.luau"
+cab = "{MESH}_cab.luau"
 
 [model]
 file = "{MESH}.mesh"
@@ -518,6 +792,22 @@ walk = "{MESH}.walk.toml"
 axes = ["left", "up", "forward"]
 color = {GREEN}
 trim = {BLACK}
+inside = ["cab_tach", "cab_oil", "cab_water", "cab_wheel"]
+lit = ["cab_tach", "cab_oil", "cab_water"]
+
+# v29: the cab's own colours, from the owner's photos
+[model.paint]
+wood = [0.47, 0.31, 0.17]
+seat = [0.72, 0.52, 0.24]
+stripe = [0.05, 0.05, 0.05]
+dial = [0.93, 0.93, 0.88]
+tick = [0.05, 0.05, 0.05]
+label = [0.92, 0.89, 0.78]
+needle = [0.90, 0.25, 0.06]
+knob = [0.55, 0.56, 0.55]
+pedal = [0.42, 0.24, 0.14]
+mat = [0.10, 0.10, 0.10]
+cabin = [0.62, 0.70, 0.56]
 
 # The tractor: front axle, front engine and the cab.
 [[body]]
@@ -715,6 +1005,16 @@ metal = true
 tip = "tip_pin"
 hopper = {{ {", ".join("%s = %s" % (k, v) for k, v in HOPPER.items())} }}
 
+# v29: the game's grade hold on the cutting edge: the grade sticks and lines, the seat's grade rows; the step script
+# drives the bowl's lift to follow it.
+[[grade_hold]]
+name = "hold"
+body = "tractor"
+edge = {{ body = "edge", across = [1.0, 0.0, 0.0], width = {2 * (BOWL_X - 0.08):.2f} }}
+engine = "engine"
+step = 0.02
+offset_max = 3.0
+
 [wheels]
 radius = {R_WHEEL}
 width = {W_WHEEL}
@@ -754,7 +1054,7 @@ mount = "tyre"
 [[seat]]
 name = "cab"
 body = "tractor"
-eye = [0.78, 3.20, 1.65]
+eye = [{SEAT_EYE[0]:.2f}, {SEAT_EYE[1]:.2f}, {SEAT_EYE[2]:.2f}]
 spring = {{ hz = 1.6, damping = 0.35, travel = 0.03 }}
 fov_deg = 80
 chase_focus = {{ body = "bowl", at = [0.0, 1.5, -4.5] }}
@@ -883,7 +1183,7 @@ aim = [0.0, -0.15, -1.0]
 
 [exhaust]
 part = "tractor"
-at = [{STACK_F[0]:.2f}, 3.68, {STACK_F[1]:.2f}]
+at = [{STACK_F[0]:.2f}, {STACK_TOP + 0.03:.2f}, {STACK_F[1]:.2f}]
 aim = [0.0, 1.0, 0.0]
 
 # Placeholder voice: the game's hauler recordings, until the owner's own engine is recorded.
@@ -964,8 +1264,20 @@ local mode = ""
 local LOG = false         -- true for a test build: a status line to the game log every LOG_S while anything works
 local LOG_S = 1.0
 local logT = 0.0
+-- v29: the grade hold's servo, as the game's dozer: with the hold engaged the bowl's lift is asked on the edge's error,
+-- at its full rate; the hand on the Bowl lever past HOLD_RELEASE lets the hold go.
+local lift = machine.ram("lift_ram")
+local hold = machine.grade("hold")
+local HOLD_GAIN = 3.0       -- share of the lift's full rate per metre the edge stands off the held surface
+local HOLD_RELEASE = 0.1
 
 function step(dt)
+    if math.abs(machine.lever("bowl")) > HOLD_RELEASE then
+        hold:let_go()
+    end
+    if hold:engaged() then
+        lift:ask(math.clamp(HOLD_GAIN * hold:error(), -1, 1), 1)
+    end
     if tipcmd == nil then
         tipcmd = machine.value("tipcmd")
     end
@@ -1077,6 +1389,68 @@ SOUNDS = ["engine_hauler_1.wav", "engine_hauler_2.wav", "engine_hauler_3.wav", "
           "hauler_start.wav", "relief_valve_hiss.wav", "dump_truck_hiss.wav", "tyres_gravel.wav", "horn_1.wav"]
 
 
+def cab_script():
+    return """-- Big Dig scraper cab script (tools/build_scraper.py, v30): the tachometer follows the engine's revs, the oil
+-- pressure and water temperature gauges follow the engine, and the steering wheel turns with the hitch.
+local function part(name): any
+    local ok, p = pcall(machine.part, name)
+    if ok then return p end
+    return nil
+end
+local needle, oil, water, wheel = part("cab_tach"), part("cab_oil"), part("cab_water"), part("cab_wheel")
+local AXIS = vector.create(%.4f, %.4f, %.4f)        -- the dash's face, toward the driver, in the tractor's frame
+local WHEEL_AXIS = vector.create(%.4f, %.4f, %.4f)  -- the steering column, toward the driver
+local FULL_RPM = 2500                                -- the dial's full 270 degrees
+local WHEEL_RATIO = 6                                -- wheel degrees per hitch degree: 480 each way, 2.7 turns lock to lock
+local LEVER_DEG = 480                                -- if the hitch can't be read: the steer lever's full throw
+local shown, oil_shown, warm, wheel_shown = 0, 0, 0, 0
+local source = nil                                   -- how the wheel reads the steering, found on the first call
+
+local function num(f, ...)
+    local ok, v = pcall(f, ...)
+    if ok and type(v) == "number" then return v end
+    return nil
+end
+
+local function steer_deg(): number
+    if source == nil then
+        if num(machine.joint, "hitch.steer") ~= nil then source = "joint"
+        elseif num(machine.lever, "steer") ~= nil then source = "lever"
+        else source = "none" end
+        if loader then loader.log("bigdig_scraper cab: the wheel follows the " .. source) end
+    end
+    if source == "joint" then return (num(machine.joint, "hitch.steer") or 0) * WHEEL_RATIO end
+    if source == "lever" then return (num(machine.lever, "steer") or 0) * LEVER_DEG end
+    return 0
+end
+
+function cab(dt, fresh)
+    local rpm = num(machine.rpm) or 0
+    local k = if fresh then 1 else math.min(1, dt * 8)
+    if needle ~= nil then
+        local want = math.clamp(rpm / FULL_RPM, 0, 1) * 270
+        shown += (want - shown) * k
+        needle:spin(-shown, AXIS)                    -- clockwise as the driver sees it
+    end
+    local running = rpm > 100
+    if oil ~= nil then
+        local want = if running then (0.25 + 0.55 * math.clamp(rpm / FULL_RPM, 0, 1)) * 270 else 0
+        oil_shown += (want - oil_shown) * math.min(1, dt * 3)
+        oil:spin(-oil_shown, AXIS)
+    end
+    if water ~= nil then
+        if running then warm = math.min(1, warm + dt / 90) else warm = math.max(0, warm - dt / 600) end
+        water:spin(-(0.15 + 0.50 * warm) * 270, AXIS)   -- climbs to two thirds over a minute and a half of running
+    end
+    if wheel ~= nil then
+        local want = steer_deg()
+        wheel_shown += (want - wheel_shown) * k
+        wheel:spin(wheel_shown, WHEEL_AXIS)          -- counter-clockwise as the driver sees it for a left turn
+    end
+end
+""" % (tuple(TACH_AXIS) + tuple(WHEEL_AXIS))
+
+
 def main():
     if os.path.isdir(OUT):
         for f in os.listdir(OUT):
@@ -1087,7 +1461,8 @@ def main():
     glb = os.path.join(OUT, MESH + ".glb")
     tris, nparts = write_glb(glb, parts)
     print("model: %d triangles, %d parts" % (tris, nparts))
-    files = {ITEM + ".toml": item_toml(), "mod.toml": MOD_TOML, MESH + "_step.luau": STEP, MESH + "_render.luau": render_script()}
+    files = {ITEM + ".toml": item_toml(), "mod.toml": MOD_TOML, MESH + "_step.luau": STEP, MESH + "_render.luau": render_script(),
+             MESH + "_cab.luau": cab_script()}
     for nm, text in files.items():
         with open(os.path.join(OUT, nm), "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
