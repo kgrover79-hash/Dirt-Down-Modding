@@ -1,0 +1,42 @@
+# Big Dig speedo: your speed always on screen, in whatever you drive (a code mod for the Dirt Town Mod Loader).
+# Goes in the GAME's mods folder (Steam\steamapps\common\Dirt Town\mods\bigdig_speedo\), beside bigdig_speedo.dll.
+# It reads no game-specific data, only where the loader says you are and the game's Dear ImGui 1.92.9, so it works
+# in any machine, modded or the game's own. Ground speed, worked out from your position; it cannot tell reverse.
+name = "Big Dig speedo"
+version = "1.1"
+author = "Big Dig"
+description = "Your ground speed on a paper slip in a corner of the screen, in any machine you drive (and on foot)."
+loader = "4.0"
+enabled = true
+needs = ["bigdig_speedo.dll"]
+events = ["frame"]
+
+[[setting]]
+name = "toggle speedo"
+default = "Alt+K"
+help = "Shows or hides the speed readout."
+
+[[setting]]
+name = "shown"
+default = "true"
+help = "true or false: whether the speed readout shows. The toggle key writes this for you."
+
+[[setting]]
+name = "units"
+default = "km/h"
+help = "km/h or mph."
+
+[[setting]]
+name = "corner"
+default = "bottom left"
+help = "Where the readout sits: top left, top right, bottom left or bottom right."
+
+[[setting]]
+name = "offset x"
+default = "400"
+help = "How far in from the corner's side edge the readout sits, in pixels on a 1080-line screen (it scales with yours)."
+
+[[setting]]
+name = "offset y"
+default = "0"
+help = "How far in from the corner's top or bottom edge the readout sits, in pixels on a 1080-line screen."

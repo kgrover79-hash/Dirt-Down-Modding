@@ -1,6 +1,10 @@
-# Big Dig twin-engine scraper, STAGE 1: drives, steers and lifts its bowl. Built by tools/build_scraper.py.
+# Big Dig twin-engine scraper: drives, steers, lifts its bowl, loads by pushing and unloads on its tipping floor. Built by tools/build_scraper.py.
 # The item frame: +x left, +y up, +z forward, the origin on the ground under the hitch.
 name = "Big Dig twin scraper"
+
+[scripts]
+step = "bigdig_scraper_step.luau"
+render = "bigdig_scraper_render.luau"
 
 [model]
 file = "bigdig_scraper.mesh"
@@ -47,20 +51,56 @@ shape = [
 name = "bowl"
 part = "bowl"
 origin = [0.000, 1.000, -3.600]
-mass = 22000
-center_of_mass = [0.0, 1.30, -6.60]
+mass = 18000
+center_of_mass = [0.0, 1.40, -6.80]
 damping = { linear = 0.0, angular = 0.2 }
+shape = [
+  { box = [1.480, 0.060, 0.045], at = [0.000, 0.610, -3.405], grains = true, ground = false },
+  { box = [0.030, 0.050, 1.825], at = [1.450, 0.500, -5.275], grains = true, ground = false },
+  { box = [0.030, 0.050, 1.825], at = [-1.450, 0.500, -5.275], grains = true, ground = false },
+  { box = [0.050, 1.075, 2.075], at = [1.530, 1.675, -5.125], grains = true, ground = false },
+  { box = [0.050, 1.075, 2.075], at = [-1.530, 1.675, -5.125], grains = true, ground = false },
+  { box = [1.580, 0.100, 0.100], at = [0.000, 0.650, -7.300], grains = true, ground = false },
+  { box = [0.950, 0.900, 0.750], at = [0.000, 1.700, -7.950], grains = true, ground = false },
+  { box = [0.820, 0.675, 0.490], at = [0.000, 1.925, -9.190], grains = true, ground = false },
+  { box = [0.850, 0.350, 0.210], at = [0.000, 1.200, -9.890], grains = true, ground = false },
+]
+
+# v14: the tipping floor: the floor and back wall, a body of its own on the hinge "tip_pin"; the load rides it.
+[[body]]
+name = "bed"
+part = "bed"
+origin = [0.000, 0.670, -3.450]
+mass = 2500
+center_of_mass = [0.0, 1.00, -5.80]
+damping = { linear = 0.0, angular = 0.2 }
+shape = [
+  { box = [1.460, 0.060, 1.825], at = [0.000, 0.610, -5.275], grains = true, ground = false },
+  { box = [1.460, 1.015, 0.040], at = [0.000, 1.685, -7.060], grains = true, ground = false },
+]
+
+# The apron: a posed part, its boxes shapes of the bowl moved with its joint.
+[[body]]
+name = "apron"
+part = "apron"
+origin = [0.000, 1.000, -3.050]
 grains = true
 shape = [
-  { box = [1.480, 0.060, 1.950], at = [0.000, 0.360, -5.250] },
-  { box = [0.050, 1.075, 2.075], at = [1.530, 1.425, -5.125] },
-  { box = [0.050, 1.075, 2.075], at = [-1.530, 1.425, -5.125] },
-  { box = [1.500, 0.125, 0.200], at = [0.000, 0.175, -3.150] },
-  { box = [1.460, 0.875, 0.125], at = [0.000, 1.575, -3.125] },
-  { box = [1.480, 1.040, 0.090], at = [0.000, 1.460, -7.110] },
-  { box = [0.950, 0.900, 0.750], at = [0.000, 1.700, -7.950] },
-  { box = [0.820, 0.675, 0.490], at = [0.000, 1.925, -9.190] },
-  { box = [0.850, 0.350, 0.210], at = [0.000, 1.200, -9.890] },
+  { box = [1.460, 0.355, 0.050], at = [0.000, 1.350, -3.110], rot_deg = [-9.73, 0, 0], ground = false },
+  { box = [1.460, 0.497, 0.050], at = [0.000, 2.180, -3.300], rot_deg = [-15.15, 0, 0], ground = false },
+]
+
+# The cutting edge: a cutting body of its own (a cutting body carries no wheels), held to the bowl.
+[[body]]
+name = "edge"
+part = "edge"
+origin = [0.000, 0.550, -3.400]
+mass = 1500
+inertia = "shapes"
+cut = { sharpness = 0.02, face = { width = 3.00, height = 0.30, thickness = 0.06, at = [0.0, 0.42, -3.05] } }
+shape = [
+  { box = [1.500, 0.030, 0.231], at = [0.000, 0.465, -3.200], rot_deg = [29.90, 0, 0], grains = true },
+  { box = [1.500, 0.040, 0.070], at = [0.000, 0.340, -3.000], grains = true },
 ]
 
 [[joint]]
@@ -101,9 +141,8 @@ parent = "gooseneck"
 child = "bowl"
 at = [0.000, 1.000, -3.600]
 axis = [-1.0, 0.0, 0.0]
-min_deg = -6.0
-max_deg = 14.0
-start_deg = 8.0
+min_deg = -14.0
+max_deg = 10.0
 
 [[ram]]
 name = "lift_ram"
@@ -114,6 +153,74 @@ rate_deg = 6
 force = 900000
 lever = 1.5
 revs = { rise = 0.35, strain = 0.45 }
+
+# The apron (v22): + lifts it straight up its guide rails, upright, clear ahead of the tipped floor.
+[[joint]]
+name = "apron_slide"
+kind = "slider"
+posed = true
+parent = "bowl"
+child = "apron"
+at = [0.000, 1.000, -3.050]
+axis = [0.0, 1.0, 0.0]
+min = 0
+max = 2.2
+
+[[ram]]
+name = "apron_ram"
+joint = "apron_slide"
+pump = "pump"
+ask = "apron.value"
+rate = 0.8
+
+# v14: the tipping floor's hinge, across the floor's front edge: + raises its back end, pouring the load forward.
+[[joint]]
+name = "tip_pin"
+kind = "hinge"
+parent = "bowl"
+child = "bed"
+at = [0.000, 0.670, -3.450]
+axis = [1.0, 0.0, 0.0]
+min_deg = 0
+max_deg = 60.0
+
+# Asked by the step script's value "tipcmd": the eject lever, raising only with the apron open.
+[[ram]]
+name = "tip_ram"
+joint = "tip_pin"
+pump = "pump"
+ask = "tipcmd.value"
+rate_deg = 10
+force = 1200000
+lever = 1.5
+
+[[value]]
+name = "tipcmd"
+
+# The edge's pin: a ram with no pump is a closed column of oil that holds where it stands.
+[[joint]]
+name = "edge_pin"
+kind = "hinge"
+parent = "bowl"
+child = "edge"
+at = [0.000, 0.550, -3.400]
+axis = [-1.0, 0.0, 0.0]
+min_deg = -1
+max_deg = 1
+
+[[ram]]
+name = "edge_hold"
+joint = "edge_pin"
+rate_deg = 1
+
+# v14: the load, on the tipping floor: its own hopper with upright sides, the closed end at the back wall and the
+# lip at the front, over the edge. It pours over the lip while the floor stands tipped past 2 degrees.
+[[container]]
+name = "load"
+body = "bed"
+metal = true
+tip = "tip_pin"
+hopper = { floor_half_width = 1.44, rail_half_width = 1.47, floor_y = 0.67, knee_y = 0.72, rail_y = 2.7, front_z = -7.02, chute_z = -4.56, lip_z = -3.36, lip_rise = 0.6, front_lean_deg = 0.0 }
 
 [wheels]
 radius = 0.95
@@ -154,7 +261,7 @@ mount = "tyre"
 [[seat]]
 name = "cab"
 body = "tractor"
-eye = [0.78, 2.85, 0.80]
+eye = [0.78, 3.20, 0.80]
 spring = { hz = 1.6, damping = 0.35, travel = 0.03 }
 fov_deg = 80
 chase_focus = { body = "bowl", at = [0.0, 1.5, -4.5] }
@@ -198,6 +305,22 @@ name = "range"
 kind = "select"
 positions = [0.15, 0.3, 0.55, 1.0]
 start = 3
+
+[[control]]
+name = "apron"
+label = "Apron"
+kind = "axis"
+ends = ["close", "open"]
+key = "G / H"
+pad = "RS x"
+
+[[control]]
+name = "eject"
+label = "Tip floor"
+kind = "axis"
+ends = ["lower", "tip"]
+key = "Q / E"
+pad = "LB + RS x"
 
 [[control]]
 name = "bowl"
