@@ -1,4 +1,4 @@
--- Big Dig scraper cab script (tools/build_scraper.py, v30): the tachometer follows the engine's revs, the oil
+-- Big Dig scraper cab script (tools/build_scraper.py, v33): the tachometer follows the engine's revs, the oil
 -- pressure and water temperature gauges follow the engine, and the steering wheel turns with the hitch.
 local function part(name): any
     local ok, p = pcall(machine.part, name)
@@ -53,6 +53,6 @@ function cab(dt, fresh)
     if wheel ~= nil then
         local want = steer_deg()
         wheel_shown += (want - wheel_shown) * k
-        wheel:spin(wheel_shown, WHEEL_AXIS)          -- counter-clockwise as the driver sees it for a left turn
+        wheel:spin(-wheel_shown, WHEEL_AXIS)         -- v33: the other way round (the owner saw it turn backward)
     end
 end

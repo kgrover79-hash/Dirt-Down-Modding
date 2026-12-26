@@ -1,0 +1,64 @@
+[[road_wheel]]
+part = "wheel_rr"
+wheel = 0
+
+[[road_wheel]]
+part = "wheel_rl"
+wheel = 1
+
+[[road_wheel]]
+part = "wheel_fr"
+wheel = 2
+
+[[road_wheel]]
+part = "wheel_fl"
+wheel = 3
+
+
+[[cylinder]]
+base = "steer_l_base"
+end = "steer_l_end"
+barrel = "steer_barrel_l"
+shaft = "steer_rod_l"
+barrel_length_m = 1.030000
+pin_axis = [0, 1, 0]
+
+[[cylinder]]
+base = "steer_r_base"
+end = "steer_r_end"
+barrel = "steer_barrel_r"
+shaft = "steer_rod_r"
+barrel_length_m = 1.030000
+pin_axis = [0, 1, 0]
+
+[[cylinder]]
+base = "tilt_cyl_base"
+end = "tilt_cyl_end"
+barrel = "tilt_barrel"
+shaft = "tilt_rod"
+barrel_length_m = 1.400000
+pin_axis = [1, 0, 0]
+
+[[cylinder]]
+base = "tilt_link_cyl_base"
+end = "tilt_link_cyl_end"
+barrel = "tilt_link"
+shaft = "tilt_link_tail"
+barrel_length_m = 1.260198
+pin_axis = [1, 0, 0]
+
+[[cylinder]]
+base = "lift_l_base"
+end = "lift_l_end"
+barrel = "lift_barrel_l"
+shaft = "lift_rod_l"
+barrel_length_m = 1.297
+pin_axis = [1, 0, 0]
+
+[[cylinder]]
+base = "lift_r_base"
+end = "lift_r_end"
+barrel = "lift_barrel_r"
+shaft = "lift_rod_r"
+barrel_length_m = 1.297
+pin_axis = [1, 0, 0]

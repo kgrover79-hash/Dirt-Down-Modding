@@ -1,0 +1,11 @@
+# The D8 fuel dozer of the Realistic Gaming Crew (d8_dozer_fuel v47) with a root rake in place of its blade.
+# Not to be published before Oreo (RGC) says yes.
+format = 2
+id = "bigdig_d8_rake"
+name = "Big Dig D8 Root Rake"
+author = "D8 by Realistic Gaming Crew; rake by Big Dig"
+version = 3
+
+[[item]]
+id = "bigdig_d8_root_rake"
+file = "d8_rake.toml"

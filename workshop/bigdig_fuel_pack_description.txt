@@ -1,0 +1,51 @@
+[h1]Big Dig Fuel Pack[/h1]
+
+Six machines with working fuel, servicing and wear in one download, plus buckets for the 352, 395 and 988.
+
+[b]Before you subscribe:[/b] turn off or unsubscribe from the separate Big Dig fuel mods, and any separate copy of the Concrete Paver with fuel. The same machines can't load twice. Fuel machines from the separate mods that are already placed in a save won't appear with this pack, so order new ones at the station. The normal, non-fuel Big Dig machines can stay on.
+
+[h2]Machines[/h2]
+[list]
+[*][b]Big Dig 395[/b]: large excavator, GP or mass excavation version (1100 L)
+[*][b]Big Dig 352[/b]: excavator with four buckets, 1650 to 2050 mm (715 L)
+[*][b]Big Dig 988[/b]: wheel loader (700 L) with rock, high-capacity, general purpose, spade-nose and sorting buckets and a rake grapple
+[*][b]Big Dig D8 Root Rake[/b]: D8 dozer with a 15-tooth rake and rear ripper. It pushes rocks along and lets the dirt fall behind (625 L)
+[*][b]Big Dig Cold Planer[/b]: 3.8 m milling machine that loads trucks (1000 L)
+[*][b]Concrete Paver[/b]: lays a 7.3 m concrete slab, with joint grooves, stringline, lights and mist bar (680 L)
+[/list]
+
+[h2]How fuel works[/h2]
+[list]
+[*]Fuel burns faster the harder the engine works. New machines arrive with a full tank.
+[*]To refuel, stop beside RGC fuel pumps, a fuel tank or an RGC fuel truck, then hold the Refuel key: [b]R[/b] on the 395, 352 and D8 rake, [b]O[/b] on everything else.
+[*]On a site with no RGC pumps, the forward station works too.
+[*]Fuel costs $1.50 a litre, charged by the host's game.
+[*]Machines need servicing and their working parts wear out. Overdue machines burn more fuel and can break down.
+[/list]
+
+[h2]What you need[/h2]
+[list]
+[*]The [b]Dirt Town Mod Loader[/b] with [b]Extended Luau[/b] turned on. The paver can't lay concrete and the planer can't mill hard ground without it. Fuel charges need it too.
+[*]In multiplayer, the host should have these set up.
+[/list]
+
+[h2]Good to know[/h2]
+[list]
+[*]Every control can be changed on the Controls page.
+[*]When paving, creep forward slowly. If you see "Slow down", ease off so the slab can keep up.
+[/list]
+
+[h2]Credits[/h2]
+[list]
+[*][b]395 model:[/b] Roughneck Modding Crew, used with permission
+[*][b]D8 dozer:[/b] Oreo / Realistic Gaming Crew; root rake by Big Dig
+[*][b]D8 track sounds:[/b] cut from "tank bulldozer tracked vehicle sound effect atmo" by Garuda1982 (freesound.org/s/541240), CC BY 4.0, edited
+[*][b]988 model:[/b] [ORIGINAL MODEL AUTHOR], from the "CAT 988 V19" conversion
+[*][b]352:[/b] Big Dig, inspired by Roughneck Modding Crew's 395
+[*][b]Concrete Paver:[/b] Realistic Gaming Crew
+[*][b]Fuel, service and wear system:[/b] Oreo / Realistic Gaming Crew
+[*][b]Other machines, conversion, rigging and scripting:[/b] Big Dig
+[/list]
+Some sounds and base parts come from the official Dirt Town modding examples.
+
+[i]Cat, Caterpillar and their marks belong to Caterpillar Inc. This is a fan-made mod, not affiliated with or endorsed by Caterpillar.[/i]

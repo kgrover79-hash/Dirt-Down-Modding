@@ -9,6 +9,7 @@ cab = "bigdig_scraper_cab.luau"
 
 [model]
 file = "bigdig_scraper.mesh"
+rig = "bigdig_scraper_rig.toml"
 walk = "bigdig_scraper.walk.toml"
 axes = ["left", "up", "forward"]
 color = [0.62, 0.68, 0.12]
@@ -29,6 +30,12 @@ knob = [0.55, 0.56, 0.55]
 pedal = [0.42, 0.24, 0.14]
 mat = [0.10, 0.10, 0.10]
 cabin = [0.62, 0.70, 0.56]
+wear = [0.28, 0.15, 0.10]
+rust = [0.36, 0.20, 0.13]
+decal = [0.95, 0.75, 0.05]
+engine = [0.24, 0.40, 0.34]
+fan = [0.80, 0.78, 0.70]
+sidewall = [0.30, 0.30, 0.30]
 
 # The tractor: front axle, front engine and the cab.
 [[body]]
@@ -256,7 +263,7 @@ friction = 1.0
 wear = 4
 tyre_pressure = 300
 shear_gain = 1
-color = [0.10, 0.10, 0.10]
+color = [0.075, 0.075, 0.080]
 rolling_resistance = 0.03
 compact_depth = 0.6
 

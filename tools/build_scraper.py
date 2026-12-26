@@ -37,7 +37,7 @@ HAULER = os.path.join(KIT, "examples", "articulated_hauler")
 OUT = os.path.join(ROOT, "mods", "bigdig_scraper")
 
 MOD_ID = ITEM = MESH = "bigdig_scraper"
-VERSION = 30
+VERSION = 33
 
 # ---------------------------------------------------------------------------------------------------------------
 # Colours: "paint" is tinted by [model] color (white here), "trim" by [model] trim.
@@ -151,26 +151,76 @@ def bez(p0, p1, p2, t):
     return tuple((1 - t) ** 2 * a + 2 * (1 - t) * t * b + t * t * c for a, b, c in zip(p0, p1, p2))
 
 
+def smooth_quad(part, mat, col, ps, ns, out):
+    """v33: a quad with a normal at each corner, so neighbours that share them shade as one round surface."""
+    if dot(cross(sub(ps[1], ps[0]), sub(ps[2], ps[0])), out) < 0:
+        ps, ns = [ps[0], ps[3], ps[2], ps[1]], [ns[0], ns[3], ns[2], ns[1]]
+    pos, nrm, cols, idx = part.prim(mat)
+    i = len(pos)
+    for p, n in zip(ps, ns):
+        pos.append(sub(p, part.origin)); nrm.append(n); cols.append(col)
+    idx += [i, i + 1, i + 2, i, i + 2, i + 3]
+
+
+def tube(part, mat, col, line, r, seg=8, closed=False, caps=True):
+    """v33: one unbroken round bar along a line of points, r its radius (or one a point), shaded smooth."""
+    m = len(line)
+    rs = list(r) if isinstance(r, (list, tuple)) else [r] * m
+    ts = [norm(sub(line[(i + 1) % m] if closed else line[min(i + 1, m - 1)], line[i - 1] if closed else line[max(i - 1, 0)]))
+          for i in range(m)]
+    e = norm(cross(ts[0], (0, 1, 0) if abs(ts[0][1]) < 0.9 else (1, 0, 0)))
+    pos, nrm, cols, idx = part.prim(mat)
+    base = len(pos)
+    for i in range(m):
+        e = norm(sub(e, mul(ts[i], dot(e, ts[i]))))              # carried along without twisting
+        f = cross(ts[i], e)
+        for k in range(seg):
+            a = 2 * math.pi * k / seg
+            n = add(mul(e, math.cos(a)), mul(f, math.sin(a)))
+            pos.append(sub(add(line[i], mul(n, rs[i])), part.origin)); nrm.append(n); cols.append(col)
+    for i in range(m if closed else m - 1):
+        q = base + ((i + 1) % m) * seg
+        off = 0
+        if closed and i == m - 1:                                # the last ring joins the first at its nearest turn
+            off = min(range(seg), key=lambda s: -dot(nrm[base + i * seg], nrm[base + s]))
+        for k in range(seg):
+            j = (k + 1) % seg
+            a0, a1, b0, b1 = base + i * seg + k, base + i * seg + j, q + (k + off) % seg, q + (j + off) % seg
+            idx += [a0, a1, b1, a0, b1, b0]
+    if caps and not closed:
+        for i, s in ((0, -1.0), (m - 1, 1.0)):
+            c0, n = len(pos), mul(ts[i], s)
+            for k in range(seg):
+                pos.append(pos[base + i * seg + k]); nrm.append(n); cols.append(col)
+            for k in range(1, seg - 1):
+                idx += [c0, c0 + k, c0 + k + 1] if s > 0 else [c0, c0 + k + 1, c0 + k]
+
+
 def curve_beam(part, mat, col, p0, p1, p2, w0, w1, h0, h1, n=8):
-    """A tapered box beam along a curve: n short beams, each run a little into the next so no seams open."""
-    for i in range(n):
-        t0, t1 = i / n, (i + 1) / n
-        a, b = bez(p0, p1, p2, max(0.0, t0 - 0.02)), bez(p0, p1, p2, min(1.0, t1 + 0.02))
-        tm = (t0 + t1) / 2
-        beam(part, mat, col, a, b, w0 + (w1 - w0) * tm, h0 + (h1 - h0) * tm)
+    """A box beam along a bezier in an upright plane across x, w wide in x and h deep, tapering from 0 to 1; v33: one
+    piece, its top and bottom shaded smooth."""
+    rows = []
+    for i in range(n + 1):
+        t = i / n
+        c = bez(p0, p1, p2, t)
+        d = norm(sub(bez(p0, p1, p2, min(1.0, t + 0.01)), bez(p0, p1, p2, max(0.0, t - 0.01))))
+        u = norm(cross((1.0, 0.0, 0.0), d))
+        w, h = (w0 + (w1 - w0) * t) / 2, (h0 + (h1 - h0) * t) / 2
+        rows.append((c, d, u, w, h, [add(c, add((sx * w, 0, 0), mul(u, su * h))) for sx, su in ((1, 1), (-1, 1), (-1, -1), (1, -1))]))
+    for a, b in zip(rows, rows[1:]):
+        A, B = a[5], b[5]
+        smooth_quad(part, mat, col, [A[0], A[1], B[1], B[0]], [a[2], a[2], b[2], b[2]], a[2])
+        smooth_quad(part, mat, col, [A[2], A[3], B[3], B[2]], [mul(a[2], -1), mul(a[2], -1), mul(b[2], -1), mul(b[2], -1)], mul(a[2], -1))
+        quad_out(part, mat, col, A[0], A[3], B[3], B[0], (1.0, 0.0, 0.0))
+        quad_out(part, mat, col, A[1], A[2], B[2], B[1], (-1.0, 0.0, 0.0))
+    quad_out(part, mat, col, *rows[0][5], mul(rows[0][1], -1))
+    quad_out(part, mat, col, *rows[-1][5], rows[-1][1])
 
 
-def arc_plate(part, mat, col, x0, x1, cy, cz, r, a0, a1, thick, n=8):
+def arc_plate(part, mat, col, x0, x1, cy, cz, r, a0, a1, thick, n=14):
     """A curved plate across x0..x1, bent round the axis (y cy, z cz) at radius r from a0 to a1 degrees
     (0 = straight up, + toward the front)."""
-    pts = [(cy + r * math.cos(math.radians(a)), cz + r * math.sin(math.radians(a)))
-           for a in (a0 + (a1 - a0) * i / n for i in range(n + 1))]
-    xm, w = (x0 + x1) / 2, abs(x1 - x0)
-    for (ya, za), (yb, zb) in zip(pts, pts[1:]):
-        dy, dz = yb - ya, zb - za
-        L = math.hypot(dy, dz)
-        e = 0.01 / L                                       # run each piece 1 cm into the next
-        beam(part, mat, col, (xm, ya - dy * e, za - dz * e), (xm, yb + dy * e, zb + dz * e), w, thick)
+    annulus_yz(part, mat, col, cy, cz, r - thick / 2, r + thick / 2, a0, a1, min(x0, x1), max(x0, x1), n)
 
 
 def zrot_axes(deg):
@@ -223,17 +273,25 @@ def arc_pt(cy, cz, r, a):
 
 
 def annulus_yz(part, mat, col, cy, cz, r0, r1, a0, a1, x0, x1, n=24):
-    """v29: a solid curved band between radii r0 and r1 round the axis (y cy, z cz), from a0 to a1 degrees."""
+    """v29: a solid curved band between radii r0 and r1 round the axis (y cy, z cz), from a0 to a1 degrees; v33: one
+    piece, its curved faces shaded smooth."""
+    rad = lambda a: (0.0, math.cos(math.radians(a)), math.sin(math.radians(a)))
+    P = lambda x, r, a: (x, *arc_pt(cy, cz, r, a))
     for i in range(n):
         b0, b1 = a0 + (a1 - a0) * i / n, a0 + (a1 - a0) * (i + 1) / n
-        prism_yz(part, mat, col, [arc_pt(cy, cz, r0, b0), arc_pt(cy, cz, r1, b0), arc_pt(cy, cz, r1, b1), arc_pt(cy, cz, r0, b1)], x0, x1)
+        for r, s in ((r1, 1.0), (r0, -1.0)):
+            u, v = mul(rad(b0), s), mul(rad(b1), s)
+            smooth_quad(part, mat, col, [P(x0, r, b0), P(x1, r, b0), P(x1, r, b1), P(x0, r, b1)], [u, u, v, v], u)
+        for x, s in ((x0, -1.0), (x1, 1.0)):
+            quad_out(part, mat, col, P(x, r0, b0), P(x, r1, b0), P(x, r1, b1), P(x, r0, b1), (s, 0.0, 0.0))
+    for a, s in ((a0, -1.0), (a1, 1.0)):
+        t = (0.0, -s * math.sin(math.radians(a)), s * math.cos(math.radians(a)))
+        quad_out(part, mat, col, P(x0, r0, a), P(x1, r0, a), P(x1, r1, a), P(x0, r1, a), t)
 
 
-def tube_arc(part, mat, col, x, cy, cz, r, a0, a1, tr, n=16):
+def tube_arc(part, mat, col, x, cy, cz, r, a0, a1, tr, n=20):
     """v29: a round bar bent along an arc at x: a fender's rolled lip."""
-    pts = [arc_pt(cy, cz, r, a0 + (a1 - a0) * i / n) for i in range(n + 1)]
-    for (ya, za), (yb, zb) in zip(pts, pts[1:]):
-        part.cyl(mat, col, (x, ya, za), (x, yb, zb), tr, seg=10)
+    tube(part, mat, col, [(x, *arc_pt(cy, cz, r, a0 + (a1 - a0) * i / n)) for i in range(n + 1)], tr, 8)
 
 
 def round_top_box(part, mat, col, x_half, y0, y1, z0, z1, R):
@@ -272,6 +330,8 @@ GLYPHS = {
     "X": [[(0, 0), (2, 4)], [(0, 4), (2, 0)]],
     "Y": [[(0, 4), (1, 2), (2, 4)], [(1, 2), (1, 0)]],
     "/": [[(0, 0), (2, 4)]],
+    "-": [[(0.3, 2), (1.7, 2)]],
+    ".": [[(0.9, 0), (1.1, 0)]],
     "0": [[(0, 0), (0, 4), (2, 4), (2, 0), (0, 0)]],
     "1": [[(1, 0), (1, 4), (0.4, 3.4)]],
     "2": [[(0, 4), (2, 4), (2, 2), (0, 2), (0, 0), (2, 0)]],
@@ -404,15 +464,30 @@ def cab_inside(tr):
     e1, e2 = (1.0, 0.0, 0.0), cross(wn, (1.0, 0.0, 0.0))
     e2 = mul(e2, -1.0) if e2[1] < 0 else e2
     wh = Part("cab_wheel", C, tr)
-    rim = [add(C, add(mul(e1, 0.20 * math.cos(2 * math.pi * i / 20)), mul(e2, 0.20 * math.sin(2 * math.pi * i / 20)))) for i in range(21)]
-    for a, b in zip(rim, rim[1:]):
-        beam(wh, D, DARK, a, b, 0.03, 0.03)                                                       # rim
-    for t in (0.0, math.pi, 1.5 * math.pi):
-        beam(wh, D, DARK, C, add(C, add(mul(e1, 0.19 * math.cos(t)), mul(e2, 0.19 * math.sin(t)))), 0.025, 0.015)   # spokes
-    wh.cyl(D, DARK, add(C, mul(wn, -0.01)), add(C, mul(wn, 0.03)), 0.05, seg=14)                  # hub
-    kp = add(C, add(mul(e1, 0.20 * math.cos(0.3 * math.pi)), mul(e2, 0.20 * math.sin(0.3 * math.pi))))
-    wh.cyl("paint:knob", W, add(kp, mul(wn, 0.01)), add(kp, mul(wn, 0.075)), 0.018, seg=10)      # v30: the spinner knob
-    beam(tr, D, DARK, add(C, mul(wn, -0.01)), (0.78, 2.52, 2.09), 0.06, 0.06)                     # column
+    # v33: from the photo: a thick round rim, three dished spokes sweeping in to a deep hub, its worn cap
+    RW = 0.215
+    on = lambda ang, rr, up: add(C, add(add(mul(e1, rr * math.cos(ang)), mul(e2, rr * math.sin(ang))), mul(wn, up)))
+    tube(wh, D, DARK, [on(2 * math.pi * i / 40, RW, 0.0) for i in range(40)], 0.0165, 10, closed=True)            # rim
+    for deg in (90.0, 210.0, 330.0):
+        t = math.radians(deg)
+        line = smooth_line([on(t, 0.030, -0.050), on(t, 0.080, -0.046), on(t, 0.140, -0.026), on(t, 0.185, -0.006), on(t, RW, 0.0)], 3)
+        k = len(line) - 1
+        for off in (-0.007, 0.007):                                  # a pair of ribs makes the spoke broad and flat
+            side = add(mul(e1, -math.sin(t)), mul(e2, math.cos(t)))
+            tube(wh, D, DARK, [add(p, mul(side, off * (1.6 - 0.8 * i / k))) for i, p in enumerate(line)],
+                 [0.015 - 0.005 * i / k for i in range(k + 1)], 8)
+    hub = [on(0, 0, u) for u in (-0.085, -0.072, -0.040, -0.026)]
+    tube(wh, D, DARK, hub, [0.036, 0.046, 0.044, 0.036], 20)                                       # hub
+    tube(wh, "paint:knob", W, [on(0, 0, u) for u in (-0.028, -0.020, -0.014)], [0.033, 0.031, 0.022], 20)   # its worn cap
+    ka = 0.3 * math.pi
+    tube(wh, S, STEEL, [on(ka, RW, 0.010), on(ka, RW, 0.032)], 0.008, 8)                           # v30: the spinner's stem
+    tube(wh, "paint:knob", W, [on(ka, RW, u) for u in (0.026, 0.032, 0.050, 0.064, 0.070)], [0.012, 0.019, 0.022, 0.017, 0.008], 12)   # and knob
+    foot = (0.78, 2.50, 2.10)
+    ax = norm(sub(foot, C))
+    tube(tr, "paint:cabin", W, [add(C, mul(ax, 0.085)), foot], 0.030, 14)                          # column, the cab's green
+    for d0, d1, cr in ((0.085, 0.120, 0.040), (0.235, 0.265, 0.036)):
+        tube(tr, S, STEEL, [add(C, mul(ax, d0)), add(C, mul(ax, d1))], cr, 14)                    # its bearing and clamp
+    tube(tr, D, DARK, [sub(foot, mul(ax, 0.075)), sub(foot, mul(ax, 0.050)), sub(foot, mul(ax, 0.025)), foot], [0.036, 0.046, 0.050, 0.062], 14)   # rubber boot
     global WHEEL_AXIS
     WHEEL_AXIS = wn
     # the pedals: brake on the left, the twin engines' throttles on the right
@@ -453,6 +528,693 @@ APRON_CYL_Z = RAIL_Z + 0.27            # the apron cylinders stand just in front
 APRON_ROD = 1.70                       # lower end 1.22 m, into the barrel (from the side's top) at every lift
 
 
+RX, RY0, RY1, RZ0, RZ1 = 0.82, 1.25, 2.86, -9.55, -7.25   # v31: the rear hood; its top 2.62 -> 3.00, as the photos
+BAY = (-9.02, -7.62)                   # v31: the hood's open sides, showing the engine
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# v31: the detail pass (the owner: "more details, more like the cold planer"), from the photos of the real machine.
+# Everything here is on parts of its own (detail_..., fan_...), left out of the walk surface: drawn only.
+WEAR, DECAL, ENGINE, RUST = "paint:wear", "paint:decal", "paint:engine", "paint:rust"
+
+
+def smooth_line(pts, n=6):
+    """Points along a smooth curve through pts (Catmull-Rom), n to a leg."""
+    q = [add(pts[0], sub(pts[0], pts[1]))] + list(pts) + [add(pts[-1], sub(pts[-1], pts[-2]))]
+    out = []
+    for a, b, c, d in zip(q, q[1:], q[2:], q[3:]):
+        for i in range(n):
+            t = i / n
+            out.append(tuple(0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t
+                                    + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3) for k in range(3)))
+    return out + [tuple(pts[-1])]
+
+
+def hose(part, pts, r=0.022, mat="dark", col=DARK, n=5, seg=6, ends=True):
+    """A hose or pipe along a smooth curve, a steel fitting at each end."""
+    line = smooth_line(pts, n)
+    tube(part, mat, col, line, r, seg, caps=not ends)
+    if ends:
+        for a, b in ((line[0], line[1]), (line[-1], line[-2])):
+            u = norm(sub(b, a))
+            part.cyl("steel", STEEL, a, add(a, mul(u, 0.07)), r * 1.45, seg=6)
+
+
+def bolts(part, pts, n, r=0.022, h=0.016, mat="steel", col=STEEL):
+    w = norm(n)                                                # v32: six sides and a top, no face underneath
+    e1 = norm(cross(w, (0, 1, 0) if abs(w[1]) < 0.9 else (1, 0, 0)))
+    e2 = cross(w, e1)
+    d = [add(mul(e1, r * math.cos(math.pi * i / 3)), mul(e2, r * math.sin(math.pi * i / 3))) for i in range(6)]
+    for p in pts:
+        lo, hi = [add(p, q) for q in d], [add(add(p, q), mul(w, h)) for q in d]
+        for i in range(6):
+            j = (i + 1) % 6
+            quad_out(part, mat, col, lo[i], lo[j], hi[j], hi[i], norm(add(d[i], d[j])))
+        quad_out(part, mat, col, hi[0], hi[1], hi[2], hi[3], w)
+        quad_out(part, mat, col, hi[0], hi[3], hi[4], hi[5], w)
+
+
+def flat_axes(n, up):
+    """Box axes for something lying on a face: x along the face, y up it, z out of it."""
+    y = norm(sub(up, mul(n, dot(up, n))))
+    return (cross(y, n), y, n)
+
+
+def text_on(part, area, text, c, n, up, h, weight=0.24, th=0.004):
+    """Block letters on a flat face, centred at c, facing n: read left to right by whoever faces them."""
+    ax, sc = flat_axes(n, up), h / 4.0
+    x0 = -(3 * len(text) - 1) * sc / 2
+    at = lambda gx, gy: add(c, add(mul(ax[0], gx), mul(ax[1], gy)))
+    for k, ch in enumerate(text):
+        for line in GLYPHS.get(ch, []):
+            for (xa, ya), (xb, yb) in zip(line, line[1:]):
+                a, b = at(x0 + (3 * k + xa) * sc, ya * sc - h / 2), at(x0 + (3 * k + xb) * sc, yb * sc - h / 2)
+                d = sub(b, a); ln = math.sqrt(dot(d, d)); d = mul(d, 1 / ln)
+                m, e, s = add(mul(add(a, b), 0.5), mul(n, th)), mul(d, ln / 2 + sc * weight), mul(cross(n, d), sc * weight)
+                quad_out(part, area, DARK if area == "dark" else W, sub(sub(m, e), s), add(sub(m, e), s), add(add(m, e), s), sub(add(m, e), s), n)
+
+
+def decal(part, c, n, up=(0, 1, 0), w=0.16, h=0.11):
+    """A yellow warning label: a dark border, a triangle's strokes and two lines of 'writing'."""
+    ax = flat_axes(n, up)
+    at = lambda u, v, o=0.0: add(c, add(add(mul(ax[0], u), mul(ax[1], v)), mul(n, o)))
+    part.box("dark", DARK, at(0, 0), (w / 2, h / 2, 0.002), ax)
+    part.box(DECAL, W, at(0, 0, 0.002), (w / 2 - 0.006, h / 2 - 0.006, 0.002), ax)
+    tri = [(-w * 0.40, -h * 0.25), (-w * 0.06, -h * 0.25), (-w * 0.23, h * 0.30)]
+    for (xa, ya), (xb, yb) in zip(tri, tri[1:] + tri[:1]):
+        a, b = at(xa, ya, 0.005), at(xb, yb, 0.005)
+        d = sub(b, a); ln = math.sqrt(dot(d, d)); d = mul(d, 1 / ln)
+        part.box("dark", DARK, mul(add(a, b), 0.5), (0.004, 0.001, ln / 2), (cross(n, d), n, d))
+    for v in (0.18, 0.0, -0.18):
+        part.box("dark", DARK, at(w * 0.22, h * v, 0.005), (w * 0.18, h * 0.04, 0.001), ax)
+
+
+def reflector(part, c, n, col=(1.0, 0.45, 0.05), w=0.05, h=0.03):
+    ax = flat_axes(n, (0, 1, 0) if abs(n[1]) < 0.9 else (0, 0, 1))
+    part.box("dark", DARK, c, (w + 0.01, h + 0.01, 0.006), ax)
+    part.box("lamp", col, add(c, mul(n, 0.006)), (w, h, 0.005), ax)
+
+
+def ring_pane(part, mat, col, c, n, up, w, h, rad, bw, th, seg=4):
+    """A window's rounded rubber frame, w by h outside, its bars bw wide."""
+    ax = flat_axes(n, up)
+    pts = []
+    for cx, cy, a0 in ((w / 2 - rad, h / 2 - rad, 0), (-(w / 2 - rad), h / 2 - rad, 90),
+                       (-(w / 2 - rad), -(h / 2 - rad), 180), (w / 2 - rad, -(h / 2 - rad), 270)):
+        for i in range(seg + 1):
+            a = math.radians(a0 + 90 * i / seg)
+            pts.append(add(c, add(mul(ax[0], cx + rad * math.cos(a)), mul(ax[1], cy + rad * math.sin(a)))))
+    for a, b in zip(pts, pts[1:] + pts[:1]):
+        d = sub(b, a); ln = math.sqrt(dot(d, d)); d = mul(d, 1 / ln)
+        part.box(mat, col, mul(add(a, b), 0.5), (bw / 2, th / 2, ln / 2 + bw * 0.3), (cross(n, d), n, d))
+
+
+def tread(part, x0, x1, z0, z1, y, pitch=0.085):
+    """Raised lozenges on a deck, alternate ones turned: flat quads, two triangles each."""
+    nx, nz = int((x1 - x0) / pitch), int((z1 - z0) / pitch)
+    for i in range(nx):
+        for j in range(nz):
+            cx, cz = x0 + (i + 0.5) * (x1 - x0) / nx, z0 + (j + 0.5) * (z1 - z0) / nz
+            s = 0.707 if (i + j) % 2 else -0.707
+            u, v = (0.026 * 0.707, 0, 0.026 * s), (-0.007 * s, 0, 0.007 * 0.707)
+            p = (cx, y, cz)
+            quad_out(part, "dark", DARK, add(p, add(u, v)), add(p, sub(v, u)), sub(p, add(u, v)), add(p, sub(u, v)), (0.0, 1.0, 0.0))
+
+
+def fan(name, c, r, parent, blades=8):
+    """A cooling fan facing along z, turned by the render script; its shroud ring stays on the parent."""
+    f = Part(name, c, parent)
+    f.cyl("steel", STEEL, add(c, (0, 0, -0.016)), add(c, (0, 0, 0.022)), 0.085, seg=14)
+    for i in range(blades):
+        a = 2 * math.pi * i / blades
+        d = (math.cos(a), math.sin(a), 0.0)
+        t = (-math.sin(a), math.cos(a), 0.0)
+        ax_n = norm(add((0, 0, 1.0), mul(t, 0.30)))
+        f.box("paint:fan", W, add(c, mul(d, 0.07 + (r - 0.09) / 2)), ((r - 0.09) / 2, 0.062, 0.003), (d, cross(ax_n, d), ax_n))
+    tube(parent, "steel", STEEL, [add(c, ((r + 0.02) * math.cos(2 * math.pi * i / 32), (r + 0.02) * math.sin(2 * math.pi * i / 32), 0))
+                                  for i in range(32)], 0.013, 6, closed=True)
+
+
+def grille(part, z, out, y0, y1, half, nx, ny):
+    """A wire mesh over a radiator opening, standing off it so the fan shows behind: z its plane, out +-1."""
+    for i in range(nx + 1):
+        x = -half + 2 * half * i / nx
+        part.box("trim", W, (x, (y0 + y1) / 2, z), (0.007, (y1 - y0) / 2, 0.007))
+    for i in range(ny + 1):
+        y = y0 + (y1 - y0) * i / ny
+        part.box("trim", W, (0, y, z + out * 0.008), (half, 0.007, 0.007))
+
+
+def hazard(part, x0, x1, y0, y1, z, nz, pitch=0.14):
+    """Yellow diagonal stripes on an upright face at z looking along nz."""
+    h, x = y1 - y0, x0 - (y1 - y0)
+    while x < x1:
+        a = [(max(x0, min(x1, q)), yy) for q, yy in ((x, y0), (x + pitch / 2, y0), (x + pitch / 2 + h, y1), (x + h, y1))]
+        if a[1][0] - a[0][0] > 0.004 or a[2][0] - a[3][0] > 0.004:
+            quad_out(part, DECAL, W, *[(p[0], p[1], z) for p in a], (0.0, 0.0, float(nz)))
+        x += pitch
+
+
+def round_bolts(c, n, r, count, a0=0.0):
+    ax = flat_axes(n, (0, 1, 0) if abs(n[1]) < 0.9 else (0, 0, 1))
+    return [add(c, add(mul(ax[0], r * math.cos(a0 + 2 * math.pi * i / count)), mul(ax[1], r * math.sin(a0 + 2 * math.pi * i / count))))
+            for i in range(count)]
+
+
+def grease(part, p, n):
+    part.cyl("lamp", (1.0, 0.45, 0.05), p, add(p, mul(n, 0.022)), 0.012, seg=6)
+
+
+def detail_tractor(tr):
+    P, T, S, D, GL, L = "paint", "trim", "steel", "dark", "glass", "lamp"
+    d = Part("detail_tractor", (0.0, 1.5, 1.0), tr)
+    # the front radiator: the fan in its shroud before the core, the mesh over it, the name on the header
+    fan("fan_front", (0.0, 1.69, HZ1 + 0.175), 0.47, d)
+    grille(d, HZ1 + 0.225, 1, 1.14, HY1 + 0.02, 0.68, 20, 16)
+    text_on(d, "paint:label", "BIG DIG", (0.0, HY1 + 0.105, HZ1 + 0.104), (0, 0, 1), (0, 1, 0), 0.07)
+    # the bumper: bolts, tow hooks, reflectors
+    bolts(d, [(sx * x, y, HZ1 + 0.32) for sx in (1, -1) for x in (0.55, 0.95) for y in (0.78, 0.97)], (0, 0, 1), 0.028)
+    for sx in (1, -1):
+        x = sx * 0.72
+        hose(d, [(x, 0.80, HZ1 + 0.32), (x, 0.80, HZ1 + 0.44), (x, 0.90, HZ1 + 0.46), (x, 0.94, HZ1 + 0.39)], 0.024, S, STEEL, 4, 8, False)
+        reflector(d, (sx * 0.98, 1.00, HZ1 + 0.325), (0, 0, 1))
+        # the side panels ahead of the tyres: a door in each, hinges, a latch, louvres, a decal, reflectors
+        X, n = sx * 1.70, (float(sx), 0.0, 0.0)
+        ring_pane(d, D, DARK, (X, 1.72, 2.12), n, (0, 1, 0), 0.92, 0.80, 0.06, 0.016, 0.008, 3)
+        for y in (1.48, 1.95):
+            d.cyl(S, STEEL, (X + sx * 0.012, y - 0.06, 1.66), (X + sx * 0.012, y + 0.06, 1.66), 0.018, seg=8)
+        d.box(S, STEEL, (X + sx * 0.02, 1.74, 2.50), (0.014, 0.022, 0.06))
+        for i in range(6):
+            d.box(D, DARK, (X + sx * 0.004, 1.50 + 0.065 * i, 2.02), (0.010, 0.016, 0.20))
+        decal(d, (X + sx * 0.002, 1.98, 2.42), n)
+        reflector(d, (X + sx * 0.004, 1.27, 2.68), n)
+        bolts(d, [(X, y, z) for y in (1.25, 2.12) for z in (1.50, 2.74)], n, 0.018, 0.012)
+        # under the fender: three braces from the frame, a mud flap behind the tyre
+        for a in (-52.0, 8.0, 66.0):
+            y, z = arc_pt(HUB_Y, FRONT_Z, FENDER_R - 0.10, a)
+            beam(d, T, W, (sx * 0.78, y - 0.02, z), (sx * 1.64, y, z), 0.05, 0.05)
+        y, z = arc_pt(HUB_Y, FRONT_Z, FENDER_R - 0.05, -60.0)
+        x0, x1 = sorted((sx * 0.90, sx * 1.62))
+        prism_yz(d, D, DARK, [(y + 0.02, z + 0.012), (y + 0.02, z - 0.012), (y - 0.62, z - 0.262), (y - 0.62, z - 0.238)], x0, x1)   # v32: leans clear of the tyre
+        d.span(S, STEEL, (x0, y - 0.05, z - 0.022), (x1, y - 0.01, z + 0.022))
+        # bolts along the fender's rolled lip
+        bolts(d, [(sx * 1.70, *arc_pt(HUB_Y, FRONT_Z, FENDER_R - 0.09, a)) for a in range(-52, 81, 12)], n, 0.014, 0.010)
+        # the axle: the housing's rounded middle and the drive hubs reaching to the wheels
+        d.cyl(T, W, (sx * 0.30, HUB_Y, FRONT_Z), (sx * 0.86, HUB_Y, FRONT_Z), 0.23, seg=18)
+        bolts(d, round_bolts((sx * 0.84, HUB_Y, FRONT_Z), n, 0.19, 10), n, 0.018, 0.03)
+    # the decks: tread plate, and anti-slip treads on the ladder
+    tread(d, -1.62, -0.84, 2.14, 2.76, DECK_Y + 0.004)
+    tread(d, 1.02, 1.62, 2.46, 2.78, DECK_Y + 0.004)
+    tread(d, 0.86, 1.62, 0.28, 0.66, DECK_Y + 0.004)
+    LZ = HZ1 + 0.06
+    for y in (0.60, 0.95, 1.30, 1.65, 1.98):
+        d.span(S, STEEL, (1.145, y + 0.018, LZ - 0.06), (1.455, y + 0.026, LZ + 0.07))
+        for i in range(6):
+            d.span(D, DARK, (1.17 + 0.048 * i, y + 0.026, LZ - 0.05), (1.185 + 0.048 * i, y + 0.034, LZ + 0.06))
+    # the air intake on the right deck: a lying canister with its bands and end cap, a pipe over to the pre-cleaner
+    AY, AZ = DECK_Y + 0.34, 2.46
+    d.cyl(P, W, (-1.42, AY, AZ), (-0.62, AY, AZ), 0.25, seg=24)
+    d.cyl(P, W, (-1.47, AY, AZ), (-1.42, AY, AZ), 0.20, seg=24)
+    for x in (-1.30, -1.02, -0.74):
+        d.cyl(S, STEEL, (x - 0.018, AY, AZ), (x + 0.018, AY, AZ), 0.257, seg=24)
+        d.box(S, STEEL, (x, AY + 0.262, AZ), (0.03, 0.018, 0.035))
+    bolts(d, round_bolts((-1.47, AY, AZ), (-1, 0, 0), 0.13, 6), (-1, 0, 0), 0.016)
+    d.cyl(T, W, (-1.485, AY, AZ), (-1.47, AY, AZ), 0.045, seg=10)
+    for x in (-1.25, -0.80):
+        d.span(T, W, (x - 0.04, DECK_Y, AZ - 0.20), (x + 0.04, AY - 0.16, AZ + 0.20))
+    hose(d, [(-0.62, AY, AZ), (-0.34, AY, AZ), (-0.05, AY - 0.02, 2.52), (0.22, HY1 + 0.36, 2.55)], 0.085, P, W, 7, 14, False)
+    for p in ((-0.60, AY, AZ), (-0.30, AY, AZ + 0.01)):
+        d.cyl(S, STEEL, p, add(p, (0.035, 0, 0.0)), 0.095, seg=14)
+    # the hydraulic tank: seams, a second filler and a breather, a framed level glass, lifting eyes, a decal, the return filter
+    TZ0, TZ1, TT = CAB["z0"], CAB["z1"] - 0.20, DECK_Y + 0.74
+    for z in (TZ0 + 0.38, TZ0 + 0.78):
+        d.span(T, W, (-1.408, DECK_Y + 0.02, z - 0.012), (-1.398, DECK_Y + 0.68, z + 0.012))
+    d.cyl(S, STEEL, (-1.12, TT, TZ0 + 0.80), (-1.12, TT + 0.05, TZ0 + 0.80), 0.10, seg=16)
+    d.cyl(D, DARK, (-1.12, TT + 0.05, TZ0 + 0.80), (-1.12, TT + 0.16, TZ0 + 0.80), 0.065, seg=14)
+    d.cyl(P, W, (-0.80, TT, TZ0 + 0.80), (-0.80, TT + 0.20, TZ0 + 0.80), 0.10, seg=18)
+    d.cyl(S, STEEL, (-0.80, TT + 0.20, TZ0 + 0.80), (-0.80, TT + 0.235, TZ0 + 0.80), 0.112, seg=18)
+    bolts(d, round_bolts((-0.80, TT + 0.235, TZ0 + 0.80), (0, 1, 0), 0.085, 6), (0, 1, 0), 0.013)
+    ring_pane(d, S, STEEL, (-1.424, DECK_Y + 0.35, TZ0 + 0.43), (-1, 0, 0), (0, 1, 0), 0.10, 0.46, 0.02, 0.014, 0.014, 2)
+    decal(d, (-1.402, DECK_Y + 0.42, TZ0 + 0.18), (-1, 0, 0))
+    bolts(d, [(x, TT, z) for x in (-1.36, -0.82, -0.29) for z in (TZ0 + 0.03, TZ1 - 0.03)], (0, 1, 0), 0.016)
+    for x, z in ((-1.34, TZ0 + 0.10), (-0.33, TZ1 - 0.10)):
+        hose(d, [(x - 0.05, TT, z), (x - 0.04, TT + 0.09, z), (x + 0.04, TT + 0.09, z), (x + 0.05, TT, z)], 0.013, S, STEEL, 4, 6, False)
+    # its hoses back to the hitch tower, under the steering rams
+    for i in range(4):
+        x = -0.42 - 0.11 * i
+        hose(d, [(x, DECK_Y + 0.14, TZ0), (x, DECK_Y + 0.16, TZ0 - 0.16), (x * 0.7, DECK_Y + 0.22, 0.52), (-0.10 - 0.09 * i, HITCH[1] + 0.52, 0.35)], 0.024)
+    # the battery box and a fire extinguisher behind the tank
+    d.span(P, W, (-1.60, DECK_Y, 0.26), (-1.22, DECK_Y + 0.26, 0.72))
+    d.span(T, W, (-1.615, DECK_Y + 0.26, 0.245), (-1.205, DECK_Y + 0.285, 0.735))
+    for z in (0.36, 0.62):
+        d.box(S, STEEL, (-1.61, DECK_Y + 0.23, z), (0.012, 0.045, 0.018))
+    text_on(d, "paint:label", "24V", (-1.603, DECK_Y + 0.12, 0.49), (-1, 0, 0), (0, 1, 0), 0.08)
+    d.cyl(L, (0.85, 0.06, 0.05), (1.52, DECK_Y + 0.03, 0.50), (1.52, DECK_Y + 0.40, 0.50), 0.065, seg=14)
+    d.cyl(D, DARK, (1.52, DECK_Y + 0.40, 0.50), (1.52, DECK_Y + 0.47, 0.50), 0.028, seg=8)
+    d.span(S, STEEL, (1.445, DECK_Y + 0.20, 0.435), (1.595, DECK_Y + 0.225, 0.565))
+    # the front stack: heat shield slots, clamps
+    SX, SZ = STACK_F
+    for y in (DECK_Y + 0.06, DECK_Y + 0.50):
+        d.cyl(S, STEEL, (SX, y, SZ), (SX, y + 0.03, SZ), 0.178, seg=16)
+    d.cyl(S, STEEL, (SX, DECK_Y + 0.62, SZ), (SX, DECK_Y + 0.66, SZ), 0.088, seg=14)
+    for i in range(12):
+        a = 2 * math.pi * i / 12
+        d.span(S, STEEL, (SX + 0.175 * math.cos(a) - 0.008, DECK_Y + 0.14, SZ + 0.175 * math.sin(a) - 0.008),
+               (SX + 0.175 * math.cos(a) + 0.008, DECK_Y + 0.44, SZ + 0.175 * math.sin(a) + 0.008))
+    # -- the cab: rounded rubber round every pane, the door's hinges, handle and grab bar, wipers, mirrors --
+    c = CAB
+    xm, zm, ym, gh = (c["x0"] + c["x1"]) / 2, (c["z0"] + c["z1"]) / 2, (c["sill"] + c["eave"]) / 2, c["eave"] - c["sill"]
+    wd = c["x1"] - c["x0"]
+    ring_pane(d, D, DARK, (xm, ym, c["z1"] + 0.004), (0, 0, 1), (0, 1, 0), wd - 0.14, gh - 0.04, 0.12, 0.035, 0.03)
+    ring_pane(d, D, DARK, (xm, ym, c["z0"] - 0.004), (0, 0, -1), (0, 1, 0), wd - 0.14, gh - 0.04, 0.12, 0.035, 0.03)
+    zd = c["z0"] + 0.63                                               # the door post
+    for sx, x in ((1, c["x1"] + 0.004), (-1, c["x0"] - 0.004)):
+        for za, zb in ((c["z0"] + 0.09, zd - 0.04), (zd + 0.04, c["z1"] - 0.09)):
+            ring_pane(d, D, DARK, (x, ym, (za + zb) / 2), (float(sx), 0, 0), (0, 1, 0), zb - za, gh - 0.04, 0.10, 0.032, 0.03)
+    X = c["x1"]
+    for y in (c["sill"] - 0.02, 2.98, 3.44):
+        d.cyl(S, STEEL, (X + 0.03, y - 0.05, zd), (X + 0.03, y + 0.05, zd), 0.018, seg=8)
+        d.span(S, STEEL, (X, y - 0.035, zd - 0.05), (X + 0.02, y + 0.035, zd + 0.05))
+    hose(d, [(X + 0.01, 2.68, zd + 0.13), (X + 0.08, 2.72, zd + 0.13), (X + 0.08, 3.28, zd + 0.13), (X + 0.01, 3.32, zd + 0.13)], 0.014, S, STEEL, 5, 8, False)
+    decal(d, (X + 0.002, c["sill"] - 0.09, c["z1"] - 0.30), (1, 0, 0), w=0.14, h=0.09)
+    # a second wiper, both with their blades
+    for x, lean in ((0.45, 0.10), (1.10, 0.10)):
+        z = c["z1"] + 0.035
+        d.cyl(D, DARK, (x, c["eave"] - 0.06, z - 0.02), (x, c["eave"] - 0.06, z + 0.02), 0.03, seg=10)
+        beam(d, D, DARK, (x, c["eave"] - 0.06, z + 0.01), (x + lean, c["eave"] - 0.46, z + 0.01), 0.014, 0.012)
+        beam(d, D, DARK, (x + lean - 0.05, c["eave"] - 0.26, z), (x + lean + 0.05, c["eave"] - 0.70, z), 0.016, 0.022)
+    # mirrors on both front corners of the frame: tube arms, a steel glass in a dark shell
+    R = ROPS
+    for sx, x in ((1, R["xl"][1]), (-1, R["xr"][0])):
+        hose(d, [(x, 3.36, R["zf"][1] - 0.03), (x + sx * 0.18, 3.38, R["zf"][1] + 0.06), (x + sx * 0.28, 3.24, R["zf"][1] + 0.08)], 0.013, T, W, 5, 8, False)
+        hose(d, [(x, 2.86, R["zf"][1] - 0.03), (x + sx * 0.18, 2.84, R["zf"][1] + 0.06), (x + sx * 0.28, 2.96, R["zf"][1] + 0.08)], 0.013, T, W, 5, 8, False)
+        d.box(D, DARK, (x + sx * 0.28, 3.10, R["zf"][1] + 0.08), (0.09, 0.17, 0.022))
+        d.box(S, STEEL, (x + sx * 0.28, 3.10, R["zf"][1] + 0.057), (0.078, 0.155, 0.003))
+    # -- the rollover frame: its corners cut across as the photos, gusset plates, foot flanges --
+    top = R["top"]
+    xr, xl = sum(R["xr"]) / 2, sum(R["xl"]) / 2
+    zf, zb = sum(R["zf"]) / 2, sum(R["zb"]) / 2
+    for z in (zf, zb):
+        for x, s in ((xr, 1), (xl, -1)):
+            beam(d, P, W, (x, top - 0.40, z), (x + s * 0.32, top - 0.04, z), 0.09, 0.09)
+    for x in (xr, xl):
+        for z, s in ((zf, -1), (zb, 1)):
+            beam(d, P, W, (x, top - 0.40, z), (x, top - 0.04, z + s * 0.32), 0.09, 0.09)
+            d.span(P, W, (x - 0.11, DECK_Y, z - 0.11), (x + 0.11, DECK_Y + 0.03, z + 0.11))
+            bolts(d, [(x + a * 0.08, DECK_Y + 0.03, z + b * 0.08) for a in (1, -1) for b in (1, -1)], (0, 1, 0), 0.018)
+    for z in (zb + 0.35, (zf + zb) / 2, zf - 0.35):                    # ribs across the canopy
+        d.span(P, W, (xr - 0.05, top + 0.08, z - 0.03), (xl + 0.05, top + 0.10, z + 0.03))
+    for x in (xr + 0.12, xl - 0.12):                                  # lifting eyes, and lamps looking back
+        hose(d, [(x - 0.05, top + 0.08, zb + 0.10), (x - 0.04, top + 0.17, zb + 0.10), (x + 0.04, top + 0.17, zb + 0.10), (x + 0.05, top + 0.08, zb + 0.10)], 0.013, S, STEEL, 4, 6, False)
+        d.box(D, DARK, (x, top - 0.18, zb - 0.10), (0.085, 0.06, 0.045))
+        d.box(L, LAMP, (x, top - 0.18, zb - 0.147), (0.07, 0.045, 0.004))
+    # the beacon, caged, the air horns and an aerial
+    bx_, bz_ = xl - 0.25, zb + 0.30
+    d.cyl(D, DARK, (bx_, top + 0.08, bz_), (bx_, top + 0.12, bz_), 0.085, seg=16)
+    d.cyl(L, (1.0, 0.50, 0.05), (bx_, top + 0.12, bz_), (bx_, top + 0.25, bz_), 0.065, seg=16)
+    for i in range(4):
+        a = math.pi / 4 + math.pi * i / 2
+        q = lambda r, y: (bx_ + r * math.cos(a), top + y, bz_ + r * math.sin(a))
+        hose(d, [q(0.10, 0.08), q(0.10, 0.22), q(0.05, 0.29), (bx_, top + 0.30, bz_)], 0.007, S, STEEL, 4, 6, False)
+    for i, ln in enumerate((0.36, 0.28)):
+        hx = xr + 0.42 + 0.13 * i
+        d.cyl(S, STEEL, (hx, top + 0.15, zf - ln), (hx, top + 0.15, zf - 0.06), 0.022, seg=10)
+        d.cyl(S, STEEL, (hx, top + 0.15, zf - 0.06), (hx, top + 0.15, zf + 0.02), 0.045, seg=14)
+        d.span(S, STEEL, (hx - 0.015, top + 0.08, zf - ln + 0.04), (hx + 0.015, top + 0.15, zf - ln + 0.08))
+    d.cyl(D, DARK, (xr + 0.10, top + 0.08, zf - 0.55), (xr + 0.10, top + 0.75, zf - 0.55), 0.006, seg=6)
+    # -- the hitch tower: gusset webs, bolts round the kingpin's cap, grease points, a decal --
+    ky = HITCH[1] + 0.78
+    bolts(d, round_bolts((0.0, ky, -0.25), (0, 1, 0), 0.19, 8), (0, 1, 0), 0.022, 0.022)
+    for sx in (1, -1):
+        for y in (1.55, 2.05, 2.50):
+            d.span(P, W, (min(sx * 0.50, sx * 0.53), y, -0.50), (max(sx * 0.50, sx * 0.53), y + 0.05, 0.32))
+        grease(d, (sx * 0.53, 2.35, -0.30), (float(sx), 0, 0))
+        decal(d, (sx * 0.502, 2.28, 0.10), (float(sx), 0, 0))
+        q = (sx * STEER_A[0], STEER_Y + 0.105, STEER_A[1])
+        bolts(d, [add(q, (0.08 * a, 0, -0.03)) for a in (1, -1)], (0, 1, 0), 0.018)
+
+
+def detail_goose(gn):
+    P, T, S, D = "paint", "trim", "steel", "dark"
+    d = Part("detail_gooseneck", HITCH, gn)
+    GC, R0, R1, GW = (2.20, -1.55), 0.80, 1.40, 0.52
+    # hoses over the arch in clamps, from the kingpin's swivel to the yoke
+    ky = HITCH[1] + 0.80
+    d.cyl(S, STEEL, (0.0, ky, -0.25), (0.0, ky + 0.10, -0.25), 0.13, seg=16)
+    for i in range(5):
+        x = -0.24 + 0.12 * i
+        pts = [(x * 0.35, ky + 0.06, -0.25)] + [(x, *arc_pt(*GC, R1 + 0.075 + 0.10 * (a == 50), a)) for a in (50, 36, 20, 4, -12, -28, -42)]
+        hose(d, pts + [(x, 3.02, -2.80)], 0.026 if i % 2 else 0.021, n=3)
+    for a in (34, 10, -14, -38):
+        y, z = arc_pt(*GC, R1 + 0.075, a)
+        t = math.radians(a)
+        up, fw = (0.0, math.cos(t), math.sin(t)), (0.0, -math.sin(t), math.cos(t))
+        d.box(S, STEEL, (0.0, y, z), (0.31, 0.036, 0.024), ((1, 0, 0), up, cross((1, 0, 0), up)))
+        bolts(d, [add((s * 0.285, y, z), mul(up, 0.036)) for s in (1, -1)], up, 0.016)
+    for sx in (1, -1):
+        n = (float(sx), 0.0, 0.0)
+        X = sx * (GW + 0.002)
+        # the name along the arch, a letter at a time
+        text, step = "BIG DIG", 11.6
+        for k, ch in enumerate(text):
+            a = 19.0 + (3 - k) * step * sx
+            t = math.radians(a)
+            text_on(d, T, ch, (X, *arc_pt(*GC, 1.10, a)), n, (0.0, math.cos(t), math.sin(t)), 0.33, 0.34)
+        # bolts by the flanges, the arch's foot plate, the yoke's gussets
+        bolts(d, [(X, *arc_pt(*GC, r, a)) for r in (R0 + 0.06, R1 - 0.05) for a in range(-54, 92, 12)], n, 0.015, 0.012)
+        decal(d, (sx * 0.623, 3.20, -2.42), n)
+        d.box(P, W, (sx * 0.76, 2.78, -2.53), (0.14, 0.09, 0.03), zrot_axes(sx * 30))
+        d.box(P, W, (sx * 1.30, 2.845, -2.53), (0.50, 0.02, 0.17))
+        # the apron's valve cylinders standing on the yoke's front, as the real one's twin rams
+        cx, cz = sx * 0.76, -2.18
+        d.cyl(T, W, (cx, 2.46, cz), (cx, 3.24, cz), 0.085, seg=18)
+        d.cyl(S, STEEL, (cx, 3.24, cz), (cx, 3.28, cz), 0.095, seg=18)
+        d.cyl(S, STEEL, (cx, 3.28, cz), (cx, 3.46, cz), 0.045, seg=12)
+        d.cyl(S, STEEL, (cx - 0.07, 3.48, cz), (cx + 0.07, 3.48, cz), 0.055, seg=12)
+        for s in (-0.10, 0.10):
+            d.span(P, W, (cx + s - 0.014, 3.20, -2.34), (cx + s + 0.014, 3.56, cz + 0.06))
+        d.span(S, STEEL, (cx - 0.10, 2.60, -2.34), (cx + 0.10, 2.66, cz + 0.04))
+        hose(d, [(cx, 2.52, cz + 0.08), (cx + sx * 0.10, 2.50, cz + 0.16), (cx + sx * 0.24, 2.76, cz + 0.06), (cx + sx * 0.30, 2.94, -2.335)], 0.018)
+        hose(d, [(cx, 3.18, cz + 0.08), (cx + sx * 0.12, 3.20, cz + 0.15), (cx + sx * 0.26, 3.16, cz + 0.02), (cx + sx * 0.30, 3.12, -2.335)], 0.018)
+        # the draft arms: a brown wear plate along the outside, round pin caps with their bolts, grease points
+        AX = 1.83
+        curve_beam(d, WEAR, W, (sx * (AX + 0.085), 2.95, -2.62), (sx * (AX + 0.085), 2.00, -3.12), (sx * (AX + 0.085), 1.12, -4.30),
+                   0.045, 0.045, 0.30, 0.17, n=14)
+        for c, r in (((sx * (AX + 0.09), 3.05, -2.52), 0.20), ((sx * (AX + 0.09), TRUN[1], TRUN[2]), 0.23)):
+            d.cyl(P, W, c, add(c, (sx * 0.035, 0, 0)), r, seg=28)
+            d.cyl(S, STEEL, add(c, (sx * 0.035, 0, 0)), add(c, (sx * 0.055, 0, 0)), r * 0.45, seg=20)
+            bolts(d, round_bolts(add(c, (sx * 0.035, 0, 0)), n, r * 0.76, 10), n, 0.018, 0.014)
+            grease(d, add(c, (sx * 0.055, 0, 0)), n)
+        # hoses along the yoke and down the arm, clamped
+        ys = [bez((0, 3.05, -2.52), (0, 2.00, -3.10), (0, TRUN[1], TRUN[2]), t) for t in (0.10, 0.28, 0.46, 0.62)]
+        for j in range(2):
+            off = 0.03 + 0.05 * j
+            hose(d, [(sx * 0.62, 3.34 + off, -2.50), (sx * 1.20, 3.34 + off, -2.52), (sx * (AX - 0.02), 3.36 + off, -2.60)]
+                 + [(sx * (AX - 0.03 + 0.05 * j), p[1] + 0.20, p[2] - 0.20) for p in ys[:3]] + [(sx * (AX - 0.03 + 0.05 * j), ys[3][1] + 0.10, ys[3][2] - 0.10)], 0.018, n=5)
+        for x in (0.85, 1.45):
+            d.span(S, STEEL, (min(sx * (x - 0.025), sx * (x + 0.025)), 3.31, -2.58), (max(sx * (x - 0.025), sx * (x + 0.025)), 3.46, -2.44))
+
+
+def detail_bowl(bw):
+    P, T, S, D = "paint", "trim", "steel", "dark"
+    d = Part("detail_bowl", TRUN, bw)
+    for sx in (1, -1):
+        n = (float(sx), 0.0, 0.0)
+        side = lambda x0, x1: tuple(sorted((sx * x0, sx * x1)))
+        X = BOWL_X
+        # stepped rails along the side, a brown wear strip along the foot
+        for y, h, o in ((2.36, 0.10, 0.05), (1.98, 0.06, 0.035), (1.16, 0.08, 0.05)):
+            a, b = side(X, X + o)
+            d.span(P, W, (a, y - h / 2, BOWL_BACK + 0.02), (b, y + h / 2, -3.62 if y > 1.5 else -3.30))
+        a, b = side(X + 0.03, X + 0.055)
+        d.span(WEAR, W, (a, FLOOR_Y + 0.02, BOWL_BACK), (b, FLOOR_Y + 0.30, -3.50))
+        bolts(d, [(sx * (X + 0.055), FLOOR_Y + y, -3.64 - 0.29 * i) for i in range(13) for y in (0.08, 0.24)], n, 0.016, 0.012)
+        # weld beads under the rails and by the ribs
+        for y in (2.655, 1.49, 1.61):
+            d.cyl(S, STEEL, (sx * (X + 0.004), y - 0.10 * (y > 2), BOWL_BACK), (sx * (X + 0.004), y - 0.10 * (y > 2), -3.60), 0.009, seg=6, caps=False)
+        # the side cutting plate at the front corner, bolted on
+        a, b = side(X, X + 0.045)
+        prism_yz(d, S, STEEL, [(0.52, -3.02), (1.42, -3.02), (1.34, -3.24), (0.52, -3.44)], a, b)
+        bolts(d, [(sx * (X + 0.045), y, z) for y, z in ((0.62, -3.10), (0.62, -3.32), (0.88, -3.10), (0.88, -3.26), (1.14, -3.10), (1.32, -3.10))], n, 0.024, 0.016, D, DARK)
+        # the reinforcing plate round the trunnion
+        d.cyl(P, W, (sx * X, TRUN[1], TRUN[2]), (sx * (X + 0.075), TRUN[1], TRUN[2]), 0.34, seg=28)
+        bolts(d, round_bolts((sx * (X + 0.075), TRUN[1], TRUN[2]), n, 0.285, 12), n, 0.020, 0.014)
+        # the pair of long rams along the side with their brackets, glands, pins and hoses
+        for y, z0, z1 in ((2.17, -6.45, -5.10), (1.80, -6.25, -4.95)):
+            cx = sx * (X + 0.145)
+            d.cyl(P, W, (cx, y, z0), (cx, y, z1), 0.082, seg=18)
+            d.cyl(S, STEEL, (cx, y, z1 - 0.03), (cx, y, z1 + 0.05), 0.095, seg=18)
+            d.cyl(T, W, (cx, y, z0 - 0.03), (cx, y, z0 + 0.05), 0.095, seg=18)
+            d.cyl(S, STEEL, (cx, y, z1), (cx, y, z1 + 0.62), 0.045, seg=14)
+            for z, r in ((z0 - 0.10, 0.075), (z1 + 0.68, 0.075)):
+                d.cyl(S, STEEL, (cx, y - 0.09, z), (cx, y + 0.09, z), 0.036, seg=12)
+                d.cyl(T, W, (cx, y - 0.05, z), (cx, y + 0.05, z), r, seg=16)
+                a, b = side(X, X + 0.19)
+                for dy in (-0.085, 0.065):
+                    d.span(T, W, (a, y + dy, z - 0.09), (b, y + dy + 0.02, z + 0.09))
+                grease(d, (cx, y + 0.09, z), (0, 1, 0))
+            for z in (z0 + 0.12, z1 - 0.12):
+                hose(d, [(cx, y + 0.08, z), (cx + sx * 0.02, y + 0.155, z + 0.03), (sx * (X + 0.09), y + 0.165, z - 0.18), (sx * (X + 0.075), 2.45, -5.95)], 0.016, n=5)
+        # supply lines along under the top rail, in clips
+        for j in range(3):
+            y = 2.44 + 0.045 * j
+            hose(d, [(sx * (X + 0.075), y, BOWL_BACK + 0.10), (sx * (X + 0.075), y, -5.4), (sx * (X + 0.075), y, -3.75), (sx * (X + 0.10), y + 0.08, -3.42), (sx * 1.40, y + 0.20, -3.28)], 0.015, n=2)
+        for z in (-6.95, -6.20, -5.40, -4.60, -3.85):
+            a, b = side(X, X + 0.105)
+            d.span(S, STEEL, (a, 2.41, z - 0.02), (b, 2.56, z + 0.02))
+        # lifting eyes on the rail, decals, reflectors, the size in block letters
+        for z in (-3.75, -6.90):
+            hose(d, [(sx * 1.55, SIDE_TOP + 0.05, z - 0.07), (sx * 1.55, SIDE_TOP + 0.17, z - 0.05), (sx * 1.55, SIDE_TOP + 0.17, z + 0.05), (sx * 1.55, SIDE_TOP + 0.05, z + 0.07)], 0.018, S, STEEL, 4, 8, False)
+        decal(d, (sx * (X + 0.003), 1.34, -3.62), n, w=0.20, h=0.14)
+        decal(d, (sx * (X + 0.003), 1.36, -6.05), n, w=0.20, h=0.14)
+        text_on(d, T, "BD 24", (sx * (X + 0.004), 1.355, -5.25), n, (0, 1, 0), 0.155, 0.34)
+        for z in (-3.95, -5.40, -6.62):
+            reflector(d, (sx * (X + 0.054), 2.36, z), n)
+        # -- behind it: the fender's braces, its lip's bolts, the mud flap, the drive hubs --
+        for a in (-70.0, -10.0, 38.0):
+            y, z = arc_pt(HUB_Y, REAR_Z, FENDER_R - 0.10, a)
+            beam(d, T, W, (sx * 0.80, y - 0.02, z), (sx * 1.64, y, z), 0.05, 0.05)
+        bolts(d, [(sx * 1.70, *arc_pt(HUB_Y, REAR_Z, FENDER_R - 0.09, a)) for a in range(-76, 46, 12)], n, 0.014, 0.010)
+        y, z = arc_pt(HUB_Y, REAR_Z, FENDER_R - 0.05, -80.0)
+        a, b = side(0.90, 1.62)
+        d.span(D, DARK, (a, y - 0.62, z - 0.012), (b, y + 0.04, z + 0.012))
+        d.cyl(T, W, (sx * 0.30, HUB_Y, REAR_Z), (sx * 0.86, HUB_Y, REAR_Z), 0.23, seg=18)
+        bolts(d, round_bolts((sx * 0.84, HUB_Y, REAR_Z), n, 0.19, 10), n, 0.018, 0.03)
+        a, b = side(0.90, 1.60)
+        tread(d, a, b, -8.20, -7.46, DECK_Y + 0.004)
+    # the ladder's anti-slip treads
+    for y in (0.60, 0.95, 1.30, 1.65, 1.98, 2.32):
+        d.span(S, STEEL, (1.64, y + 0.018, -7.06), (1.80, y + 0.026, -6.74))
+        for i in range(5):
+            d.span(D, DARK, (1.65, y + 0.026, -7.03 + 0.06 * i), (1.79, y + 0.034, -7.015 + 0.06 * i))
+
+
+def detail_rear_engine(bw):
+    """The rear engine, seen through the hood's open sides: a V-block, its heads and covers, the blower on top, the
+    exhaust manifolds and pipes; the fan and mesh at the back; the hood's rails, hinges and latches; the push block."""
+    P, T, S, D, L = "paint", "trim", "steel", "dark", "lamp"
+    d = Part("detail_rear", TRUN, bw)
+    Z0, Z1 = BAY
+    d.span(ENGINE, W, (-0.34, 1.55, Z0 + 0.10), (0.34, 2.18, Z1 - 0.10))     # block
+    d.cyl(ENGINE, W, (0, 1.90, Z0 - 0.02), (0, 1.90, Z0 + 0.10), 0.36, seg=24)   # flywheel housing
+    d.cyl(D, DARK, (0, 1.90, Z1 - 0.10), (0, 1.90, Z1 - 0.04), 0.20, seg=20)     # crank pulley
+    for sx in (1, -1):
+        n = (float(sx), 0.0, 0.0)
+        ax = zrot_axes(-sx * 28)
+        hc = (sx * 0.38, 2.34, (Z0 + Z1) / 2)
+        d.box(ENGINE, W, hc, (0.13, 0.20, 0.58), ax)                         # head
+        cc = add(hc, mul(ax[1], 0.25))
+        d.box(S, STEEL, cc, (0.115, 0.055, 0.57), ax)                        # valve cover, ribbed
+        for i in range(9):
+            d.box(S, STEEL, add(cc, add(mul(ax[1], 0.058), (0, 0, -0.52 + 0.13 * i))), (0.10, 0.008, 0.014), ax)
+        for z in (-0.36, 0.0, 0.36):
+            q = add(cc, add(mul(ax[1], 0.055), (0, 0, z)))
+            d.cyl(D, DARK, q, add(q, mul(ax[1], 0.03)), 0.022, seg=8)
+        # the exhaust manifold: four ports into a log, a pipe up and over to the muffler
+        for i in range(4):
+            z = Z0 + 0.28 + 0.28 * i
+            hose(d, [(sx * 0.46, 2.26, z), (sx * 0.58, 2.28, z), (sx * 0.635, 2.36, z + 0.03)], 0.046, RUST, W, 4, 10, False)
+            d.box(RUST, W, (sx * 0.50, 2.265, z), (0.014, 0.065, 0.075))
+        d.cyl(RUST, W, (sx * 0.64, 2.40, Z0 + 0.18), (sx * 0.64, 2.40, Z1 - 0.18), 0.066, seg=14)
+        hose(d, [(sx * 0.64, 2.40, Z1 - 0.20), (sx * 0.62, 2.50, Z1 - 0.08), (sx * 0.30 - 0.15, 2.76, Z1 - 0.10), (-0.42, 2.80, -7.75)], 0.055, RUST, W, 6, 12, False)
+        # the injector lines, coolant pipe, a filter pair, the oil filler
+        for i in range(4):
+            z = Z0 + 0.24 + 0.28 * i
+            hose(d, [(sx * 0.16, 2.58, z), (sx * 0.30, 2.70, z + 0.02), (sx * 0.42, 2.58, z + 0.04)], 0.010, S, STEEL, 5, 6, False)
+        hose(d, [(sx * 0.70, 2.62, Z0 - 0.02), (sx * 0.70, 2.64, -8.55), (sx * 0.68, 2.66, -8.10), (sx * 0.52, 2.70, Z1 - 0.06)], 0.030, D, DARK, 5, 10, False)
+        for z in (Z1 - 0.40, Z1 - 0.24):
+            d.cyl(L, (0.92, 0.92, 0.88), (sx * 0.62, 1.86, z), (sx * 0.62, 2.12, z), 0.06, seg=14)
+            d.cyl(ENGINE, W, (sx * 0.62, 2.12, z), (sx * 0.62, 2.17, z), 0.068, seg=14)
+        # the hood's frame round the bay: a post in the middle, hinges, latches, a rail along the roof, a decal
+        X = sx * 0.82
+        d.span(P, W, (min(X, X - sx * 0.04), 1.55, -8.345), (max(X, X - sx * 0.04), 2.80, -8.295))
+        ring_pane(d, T, W, (X + sx * 0.004, 2.18, (Z0 + Z1) / 2), n, (0, 1, 0), Z1 - Z0 + 0.04, 1.28, 0.08, 0.030, 0.014, 4)
+        for z in (-8.85, -8.32, -7.80):
+            d.cyl(S, STEEL, (X + sx * 0.012, 2.845, z - 0.06), (X + sx * 0.012, 2.845, z + 0.06), 0.017, seg=8)
+        for z in (-9.30, -7.45):
+            d.box(S, STEEL, (X + sx * 0.018, 2.62, z), (0.014, 0.05, 0.022))
+            d.box(D, DARK, (X + sx * 0.006, 2.62, z), (0.008, 0.075, 0.045))
+        decal(d, (X + sx * 0.002, 2.76, -9.30), n)
+        pts = [(sx * 0.70, 2.96, -9.35), (sx * 0.70, 3.20, -9.32), (sx * 0.70, 3.20, -8.60), (sx * 0.70, 3.20, -8.00), (sx * 0.70, 3.20, -7.38), (sx * 0.70, 2.96, -7.35)]
+        for a, b in zip(pts, pts[1:]):
+            d.cyl(P, W, a, b, 0.018, seg=8)
+        for z in (-8.67, -8.02):
+            d.cyl(P, W, (sx * 0.70, 2.96, z), (sx * 0.70, 3.20, z), 0.016, seg=8)
+    # the blower between the heads, its cover and bolts, the intake pipe to the air cleaner
+    d.span(ENGINE, W, (-0.17, 2.18, Z0 + 0.22), (0.17, 2.62, Z1 - 0.22))
+    d.span(S, STEEL, (-0.15, 2.62, Z0 + 0.26), (0.15, 2.68, Z1 - 0.26))
+    bolts(d, [(sx * 0.125, 2.68, Z0 + 0.32 + 0.15 * i) for sx in (1, -1) for i in range(6)], (0, 1, 0), 0.014)
+    hose(d, [(0.0, 2.66, -7.98), (0.10, 2.78, -7.90), (0.34, 2.82, -7.78), (0.42, 2.98, -7.75)], 0.075, D, DARK, 5, 12, False)
+    d.cyl(S, STEEL, (0.30, 1.78, Z1 - 0.34), (0.30, 1.78, Z1 - 0.08), 0.10, seg=16)      # alternator
+    # the stack: a taller pipe in a heat shield, its cap (the photos' mushroom), and clamps
+    SX, SZ, ST = -0.42, -7.75, RY1 + 0.62
+    d.cyl(RUST, W, (SX, ST, SZ), (SX, 4.12, SZ), 0.078, seg=16)
+    d.cyl(D, DARK, (SX, 4.12, SZ), (SX, 4.17, SZ), 0.11, seg=18)
+    d.cyl(D, DARK, (SX, 4.20, SZ), (SX, 4.25, SZ), 0.15, seg=20)
+    for i in range(6):
+        a = 2 * math.pi * i / 6
+        d.cyl(D, DARK, (SX + 0.09 * math.cos(a), 4.16, SZ + 0.09 * math.sin(a)), (SX + 0.09 * math.cos(a), 4.21, SZ + 0.09 * math.sin(a)), 0.010, seg=6)
+    for y in (RY1 + 0.18, RY1 + 0.54, 3.86):
+        r = 0.168 if y < ST else 0.088
+        d.cyl(S, STEEL, (SX, y, SZ), (SX, y + 0.03, SZ), r, seg=18)
+    # the hood's roof: a radiator cap, the coolant tank, lifting eyes
+    d.cyl(S, STEEL, (0.0, RY1 + 0.14, -9.38), (0.0, RY1 + 0.20, -9.38), 0.07, seg=14)
+    d.span(P, W, (-0.30, RY1 + 0.14, -9.18), (0.30, RY1 + 0.24, -8.86))
+    d.cyl(D, DARK, (0.18, RY1 + 0.24, -9.02), (0.18, RY1 + 0.29, -9.02), 0.045, seg=12)
+    # the back: the fan in its shroud, the mesh, the name on the header, a camera and lamps
+    zc = RZ0 - 0.10
+    fan("fan_rear", (0.0, (1.12 + RY1 + 0.04) / 2, zc - 0.075), 0.60, d, 10)
+    grille(d, zc - 0.125, -1, 1.14, RY1 + 0.02, 0.68, 20, 24)
+    text_on(d, "paint:label", "BIG DIG", (0.0, RY1 + 0.115, zc - 0.004), (0, 0, -1), (0, 1, 0), 0.065)
+    for sx in (1, -1):
+        d.cyl(D, DARK, (sx * 0.77, RY1 - 0.10, zc), (sx * 0.77, RY1 - 0.10, zc - 0.06), 0.075, seg=16)
+        d.cyl(L, LAMP, (sx * 0.77, RY1 - 0.10, zc - 0.06), (sx * 0.77, RY1 - 0.10, zc - 0.07), 0.060, seg=16)
+        bolts(d, [(sx * 0.79, y, zc) for y in (1.10, 1.50, 1.90, 2.30)], (0, 0, -1), 0.016)
+    d.box(D, DARK, (0.0, 1.72, -10.40), (0.05, 0.12, 0.05))
+    d.box(D, DARK, (0.0, 1.88, -10.44), (0.07, 0.045, 0.06), tilt_axes(-20))
+    # the push block: hazard stripes, bolts round the plate, gussets, a number plate, steps up
+    zp = -10.532
+    hazard(d, -0.93, 0.93, 1.50, 1.63, zp, -1)
+    hazard(d, -0.93, 0.93, 0.78, 0.91, zp, -1)
+    bolts(d, [(x, y, -10.53) for x in (-0.55, -0.18, 0.18, 0.55) for y in (0.99, 1.43)], (0, 0, -1), 0.034, 0.02, D, DARK)
+    d.box(L, (0.92, 0.92, 0.88), (0.0, 1.21, -10.535), (0.20, 0.065, 0.004))
+    text_on(d, D, "BD 24", (0.0, 1.21, -10.541), (0, 0, -1), (0, 1, 0), 0.08, 0.26, 0.002)
+    for sx in (1, -1):
+        for z in (-10.25, -9.95):
+            d.box(T, W, (sx * 0.92, 1.20, z), (0.025, 0.36, 0.03))
+        d.span(T, W, (min(sx * 0.95, sx * 1.30), 0.66, -9.94), (max(sx * 0.95, sx * 1.30), 0.70, -9.70))
+        for x in (0.97, 1.27):
+            d.span(T, W, (min(sx * x, sx * (x + 0.03)), 0.66, -9.84), (max(sx * x, sx * (x + 0.03)), 1.02, -9.80))
+        reflector(d, (sx * 0.78, 1.02, -10.536), (0, 0, -1), (0.9, 0.05, 0.03))
+
+
+def detail_front(ap):
+    """The apron's small finish: bolts, the wear plate along its lip, decals, reflectors."""
+    d = Part("detail_apron", APRON_AT, ap)
+    for (c, h, ax) in apron_boxes():
+        for x in (-1.40, -0.70, 0.0, 0.70, 1.40):
+            bolts(d, [add(add(c, (x, 0, 0)), add(mul(ax[1], h[1] * v), mul(ax[2], h[2]))) for v in (-0.8, 0.0, 0.8)], ax[2], 0.020, 0.014)
+    c, h, ax = apron_boxes()[0]
+    d.box(WEAR, W, add(c, add(mul(ax[1], -h[1] + 0.10), mul(ax[2], h[2] + 0.008))), (h[0], 0.10, 0.010), ax)
+    c, h, ax = apron_boxes()[1]
+    for sx in (1, -1):
+        decal(d, add(c, add((sx * 1.24, 0, 0), add(mul(ax[1], 0.20), mul(ax[2], h[2] + 0.003)))), ax[2], ax[1], 0.20, 0.14)
+        reflector(d, add(c, add((sx * 1.24, 0, 0), add(mul(ax[1], 0.36), mul(ax[2], h[2] + 0.006)))), ax[2])
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# v32: the scraper's own wheels, from the owner's photos: a rounded carcass with deep angled lugs wrapping over the
+# shoulders, a deep-dish rim with a rusty lock ring, the final drive's hub with its ring of studs. The rig file poses
+# each at its hub, each axle's right wheel first. Drawn only: the tyres' size and grip are the [wheels] table's.
+WHEELS = (("wheel_fr", -1, FRONT_Z), ("wheel_fl", 1, FRONT_Z), ("wheel_rr", -1, REAR_Z), ("wheel_rl", 1, REAR_Z))
+CARCASS = [(0.300, 0.530), (0.365, 0.560), (0.405, 0.640), (0.420, 0.740), (0.424, 0.820), (0.412, 0.900), (0.380, 0.965),
+           (0.320, 1.005), (0.200, 1.018), (0.0, 1.024)]             # (outboard of the wheel's middle, radius)
+LUGS, LUG_SWEEP = 22, 0.30             # lugs each side; how far round a lug's shoulder end trails its middle (rad)
+LUG_PATH = [(-0.02, 1.090, 0.050), (0.10, 1.090, 0.060), (0.22, 1.088, 0.072), (0.33, 1.078, 0.084), (0.398, 1.030, 0.090),
+            (0.430, 0.950, 0.088), (0.432, 0.880, 0.080)]            # (x, radius of its top, half width round the tyre)
+
+
+def lathe(part, mat, col, c, side, prof, s, seg=40, smooth=False):
+    """A profile [(outboard x, radius)] turned about the wheel's axle; it faces (dr, -dx) * s."""
+    ns = []
+    for (xa, ra), (xb, rb) in zip(prof, prof[1:]):
+        ln = math.hypot(xb - xa, rb - ra)
+        ns.append(((rb - ra) / ln * s, -(xb - xa) / ln * s))
+    pos, nrm, cols, idx = part.prim(mat)
+    for k, ((xa, ra), (xb, rb)) in enumerate(zip(prof, prof[1:])):
+        na = nb = ns[k]
+        if smooth:
+            na = ns[k] if k == 0 else tuple((p + q) / 2 for p, q in zip(ns[k - 1], ns[k]))
+            nb = ns[k] if k == len(ns) - 1 else tuple((p + q) / 2 for p, q in zip(ns[k], ns[k + 1]))
+        base = len(pos)
+        for i in range(seg):
+            a = 2 * math.pi * i / seg
+            for (x, r), n in (((xa, ra), na), ((xb, rb), nb)):
+                pos.append(sub(add(c, (side * x, r * math.cos(a), r * math.sin(a))), part.origin))
+                nrm.append(norm((side * n[0], n[1] * math.cos(a), n[1] * math.sin(a)))); cols.append(col)
+        for i in range(seg):
+            j = (i + 1) % seg
+            a0, b0, a1, b1 = base + 2 * i, base + 2 * i + 1, base + 2 * j, base + 2 * j + 1
+            tris = [t for t, r in (((a0, a1, b1), ra), ((a0, b1, b0), rb)) if r > 1e-6]
+            for t in tris:
+                g = cross(sub(pos[t[1]], pos[t[0]]), sub(pos[t[2]], pos[t[0]]))
+                m = add(add(nrm[t[0]], nrm[t[1]]), nrm[t[2]])
+                idx += list(t) if dot(g, m) > 0 else [t[0], t[2], t[1]]
+
+
+def carcass_r(x):
+    """The carcass's radius under a lug at x across the tread."""
+    x = abs(x)
+    for (xa, ra), (xb, rb) in zip(CARCASS[4:], CARCASS[5:]):
+        if xb <= x <= xa:
+            return ra + (rb - ra) * (x - xa) / (xb - xa)
+    return CARCASS[4][1]
+
+
+def wheel(name, side, z):
+    c = (side * TRACK / 2, HUB_Y, z)
+    w = Part(name, c)
+    TY, P, S, D, RU = "rubber", "paint", "steel", "dark", "paint:rust"
+    n = (float(side), 0.0, 0.0)
+    lathe(w, TY, W, c, side, CARCASS + [(-x, r) for x, r in CARCASS[-2::-1]], 1, seg=44, smooth=True)
+    at = lambda x, r, a: add(c, (x, r * math.cos(a), r * math.sin(a)))
+    # the lugs: each half's staggered against the other's, the shoulders trailing the middle as the machine drives ahead
+    for half in (1, -1):
+        for i in range(LUGS):
+            a0 = 2 * math.pi * (i + (0.5 if half < 0 else 0.0)) / LUGS
+            rows = []
+            for x, r, hw in LUG_PATH:
+                a = a0 - LUG_SWEEP * max(0.0, min(1.0, x / 0.40)) ** 0.85
+                low = min(r - 0.03, carcass_r(x) - 0.01) if x < 0.41 else r
+                xl = x if x < 0.41 else x - 0.05
+                rows.append([at(half * x, r, a - hw / 1.09), at(half * x, r, a + hw / 1.09),
+                             at(half * xl, low, a - (hw + 0.014) / 1.09), at(half * xl, low, a + (hw + 0.014) / 1.09)])
+            for p, q in zip(rows, rows[1:]):
+                mid = mul(add(add(p[0], p[1]), add(q[0], q[1])), 0.25)
+                core = mul(add(add(p[2], p[3]), add(q[2], q[3])), 0.25)
+                out = sub(mid, core)
+                quad_out(w, TY, W, p[0], p[1], q[1], q[0], out)
+                quad_out(w, TY, W, p[0], q[0], q[2], p[2], sub(p[0], p[1]))
+                quad_out(w, TY, W, p[1], q[1], q[3], p[3], sub(p[1], p[0]))
+            for p, q in ((rows[0], rows[1]), (rows[-1], rows[-2])):
+                quad_out(w, TY, W, p[0], p[1], p[3], p[2], sub(p[0], q[0]))
+    # the sidewall outside: two raised rings, the name and the size
+    for r in (0.615, 0.700):
+        x = 0.395 if r < 0.65 else 0.414
+        lathe(w, TY, W, c, side, [(x - 0.012, r - 0.012), (x + 0.008, r - 0.006), (x + 0.008, r + 0.006), (x, r + 0.012)], 1, seg=44)
+    for text, mid in (("BIG DIG", 0.0), ("33.5-33", math.pi)):
+        for k, ch in enumerate(text):
+            a = mid - side * (k - (len(text) - 1) / 2) * 0.135
+            u = (0.0, math.cos(a), math.sin(a))
+            text_on(w, "paint:sidewall", ch, add(add(c, (side * 0.4225, 0, 0)), mul(u, 0.775)), n, u, 0.10, 0.30, 0.005)
+    # the rim: a flange over the bead, the rusty lock ring, the lime dish down to the disc
+    lathe(w, P, W, c, side, [(0.295, 0.535), (0.330, 0.552), (0.346, 0.540), (0.340, 0.508), (0.310, 0.500)], -1, seg=40)
+    lathe(w, RU, W, c, side, [(0.310, 0.500), (0.318, 0.494), (0.318, 0.474), (0.300, 0.468)], -1, seg=40)
+    lathe(w, P, W, c, side, [(0.300, 0.468), (0.270, 0.452), (0.150, 0.425), (0.120, 0.400), (0.120, 0.330)], -1, seg=40)
+    # the final drive's hub: a flange with its studs, a stepped drum and a cap
+    lathe(w, RU, W, c, side, [(0.120, 0.330), (0.120, 0.315), (0.215, 0.310)], -1, seg=36)
+    lathe(w, P, W, c, side, [(0.215, 0.310), (0.225, 0.300), (0.225, 0.236), (0.300, 0.228), (0.322, 0.205), (0.328, 0.105),
+                             (0.345, 0.098), (0.348, 0.0)], -1, seg=36)
+    bolts(w, round_bolts(add(c, (side * 0.225, 0, 0)), n, 0.268, 24), n, 0.017, 0.034, RU, W)
+    bolts(w, round_bolts(add(c, (side * 0.120, 0, 0)), n, 0.366, 16, 0.1), n, 0.020, 0.040, S, STEEL)
+    bolts(w, round_bolts(add(c, (side * 0.326, 0, 0)), n, 0.160, 8), n, 0.012, 0.014, S, STEEL)
+    bolts(w, round_bolts(add(c, (side * 0.347, 0, 0)), n, 0.055, 3, 0.5), n, 0.012, 0.012, D, DARK)
+    # the valve stem, bent out from the dish
+    a = 0.6
+    hose(w, [at(side * 0.19, 0.440, a), at(side * 0.25, 0.415, a), at(side * 0.33, 0.420, a)], 0.009, S, STEEL, 3, 6, False)
+    w.cyl(D, DARK, at(side * 0.325, 0.420, a), at(side * 0.355, 0.422, a), 0.014, seg=6)
+    # the inside: the bead's flange and a plain dish to the axle
+    lathe(w, P, W, c, -side, [(0.295, 0.535), (0.335, 0.548), (0.335, 0.500), (0.110, 0.450), (0.090, 0.200)], -1, seg=28)
+    return w
+
+
+def rig_toml():
+    out = ["# Big Dig scraper rig (tools/build_scraper.py, v32): its own wheels at their hubs, each axle's right wheel first.", ""]
+    for i, (name, _, _) in enumerate(WHEELS):
+        out += ["[[road_wheel]]", 'part = "%s"' % name, "wheel = %d" % i, ""]
+    return "\n".join(out)
+
+
 def build_model():
     P, T, S, D, GL, L = "paint", "trim", "steel", "dark", "glass", "lamp"
 
@@ -484,9 +1246,6 @@ def build_model():
             tr.cyl(D, DARK, (sx * HEADLAMP_X, ly, HZ1 + 0.10), (sx * HEADLAMP_X, ly, HZ1 + 0.17), 0.105, seg=16)   # lamp rim
             tr.cyl(L, LAMP, (sx * HEADLAMP_X, ly, HZ1 + 0.17), (sx * HEADLAMP_X, ly, HZ1 + 0.19), 0.085, seg=16)   # lens
     tr.span(D, DARK, (-0.66, 1.12, HZ1 + 0.10), (0.66, HY1 + 0.04, HZ1 + 0.14))   # core, set in
-    for i in range(11):
-        x = -0.60 + 0.12 * i
-        tr.span(T, W, (x - 0.02, 1.12, HZ1 + 0.10), (x + 0.02, HY1 + 0.04, HZ1 + 0.20))   # grille bars
     for y in (1.12, HY1 + 0.04):
         tr.span(T, W, (-0.70, y - 0.04, HZ1 + 0.10), (0.70, y + 0.04, HZ1 + 0.21))        # grille frame, top and bottom
     tr.span(T, W, (-1.05, 0.70, HZ1 + 0.10), (1.05, 1.05, HZ1 + 0.32))  # front bumper
@@ -500,8 +1259,11 @@ def build_model():
         tube_arc(tr, P, W, sx * 1.70, HUB_Y, FRONT_Z, FR - 0.03, -60.0, 80.0, 0.05)             # v29: its rolled outer lip
         tube_arc(tr, T, W, sx * 0.81, HUB_Y, FRONT_Z, FR - 0.04, -60.0, 0.0, 0.03, n=8)         # and inner edge
         tr.span(P, W, (x0, DECK_Y - 0.08, FRONT_Z), (x1, DECK_Y, HZ1))                          # deck ahead of the tyre
+        o0, o1 = sorted((sx * 1.64, sx * 1.715))
+        tr.span(T, W, (o0, DECK_Y - 0.16, FRONT_Z), (o1, DECK_Y + 0.01, HZ1 + 0.01))            # deck edge flange
+        o0, o1 = sorted((sx * 1.00, sx * 1.66))
+        tr.span(P, W, (o0, 1.20, HZ1 - 0.06), (o1, DECK_Y - 0.08, HZ1 - 0.01))                  # v31: front panel beside the radiator
         o0, o1 = sorted((sx * 1.64, sx * 1.70))
-        tr.span(T, W, (o0, DECK_Y - 0.16, FRONT_Z), (o1, DECK_Y + 0.01, HZ1))                   # deck edge flange
         tr.span(P, W, (o0, 1.20, FRONT_Z + 1.20), (o1, DECK_Y - 0.08, HZ1))                     # side panel ahead of the tyre
         i0_, i1_ = sorted((sx * HX, sx * 0.80))
         tr.span(T, W, (i0_, 1.20, FRONT_Z + 1.20), (i1_, DECK_Y - 0.08, FRONT_Z + 1.30))        # inner fender wall
@@ -523,19 +1285,15 @@ def build_model():
     tr.span(S, STEEL, (c["x1"] + 0.01, 2.86, z0 + 0.16), (c["x1"] + 0.05, 2.90, z0 + 0.28))      # door handle
     tr.span(P, W, (c["x0"] - 0.12, c["eave"], z0 - 0.14), (c["x1"] + 0.12, c["eave"] + 0.12, z1 + 0.16))  # roof
     tr.span(T, W, (c["x0"] - 0.13, c["eave"] - 0.03, z0 - 0.15), (c["x1"] + 0.13, c["eave"] + 0.01, z1 + 0.17))  # drip rail
-    tr.span(D, DARK, (0.45, c["eave"] - 0.10, z1 - 0.02), (0.48, c["eave"] - 0.02, z1 + 0.02))  # wiper motor
-    tr.span(D, DARK, (0.43, 2.70, z1 - 0.01), (0.46, 3.20, z1 + 0.02))                           # wiper arm
     for x in (c["x0"] + 0.15, c["x1"] - 0.15):
         tr.cyl(D, DARK, (x, c["eave"] + 0.12, z1 + 0.05), (x, c["eave"] + 0.12, z1 + 0.17), 0.07, seg=12)  # work lamps
         tr.cyl(L, LAMP, (x, c["eave"] + 0.12, z1 + 0.17), (x, c["eave"] + 0.12, z1 + 0.18), 0.055, seg=12)
-    tr.span(T, W, (c["x1"] + 0.02, 3.05, z1 - 0.06), (c["x1"] + 0.30, 3.08, z1 - 0.02))          # mirror arm
-    tr.span(D, DARK, (c["x1"] + 0.24, 2.90, z1 - 0.08), (c["x1"] + 0.34, 3.18, z1 - 0.02))       # mirror
     # the climb up: a ladder on the front left corner to the deck ahead of the cab, a handrail along the deck's edge
     LZ = HZ1 + 0.06
     for x in (1.12, 1.48):
         tr.span(T, W, (x - 0.025, 0.45, LZ - 0.03), (x + 0.025, DECK_Y + 0.95, LZ + 0.03))       # ladder stile / rail post
     for y in (0.60, 0.95, 1.30, 1.65, 1.98):
-        tr.span(S, STEEL, (1.12, y - 0.02, LZ - 0.03), (1.48, y + 0.02, LZ + 0.03))               # rungs
+        tr.span(S, STEEL, (1.12, y - 0.02, LZ - 0.026), (1.48, y + 0.02, LZ + 0.026))               # rungs
     for z in (z0 + 0.05, (z0 + z1) / 2, LZ):
         tr.span(T, W, (1.60, DECK_Y, z - 0.025), (1.65, DECK_Y + 0.95, z + 0.025))                # handrail posts
     tr.span(T, W, (1.60, DECK_Y + 0.92, z0), (1.65, DECK_Y + 0.96, LZ + 0.03))                   # handrail
@@ -576,7 +1334,7 @@ def build_model():
     annulus_yz(gn, P, W, GC[0], GC[1], GR0, GR1, -60.0, 95.0, -GW, GW, n=30)
     annulus_yz(gn, T, W, GC[0], GC[1], GR1, GR1 + 0.04, -60.0, 95.0, -GW - 0.04, GW + 0.04, n=30)   # top flange
     annulus_yz(gn, T, W, GC[0], GC[1], GR0 - 0.04, GR0, -60.0, 95.0, -GW - 0.04, GW + 0.04, n=30)   # opening's flange
-    for a in (60.0, 20.0, -20.0):                                      # side stiffener ribs
+    for a in (66.0, -36.0):                                            # side stiffener ribs (v31: clear of the name)
         for sx in (1, -1):
             x0_, x1_ = sorted((sx * GW, sx * (GW + 0.03)))
             annulus_yz(gn, T, W, GC[0], GC[1], GR0, GR1, a - 1.5, a + 1.5, x0_, x1_, n=1)
@@ -590,7 +1348,7 @@ def build_model():
     AX = 1.83
     for sx in (1, -1):
         curve_beam(gn, P, W, (sx * AX, 3.05, -2.52), (sx * AX, 2.00, -3.10), (sx * AX, TRUN[1], TRUN[2]),
-                   0.14, 0.14, 0.46, 0.28, n=14)
+                   0.18, 0.18, 0.46, 0.28, n=20)
         gn.cyl(S, STEEL, (sx * 1.58, TRUN[1], TRUN[2]), (sx * 1.94, TRUN[1], TRUN[2]), 0.12, seg=16)   # trunnion pin
         gn.cyl(T, W, (sx * (AX - 0.09), TRUN[1], TRUN[2]), (sx * (AX + 0.09), TRUN[1], TRUN[2]), 0.21, seg=18)  # boss
         gn.cyl(T, W, (sx * (AX - 0.09), 3.05, -2.52), (sx * (AX + 0.09), 3.05, -2.52), 0.17, seg=16)    # top boss
@@ -708,19 +1466,12 @@ def build_model():
     bw.span(T, W, (-0.95, 0.80, REAR_Z - 0.35), (0.95, 1.25, BOWL_BACK))
     bw.span(T, W, (-0.90, 0.90, REAR_Z - 0.40), (0.90, 1.25, REAR_Z + 0.40))     # rear axle housing
     # v25: the rear engine: square hood with chamfered top corners, louvred side doors, the radiator at the back
-    RX, RY0, RY1, RZ0, RZ1 = 0.82, 1.25, 2.48, -9.55, -7.25
-    round_top_box(bw, P, W, RX, RY0, RY1 + 0.14, RZ0, RZ1, 0.18)                               # v29: rounded top edges
-    for sx in (1, -1):
-        for z in (-9.10, -8.15):
-            bw.span(T, W, (sx * RX - 0.015, RY0 + 0.10, z), (sx * RX + 0.015, RY1 - 0.08, z + 0.03))  # door edges
-        for i in range(7):
-            bw.box(D, DARK, (sx * (RX + 0.015), 1.95, -9.00 + 0.11 * i), (0.012, 0.24, 0.035), tilt_axes(-30))   # louvres
-        bw.span(S, STEEL, (sx * RX, 1.55, -7.85), (sx * (RX + 0.06), 1.59, -7.65))                 # door latch
+    bw.span(P, W, (-RX, RY0, RZ0), (RX, 1.55, RZ1))                                             # v31: the hood's plinth
+    bw.span(P, W, (-RX, 1.55, RZ0), (RX, 2.80, BAY[0]))                                         # its back section
+    bw.span(P, W, (-RX, 1.55, BAY[1]), (RX, 2.80, RZ1))                                         # its front bulkhead
+    round_top_box(bw, P, W, RX, 2.80, RY1 + 0.14, RZ0, RZ1, 0.18)                               # and its roof
     bw.span(P, W, (-0.86, 1.00, RZ0 - 0.10), (0.86, RY1 + 0.16, RZ0))                          # radiator shell
     bw.span(D, DARK, (-0.68, 1.12, RZ0 - 0.14), (0.68, RY1 + 0.04, RZ0 - 0.10))                # core, set in
-    for i in range(11):
-        x = -0.60 + 0.12 * i
-        bw.span(T, W, (x - 0.02, 1.12, RZ0 - 0.20), (x + 0.02, RY1 + 0.04, RZ0 - 0.10))         # grille bars
     for y in (1.12, RY1 + 0.04):
         bw.span(T, W, (-0.72, y - 0.04, RZ0 - 0.21), (0.72, y + 0.04, RZ0 - 0.10))              # grille frame
     # the push block: a deep box on the frame, a steel push plate on its face, gussets
@@ -732,8 +1483,6 @@ def build_model():
         bw.span(L, (1.0, 0.55, 0.05), (sx * 0.78 - 0.07, 1.12, -10.54), (sx * 0.78 + 0.07, 1.24, -10.52))  # indicator
     # the stack and muffler on the right, the air cleaner and its pre-cleaner on the left
     bw.cyl(D, DARK, (-0.42, RY1 + 0.14, -7.75), (-0.42, RY1 + 0.62, -7.75), 0.16, seg=16)      # muffler
-    bw.cyl(D, DARK, (-0.42, RY1 + 0.62, -7.75), (-0.42, 3.85, -7.75), 0.07, seg=12)            # stack (v26: up to the brochure's 3.99 m)
-    bw.box(D, DARK, (-0.42, 3.88, -7.70), (0.085, 0.008, 0.085), tilt_axes(-25))               # rain cap
     bw.cyl(P, W, (0.42, RY1 + 0.14, -7.75), (0.42, RY1 + 0.50, -7.75), 0.17, seg=16)           # air cleaner
     bw.cyl(GL, GLASS, (0.42, RY1 + 0.50, -7.75), (0.42, RY1 + 0.66, -7.75), 0.19, seg=16)      # pre-cleaner bowl
     bw.cyl(D, DARK, (0.42, RY1 + 0.66, -7.75), (0.42, RY1 + 0.72, -7.75), 0.12, seg=16)
@@ -751,11 +1500,16 @@ def build_model():
         for y in (1.00, 2.30):
             bw.span(T, W, (BOWL_X, y - 0.03, z - 0.02), (1.67, y + 0.03, z + 0.02))               # stand-off bracket
     for y in (0.60, 0.95, 1.30, 1.65, 1.98, 2.32):
-        bw.span(S, STEEL, (1.67, y - 0.02, -7.10), (1.72, y + 0.02, -6.70))                       # rungs
+        bw.span(S, STEEL, (1.675, y - 0.02, -7.09), (1.715, y + 0.02, -6.71))                       # rungs
     bw.span(T, W, (1.55, DECK_Y + 0.92, -8.80), (1.60, DECK_Y + 0.96, -7.10))                  # handrail
     bw.span(T, W, (1.55, DECK_Y + 0.92, -7.10), (1.72, DECK_Y + 0.96, -7.06))                  # handrail to the ladder
     bw.span(T, W, (1.55, DECK_Y, -8.80), (1.60, DECK_Y + 0.95, -8.75))                         # handrail post
-    return [tr, gn, bw, bd, ed, ap]   # roots, each drawn by its body or posed joint
+    detail_tractor(tr)
+    detail_goose(gn)
+    detail_bowl(bw)
+    detail_rear_engine(bw)
+    detail_front(ap)
+    return [tr, gn, bw, bd, ed, ap] + [wheel(*w) for w in WHEELS]   # roots, each drawn by its body or posed joint
 
 
 def v3(p):
@@ -788,6 +1542,7 @@ cab = "{MESH}_cab.luau"
 
 [model]
 file = "{MESH}.mesh"
+rig = "{MESH}_rig.toml"
 walk = "{MESH}.walk.toml"
 axes = ["left", "up", "forward"]
 color = {GREEN}
@@ -808,6 +1563,12 @@ knob = [0.55, 0.56, 0.55]
 pedal = [0.42, 0.24, 0.14]
 mat = [0.10, 0.10, 0.10]
 cabin = [0.62, 0.70, 0.56]
+wear = [0.28, 0.15, 0.10]
+rust = [0.36, 0.20, 0.13]
+decal = [0.95, 0.75, 0.05]
+engine = [0.24, 0.40, 0.34]
+fan = [0.80, 0.78, 0.70]
+sidewall = [0.30, 0.30, 0.30]
 
 # The tractor: front axle, front engine and the cab.
 [[body]]
@@ -1031,7 +1792,7 @@ friction = 1.0
 wear = 4
 tyre_pressure = 300
 shear_gain = 1
-color = [0.10, 0.10, 0.10]
+color = [0.075, 0.075, 0.080]
 rolling_resistance = 0.03
 compact_depth = 0.6
 
@@ -1341,6 +2102,9 @@ local LEFT = vector.create(1, 0, 0)
 local AX, AZ, BX, BZ = %.3f, %.3f, %.3f, %.3f
 local TY, TZ, LAY, LAZ, LBY, LBZ = %.3f, %.3f, %.3f, %.3f, %.3f, %.3f
 local rams = {}
+local FORWARD = vector.create(0, 0, 1)
+local fans = { machine.part("fan_front"), machine.part("fan_rear") }
+local fanAngle, fanRate = 0, 0
 local lifts = { { barrel = machine.part("lift_barrel_l"), rod = machine.part("lift_rod_l") },
 	{ barrel = machine.part("lift_barrel_r"), rod = machine.part("lift_rod_r") } }
 for _, side in ipairs({ { "l", 1 }, { "r", -1 } }) do
@@ -1352,6 +2116,13 @@ local function heading(x, z)
 end
 
 function render(dt)
+	-- v31: the two cooling fans, spun up while the engines run and coasting down after
+	local fanWant = if machine.running() then 900 + machine.rpm() * 0.5 else 0
+	fanRate += math.clamp(fanWant - fanRate, -300 * dt, 600 * dt)
+	if fanRate > 0 then
+		fanAngle = (fanAngle + dt * fanRate) %% 360
+		for _, f in fans do f:spin(fanAngle, FORWARD) end
+	end
 	local fg = goose:forward()
 	local gx = -vector.dot(fg, tractor:right())          -- the gooseneck's forward in the tractor's frame (+x its left)
 	local gz = vector.dot(fg, tractor:forward())
@@ -1390,7 +2161,7 @@ SOUNDS = ["engine_hauler_1.wav", "engine_hauler_2.wav", "engine_hauler_3.wav", "
 
 
 def cab_script():
-    return """-- Big Dig scraper cab script (tools/build_scraper.py, v30): the tachometer follows the engine's revs, the oil
+    return """-- Big Dig scraper cab script (tools/build_scraper.py, v33): the tachometer follows the engine's revs, the oil
 -- pressure and water temperature gauges follow the engine, and the steering wheel turns with the hitch.
 local function part(name): any
     local ok, p = pcall(machine.part, name)
@@ -1445,7 +2216,7 @@ function cab(dt, fresh)
     if wheel ~= nil then
         local want = steer_deg()
         wheel_shown += (want - wheel_shown) * k
-        wheel:spin(wheel_shown, WHEEL_AXIS)          -- counter-clockwise as the driver sees it for a left turn
+        wheel:spin(-wheel_shown, WHEEL_AXIS)         -- v33: the other way round (the owner saw it turn backward)
     end
 end
 """ % (tuple(TACH_AXIS) + tuple(WHEEL_AXIS))
@@ -1462,7 +2233,7 @@ def main():
     tris, nparts = write_glb(glb, parts)
     print("model: %d triangles, %d parts" % (tris, nparts))
     files = {ITEM + ".toml": item_toml(), "mod.toml": MOD_TOML, MESH + "_step.luau": STEP, MESH + "_render.luau": render_script(),
-             MESH + "_cab.luau": cab_script()}
+             MESH + "_cab.luau": cab_script(), MESH + "_rig.toml": rig_toml()}
     for nm, text in files.items():
         with open(os.path.join(OUT, nm), "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
@@ -1473,7 +2244,7 @@ def main():
     if r.returncode:
         sys.exit(1)
     os.remove(glb)
-    r = subprocess.run(["uv", "run", os.path.join(KIT, "tools", "mod_walk.py"), OUT, "--skip", "^(apron)"], capture_output=True, text=True)
+    r = subprocess.run(["uv", "run", os.path.join(KIT, "tools", "mod_walk.py"), OUT, "--skip", "^(apron|detail_|fan_|wheel_)"], capture_output=True, text=True)
     print("mod_walk:", (r.stdout + r.stderr).strip()[-1200:])
     if r.returncode:
         sys.exit(1)

@@ -18,7 +18,8 @@ One loader per mod, its bucket a [bracket] attachment ([hooks] items, the kit RE
 
 Usage: python tools/coupler_988.py <out folder> <version> <fuel version>
     reads the repo's sources/bigdig988_v26 (the 988 before the coupler, rock and big bucket items) and
-    sources/bigdig988_fuel_v3_installed (the fuel code of the installed fuel copy, 12-22, newer than the repo's v3)
+    sources/oreo_fuel_20261225b/bigdig988_fuel (Oreo's second fuel code of 12-25: RGC pumps and fuel trucks, level kept over
+    a respawn, service and wear, low fuel sounds, overheating, breakdowns, RGC DIAGNOSTICS; before it, sources/bigdig988_fuel_v3_installed)
 """
 import math, os, re, shutil, struct, sys
 
@@ -30,7 +31,8 @@ import mesh_io, mesh_shapes, bucket_frame  # noqa: E402
 # run from the repo's tools or from the work folder's tools beside the repo
 REPO = ROOT if os.path.isdir(os.path.join(ROOT, "sources")) else os.path.join(ROOT, "repo")
 SRC = os.path.join(REPO, "sources", "bigdig988_v26")
-FUEL_SRC = os.path.join(REPO, "sources", "bigdig988_fuel_v3_installed")
+FUEL_SRC = os.path.join(REPO, "sources", "oreo_fuel_20261225b", "bigdig988_fuel")
+FUEL_WAVS = os.path.join(REPO, "sources", "oreo_fuel_20261225", "bigdig395_fuel")
 
 out_root, VERSION, FUEL_VERSION = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 
@@ -1247,14 +1249,24 @@ def main():
         if fuel:
             fs = lambda fn: rd(os.path.join(FUEL_SRC, fn))
             cut = lambda s: s[s.index("\n-- ======================================================================\n-- Fuel"):]
-            step += cut(fs("bigdig988_step.luau"))
+            # the RGC ModLoader block stands at the top of Oreo's files, over the 988's own code: it goes with the fuel's
+            bar = "-- " + "=" * 70 + "\n"
+
+            def head(s):
+                assert s.startswith(bar + "-- RGC ModLoader")
+                return "\n" + s[:s.index("return rgcTruckId, rgcTruckAny\nend\n" + bar) + len("return rgcTruckId, rgcTruckAny\nend\n" + bar)]
+            for src in ("bigdig988_step.luau", "cat988_render.luau"):
+                assert fs(src).count("local function rgcTrucks") == 1
+            step += head(fs("bigdig988_step.luau")) + cut(fs("bigdig988_step.luau"))
             cab += cut(fs("bigdig988_cab.luau"))
-            render += cut(fs("cat988_render.luau"))
+            render += head(fs("cat988_render.luau")) + cut(fs("cat988_render.luau"))
+            for fn in ("rgc_fuel_beep.wav", "rgc_fuel_cough.wav"):
+                shutil.copy2(os.path.join(FUEL_WAVS, fn), os.path.join(out, fn))
             ft = fs("bigdig988.toml")
             fuel_toml = ft[ft.index("\n# ---- Fuel (multiplayer-safe) ----"):]
             # Refuel off R, the game's Switch attachment, which the coupler brings alive (user, 2026-12-24: "move
             # Refuel to O")
-            refuel_old = 'name = "refuel"\nlabel = "Refuel (hold, at the forward station)"\nkind = "hold"\nkey = "R"\n'
+            refuel_old = 'name = "refuel"\nlabel = "Refuel / service (hold)"\nkind = "hold"\nkey = "R"\n'
             assert fuel_toml.count(refuel_old) == 1
             toml += fuel_toml.replace(refuel_old, refuel_old.replace('key = "R"', 'key = "O"'))
         step += STEP_LEVEL      # last, after every ask of the tick, the fuel's included

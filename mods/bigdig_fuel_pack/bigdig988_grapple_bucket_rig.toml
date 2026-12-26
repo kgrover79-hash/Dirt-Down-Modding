@@ -1,0 +1,12 @@
+# The grapple bucket's rig (tools/coupler_988.py): its two clamp rams, each barrel on its pin on the bucket and each
+# rod on its pin on the clamp, drawn whole between them, rolled with the bucket's x.
+
+[[pinned_ram]]
+barrel = "ram_l_barrel"
+rod = "ram_l_rod"
+along = "x"
+
+[[pinned_ram]]
+barrel = "ram_r_barrel"
+rod = "ram_r_rod"
+along = "x"

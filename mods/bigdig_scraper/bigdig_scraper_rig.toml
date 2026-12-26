@@ -1,0 +1,17 @@
+# Big Dig scraper rig (tools/build_scraper.py, v32): its own wheels at their hubs, each axle's right wheel first.
+
+[[road_wheel]]
+part = "wheel_fr"
+wheel = 0
+
+[[road_wheel]]
+part = "wheel_fl"
+wheel = 1
+
+[[road_wheel]]
+part = "wheel_rr"
+wheel = 2
+
+[[road_wheel]]
+part = "wheel_rl"
+wheel = 3

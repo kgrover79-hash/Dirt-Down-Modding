@@ -1,0 +1,28 @@
+
+# ---- RGC fuel system (rgc_tanks_patch v2): Refuel, the litres in the tank, and the brake that an empty tank sets ----
+[[control]]
+name = "refuel"
+label = "Refuel / service (hold)"
+kind = "hold"
+key = "R"
+pad = "Y"
+
+[[value]]
+name = "fuel_l"
+
+[[value]]
+name = "fuel_lock"
+
+[[value]]
+name = "upkeep"
+
+# ---- low fuel sounds ----
+[[loop_voice]]
+name = "fuel_beep"
+file = "rgc_fuel_beep.wav"
+gain = 0.55
+
+[[loop_voice]]
+name = "fuel_cough"
+file = "rgc_fuel_cough.wav"
+gain = 1.1

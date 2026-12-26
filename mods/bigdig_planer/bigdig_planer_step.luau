@@ -17,9 +17,8 @@ local PIVOT = { 0.000, -0.100, 4.350 }   -- the conveyor's slew and raise pivot
 local CONV_L = 8.600
 local CONV_P0 = 30.0
 local BEND_S, BEND_R, BEND_DEG = 3.850, 4.000, 16.00   -- v47: the conveyor's curve
-local CHUTE_FROM_Y, CHUTE_FROM_Z = -0.550, 1.400   -- v50: the hidden chutes (see belt)
-local CHUTE_TO_Y, CHUTE_TO_Z = -0.750, 0.700
-local BELT_HALF = 0.55
+local CHUTE_FROM = { -0.550, 1.400 }   -- v50: the hidden chutes, y and z (see belt)
+local CHUTE_TO = { -0.750, 0.700 }
 local BELT_AREA = 0.30                 -- v26: the belt's load cross-section, m2
 
 local CELL = 0.25                      -- the game's ground grid
@@ -59,8 +58,6 @@ local drumBody = machine.body("drum_unit")
 local banks = { machine.body("bank_a"), machine.body("bank_b") }
 local strikers = { machine.ram("striker_a"), machine.ram("striker_b") }
 local toothBodies = { drumBody, banks[1], banks[2] }
-local PULSE_HZ, PULSE_AMP, PULSE_RATE = 8, 0.020, 1.9
-local phase, pulseGain = 0, 0
 local spanA, spanB = { 1, -1 }, { 1, -1 }      -- each bar's travel since the last log line, for the log
 local HARD = { asphalt = true, concrete = true, rock = true, quartz = true, ice = true }
 local LEAVE = 0.03
@@ -81,7 +78,6 @@ local datumLogged = false
 local done, old, doneCount = {}, {}, 0
 local queue, qHead, qTail = {}, 1, 0
 local held = 0              -- m3 of loose millings waiting for the belt (or the pile)
-local heldId: number? = nil -- what they are: the site's gravel with the belt, else the milled material itself
 local lastMilledId: number? = nil
 local gravelId: number? = nil
 local milledM3, pouredM3 = 0, 0
@@ -265,33 +261,6 @@ local function takeLot(name: string, m3: number)
     lots[name] = if left > 0.0005 then left else nil
 end
 
--- Loose material (grains: a pile poured, spill off a bucket) the turning drum meets: taken up from a box round the drum
--- by the crusher_rocks code mod, as the jaw crusher's hopper takes its loose soil, and sent up the belt as itself.
--- The box is the hull's frame (+x left, +y up, +z forward), the drum's 3.8 m across and a metre either side of it.
-local GRAB_CALLS, GRAB_MAX = 4, 8      -- calls a tick, grains a call
-local looseM3 = 0
-local function pickLoose()
-    if crusher_rocks == nil or crusher_rocks.grains == nil or slot == nil then return end
-    local p, u, f = hull:position(), hull:up(), hull:forward()
-    local y0 = drumY() - 0.15
-    local y1 = drumY() + 1.0
-    local x0, x1 = -HALF_CUT - 0.1, HALF_CUT + 0.1
-    local z0, z1 = DRUM_Z - 1.0, DRUM_Z + 1.0
-    for _ = 1, GRAB_CALLS do
-        if held >= tune.buffer then return end
-        local ok, name, id, m3 = pcall(crusher_rocks.grains, slot, p.x, p.y, p.z, u.x, u.y, u.z, f.x, f.y, f.z,
-            x0, y0, z0, x1, y1, z1, y1, x0, z0, x1, z1, y1, GRAB_MAX)
-        if not ok then
-            warnOnce("grains", "Loose pickup: the crusher_rocks grains call refused: " .. tostring(name))
-            return
-        end
-        if not name or (m3 or 0) <= 0 then return end
-        held += m3
-        looseM3 += m3
-        addLot(name, m3)
-    end
-end
-
 local flatTried: { [string]: boolean } = {}
 local function mill()
     local budget = tune.max_edits
@@ -377,8 +346,6 @@ end
 
 -- The belt's speed: starts at the tune's, Home / End change it in the seat, 0.5 to 10 m/s.
 local BELT_MIN, BELT_MAX, BELT_RATE = 0.5, 10.0, 2.0
--- Where the millings land on the belt, metres from its foot: the belt takes only what finds room there.
-local LAND_S0, LAND_S1 = 0.3, 3.0
 local takenM3 = 0           -- m3 the belt took since the last log line, and its waiting count
 local lastWaiting = 0
 local beltSet: number? = nil
@@ -393,33 +360,21 @@ local function adjustBelt(dt: number)
     end
 end
 
--- v9: three lanes side by side under the cover, one slot's belts 0, 1 and 2 (as the jaw crusher runs three): one
--- belt took about 0.5 m3/s however fast it ran, so three carry the full cut.
-local LANES = { -0.36, 0.0, 0.36 }      -- each lane's middle across the conveyor, m
-local LANE_HALF = 0.14
-
--- A point along the conveyor (m from the pivot), up off its line and across it (+ to its left), in the site.
-local function lanePoint(along: number, up: number, across: number)
-    local dx, dy, dz, ux, uy, uz = conveyorAxes()
-    local s = math.rad(machine.joint("conv_swing"))
-    local cx, cz = math.cos(s), -math.sin(s)
-    local a, b = conveyorLocal(along, up)
-    return toWorld(PIVOT[1] + dx * a + ux * b + cx * across, PIVOT[2] + dy * a + uy * b,
-        PIVOT[3] + dz * a + uz * b + cz * across)
-end
-
 -- v50: with the kit's belts (v46: primary and discharge), the code mod's three lanes are no conveyor any more but a
 -- short hidden chute each, ahead of the drum across its width, that lays what the script milled on the ground in the
 -- drum intake's box: the intake takes it up with the rest, so everything rides the kit belts and pours in one stream
 -- at the tip, B and the belt speed governing it all (v12-v49 ran them up the conveyor's line and threw them off the
 -- tip at the dial's speed, whatever B: a second stream). Points in the hull's frame, +z forward; the chute runs
 -- back toward the drum and lets go a little ahead of its front, low in the intake's box at any depth of cut.
+-- v60: each section's own variables stand in a do block with it, its functions named ahead: Luau allows a script 200
+-- locals at a time, and this one had 186.
+local belt
+do
+local LANE_HALF = 0.14
 local CHUTE_X = { -1.20, 0.0, 1.20 }
-local CHUTE_FROM = { CHUTE_FROM_Y, CHUTE_FROM_Z }
-local CHUTE_TO = { CHUTE_TO_Y, CHUTE_TO_Z }
 local CHUTE_SPEED = 2.0
 local CHUTE_LAND_S0, CHUTE_LAND_S1 = 0.05, 0.35
-local function belt(dt: number, run: boolean)
+function belt(dt: number, run: boolean)
     local speed = if machine.running() and run then CHUTE_SPEED else 0
     local waitingAll = 0
     for k, across in CHUTE_X do
@@ -447,6 +402,7 @@ local function belt(dt: number, run: boolean)
     end
     lastWaiting = waitingAll
     full = waitingAll > 120 and held >= tune.buffer * 0.9
+end
 end
 
 -- Without the code mod: heap the millings on the ground under the tip, a little at a time.
@@ -500,7 +456,11 @@ end
 
 -- v22: the tooth bars hammer: the two driven against each other, PULSE_HZ times a second, PULSE_AMP either way along
 -- their slides, while the drum is down and milling; otherwise both are drawn back to the middle.
-local function pulse(dt: number, active: boolean)
+local pulse
+do
+local PULSE_HZ, PULSE_AMP, PULSE_RATE = 8, 0.020, 1.9
+local phase, pulseGain = 0, 0
+function pulse(dt: number, active: boolean)
     local goal = 0
     if active and dt > 0 and dt <= 0.035 then
         phase = (phase + math.min(PULSE_HZ * dt, 0.24)) % 1
@@ -516,17 +476,21 @@ local function pulse(dt: number, active: boolean)
     spanA[1], spanA[2] = math.min(spanA[1], a), math.max(spanA[2], a)
     spanB[1], spanB[2] = math.min(spanB[1], b), math.max(spanB[2], b)
 end
+end
 
 -- v22: the drum's down-feed. While milling, the driver's lower is slowed as the drum ram's load climbs and stopped
 -- where it nears the relief or the machine's nose starts to lift; a lift past LIFT_RAISE raises the drum a touch.
 -- The nose is the hull's pitch over a baseline that follows the ground's slope over several seconds.
-local LOAD_SLOW, LOAD_STOP = 0.60, 0.85
-local LIFT_SLOW, LIFT_STOP, LIFT_RAISE = 0.3, 0.6, 1.2       -- degrees of nose-up over the baseline
-local pitchBase: number? = nil
 local pitchF: number? = nil       -- v23: the pitch averaged over about half a second, so a bounce is not a lift
 local feedState = "driver"
 local feedPeakLoad, feedPeakNose = 0, 0
 local bounceMax = 0             -- v24: the hull's fastest up or down speed since the last log line
+local cutDepth: number? = nil
+local feedDrum
+do
+local LIFT_SLOW, LIFT_STOP, LIFT_RAISE = 0.3, 0.6, 1.2       -- degrees of nose-up over the baseline
+local pitchBase: number? = nil
+local depthShowWait = 0
 local function hullPitch(): number
     local f = hull:forward()
     return math.deg(math.asin(math.clamp(f.y, -1, 1)))
@@ -537,9 +501,7 @@ end
 local DEPTH_MAX, DEPTH_RATE = 0.35, 0.05     -- m, m/s while Up / Down is held
 local GROUND_LIFT = 0.02                      -- the drum's joint below this is in the ground: feed slowly
 local FEED_SHARE, FEED_SHARE_DEEP = 0.25, 0.15
-local cutDepth: number? = nil
-local depthShowWait = 0
-local function feedDrum(dt: number, cutMode: boolean)
+function feedDrum(dt: number, cutMode: boolean)
     local raw = hullPitch()
     if pitchF == nil then pitchF = raw end
     pitchF = (pitchF :: number) + (raw - (pitchF :: number)) * math.min(1, dt / 0.5)
@@ -595,6 +557,7 @@ local function feedDrum(dt: number, cutMode: boolean)
     feedState = if err > -0.01 then "at depth" elseif cap == 0 then "held (nose up)" elseif lift < GROUND_LIFT then "feeding down" else "lowering"
     drumRam:ask(-share)
 end
+end
 
 -- v35: what the drum may take, m3/s: the belt's pour or the tune's cap, the lesser
 local function takeRate(): number
@@ -603,23 +566,25 @@ end
 
 -- v34: the rear leg levels the machine. With N on, the hull's pitch when the cut began is kept: as the rear wheels
 -- drop into the cut (nose up) the leg lets them down, and back up as they climb out. N off brings the leg home slowly.
-local rearRam = machine.ram("rear_leg_ram")
 local levelRef: number? = nil
 local levelState = "home"
+local rollTarget, rollSign, rollRef = 0, -1, nil :: number?   -- v56: the log of v55 showed an ask of -1 standing the joint at
+                                                              -- +max: so the ask is minus the target's share
+local rollF: number? = nil
+local rollState = "home"
+local levelRoll, levelRear
+do
+local rearRam = machine.ram("rear_leg_ram")
 local LEVEL_GAIN, LEVEL_BAND = 1.0, 0.05          -- share of the ram's rate a degree, degrees left alone
 -- v55: side to side: the rear axle's roll (rear_steer.roll, +-ROLL_MAX) held so the hull's lean stays where it stood
 -- as the drum went down. rollSign is which way the steer's ask turns the joint; checked as it runs, flipped if wrong.
 local rearRoll = machine.value("rear_roll")
 local ROLL_MAX, ROLL_GAIN, ROLL_BAND = 10.0, 2.5, 0.08   -- v57: gain 4 bounced
--- v56: the log of v55 showed an ask of -1 standing the joint at +max: so the ask is minus the target's share
-local rollTarget, rollSign, rollRef = 0, -1, nil :: number?
-local rollF: number? = nil
-local rollCheck, rollState = 0, "home"
 local function hullRoll(): number
     local r = hull:right()
     return -math.deg(math.asin(math.clamp(r.y, -1, 1)))      -- above zero: the left side is high
 end
-local function levelRoll(dt: number, cutMode: boolean)
+function levelRoll(dt: number, cutMode: boolean)
     local raw = hullRoll()
     if rollF == nil then rollF = raw end
     rollF = (rollF :: number) + (raw - (rollF :: number)) * math.min(1, dt / 0.5)
@@ -644,7 +609,7 @@ local function levelRoll(dt: number, cutMode: boolean)
     end
     rearRoll:set(rollSign * rollTarget / ROLL_MAX)
 end
-local function levelRear(cutMode: boolean)
+function levelRear(cutMode: boolean)
     local leg = machine.joint("rear_lift")
     if not machine.running() then
         levelState = "engine off"
@@ -667,9 +632,13 @@ local function levelRear(cutMode: boolean)
     rearRam:ask(math.clamp(-err * LEVEL_GAIN, -1, 1))
     levelState = if err > 0 then "letting down" else "lifting"
 end
+end
 
 -- v28: the travel speed hold. The select picks one of four speeds, the throttle a share of it; the script sets the
 -- drive's pedal toward that speed, full down while the cut holds the machine back.
+local speedCap: number? = nil         -- v36: the travel speed the cut is held to so the drum takes no more than intake_max
+local drive
+do
 local pedal = machine.value("pedal")
 local RANGE_SPEEDS = { 0.22, 0.66, 2.2, 10.0 }
 local RANGE_NAMES = { "1: 13 m/min, milling", "2: 40 m/min", "3: 8 km/h", "4: 36 km/h, transport" }
@@ -682,8 +651,7 @@ local function rangeIndex(): number
 end
 local cruiseOn = false
 local capLogged = -1
-local speedCap: number? = nil         -- v36: the travel speed the cut is held to so the drum takes no more than intake_max
-local function drive(dt: number)
+function drive(dt: number)
     local r = rangeIndex()
     if machine.pressed("cruise") then
         cruiseOn = not cruiseOn and machine.running()
@@ -726,6 +694,7 @@ local function drive(dt: number)
     local p = want / DRIVE_TOP + err * 3.0 + driveI
     if want > 0 then p = math.clamp(p, 0, 1) else p = math.clamp(p, -1, 0) end
     pedal:set(p)
+end
 end
 
 function step(dt)
@@ -875,9 +844,8 @@ function step(dt)
     if logWait <= 0 then
         logWait = 5
         if milling or held > 0.05 or on then
-            log(string.format("milling: drum %.2f m down, speed %.2f m/s, %d cells (%d concrete), %.2f m3 milled, held %.2f, out %.2f, queue %d, belt %s at %.1f m/s, took %.2f m3/s, waiting %d, loose %.2f m3, lots %s",
-                -machine.joint("drum_lift"), machine.forward_speed(), cells, concreteCells, milledM3, held, pouredM3, qTail - qHead + 1, tostring(slot), beltSpeed(), takenM3 / 5, lastWaiting,
-                looseM3, lotsText()))
+            log(string.format("milling: drum %.2f m down, speed %.2f m/s, %d cells (%d concrete), %.2f m3 milled, held %.2f, out %.2f, queue %d, belt %s at %.1f m/s, took %.2f m3/s, waiting %d, lots %s",
+                -machine.joint("drum_lift"), machine.forward_speed(), cells, concreteCells, milledM3, held, pouredM3, qTail - qHead + 1, tostring(slot), beltSpeed(), takenM3 / 5, lastWaiting, lotsText()))
         end
         if on then
             log(string.format("level: rear leg %.3f m (%s), pitch %.2f deg, held to %s", machine.joint("rear_lift"), levelState,

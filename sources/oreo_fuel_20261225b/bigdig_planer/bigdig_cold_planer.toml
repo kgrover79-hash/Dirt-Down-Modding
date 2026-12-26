@@ -1,0 +1,874 @@
+# Big Dig Cold Planer: a 3.8 m wheeled cold milling machine (v22: four steered wheels in place of the tracks), styled and sized after the Wirtgen W 250 XF with its
+# FB3800 drum assembly (half the slipform paver's 7.3 m slab in one pass). Built by tools\build_planer.py: the model
+# is made in that script.
+#
+# The item's frame: +x left, +y up, +z forward, the origin in the main frame's middle 1.30 m over the ground the tracks
+# stand on. The drum unit (drum, housing, moldboard) is its own body hung on a vertical slider, the drum lift: at 0 the
+# drum's teeth touch the track ground; down to -0.35 it mills that deep, up to +0.30 it clears the ground to travel.
+#
+# Milling is the step script's, through the mod loader's extended Luau (terrain.dig, the exact amount, one 0.25 m ground
+# cell at a time): with Milling on and the machine creeping forward, every cell under the drum is cut down to the drum's
+# bottom (or, with the grade lock, to the level it held when locked). What it takes goes up the front discharge conveyor:
+# with the crusher_rocks code mod it rides the belt as gravel and pours off the tip (into a truck under it); without it,
+# it is heaped on the ground under the tip. The conveyor is drawn only, its swing and raise kept on two hidden dials.
+
+name = "Big Dig Cold Planer"
+
+[scripts]
+step = "bigdig_planer_step.luau"
+render = "bigdig_planer_render.luau"
+cab = "bigdig_planer_cab.luau"
+
+[tune]
+heat_stop = { value = 1, min = 0, max = 1 }          # 1: an overheated engine stops until it cools (needs the fuel_stall mod)
+crash_wear = { value = 1, min = 0, max = 10 }        # percent of wear for each m/s lost in a crash
+breakdowns = { value = 1, min = 0, max = 1 }         # 1: a neglected machine can break down; 0: never
+break_per_h = { value = 0.12, min = 0, max = 5 }     # how likely in an engine hour at a whole interval overdue, and again on worn out parts
+# ---- RGC service and wear ----
+hour_s = { value = 120, min = 10, max = 3600 }      # seconds of engine running per engine hour
+service_h = { value = 50, min = 5, max = 500 }      # engine hours between services
+service_min = { value = 0.5, min = 0, max = 1 }     # share of the interval before a service can be done
+service_s = { value = 8, min = 1, max = 60 }        # seconds holding Refuel to service
+service_price = { value = 900, min = 0, max = 20000 }  # dollars for a service
+overdue_x = { value = 0.5, min = 0, max = 5 }       # extra fuel when overdue, as a share of the idle burn
+wear_h = { value = 50, min = 1, max = 5000 }      # engine hours of hard work to wear out the drum teeth
+parts_price = { value = 4500, min = 0, max = 100000 }  # dollars for a full set of new drum teeth
+parts_min = { value = 25, min = 0, max = 100 }      # percent worn before the workshop will replace them
+worn_x = { value = 0.5, min = 0, max = 5 }          # extra fuel over 75 percent worn, as a share of the idle burn
+workshop_m = { value = 10, min = 5, max = 60 }      # metres from the middle of the RGC workshop that count
+# ---- RGC fuel system: change the first number of each ----
+tank_l = { value = 1000, min = 1, max = 1000 }        # litres
+idle_lph = { value = 14, min = 0, max = 500 }        # litres an hour, engine idling
+full_lph = { value = 130, min = 0, max = 2000 }       # litres an hour, engine at full load
+burn_x = { value = 8, min = 0, max = 100 }          # game burn speed-up over real
+refuel_lps = { value = 12, min = 0.1, max = 100 }    # litres a second at the pumps
+fuel_price = { value = 1.5, min = 0, max = 100 }    # dollars a litre, charged by the host
+can_l = { value = 60, min = 0, max = 500 }          # litres in the jerry can (engine stalled, fuel_stall mod)
+swell = { value = 1.3, min = 1.0, max = 2.0 }               # loose millings per m3 of solid ground milled
+crush = { value = 1, min = 0, max = 1 }                     # 1: concrete, asphalt and rock leave as gravel (millings); 0: every material leaves as itself
+intake_max = { value = 3.0, min = 0.2, max = 5.0 }          # m3/s, the most the drum takes onto the belt (v42: 3, the belt's own most at 10 m/s; the head queues what it can't pour and pours it on after a stop)
+belt_fill = { value = 0.35, min = 0.05, max = 1.0 }         # v54: the share of the belts' rated load the cut speed is held to (they carry less than rated)
+cut_depth = { value = 0.15, min = 0.0, max = 0.35 }         # m, v30: the depth N cuts to at the start; Up / Down change it in the seat
+belt_speed = { value = 8.0, min = 0.5, max = 10.0 }         # m/s, the discharge conveyor at the start (4: keeps up with the full 3.8 m x 0.35 m cut at 0.4 m/s); Home / End change it in the seat
+buffer = { value = 3.0, min = 0.5, max = 20.0 }             # m3 of millings waiting for the belt before milling pauses
+max_edits = { value = 40, min = 4, max = 200 }              # ground cells milled a tick at most; the rest wait their turn
+log = { value = 1, min = 0, max = 1 }                       # 1: milling lines in mods\modloader.log every few seconds
+
+[model]
+file = "bigdig_planer.mesh"
+walk = "bigdig_planer.walk.toml"
+rig = "bigdig_planer_rig.toml"
+axes = ["left", "up", "forward"]
+color = [0.93, 0.62, 0.10]           # v48: the Big Dig orange (as Oreo's tracked trommel), was light grey-white
+trim = [0.20, 0.21, 0.23]            # v48: its dark grey trim, the chassis
+inside = ["dash"]                    # the dashboard's dials and indicators: drawn in the cab view, turned by the cab script
+
+[model.paint]
+hose = [0.58, 0.56, 0.50]            # the suction duct's corrugated hose
+mirror = [0.55, 0.68, 0.78]
+dial_speed = [0.20, 0.75, 0.30]      # the dashboard's dial rings: travel speed green,
+dial_depth = [0.95, 0.45, 0.10]      #   depth of cut orange,
+dial_belt = [0.20, 0.50, 0.95]       #   conveyor speed blue,
+dial_rpm = [0.85, 0.85, 0.85]        #   engine revs white
+dial_face = [0.04, 0.04, 0.05]
+needle = [1.00, 0.25, 0.10]
+tick = [0.95, 0.95, 0.95]
+ind_mill = [0.15, 1.00, 0.25]        # indicators lit: milling green, grade lock blue, transport amber, conveyor full red
+ind_grade = [0.20, 0.55, 1.00]
+ind_transport = [1.00, 0.70, 0.05]
+ind_full = [1.00, 0.10, 0.05]
+sensor = [0.95, 0.80, 0.10]          # the levelling sensors
+reflector = [1.00, 0.55, 0.05]       # v22: amber side reflectors
+screen = [0.10, 0.28, 0.34]
+switch = [0.55, 0.56, 0.58]
+switch_red = [0.80, 0.08, 0.06]
+stripe = [0.20, 0.21, 0.23]          # v48: the pinstripes in the trim's grey (orange on the orange body would not show)
+red = [0.80, 0.12, 0.08]             # crawler plates and chevron boards
+pick = [0.95, 0.45, 0.10]            # the picks' carbide tips
+pad = [0.17, 0.17, 0.18]             # v46: the crawlers' steel shoes
+
+[[body]]
+name = "hull"
+part = "frame"
+mass = 30000                         # v27: 9 t of ballast on the wheels for grip (62 t in all); v25: 16 t of it on the two axle bodies, so the axles are no light bodies between the hull and the tyres
+center_of_mass = [0.0, 0.25, -0.15]  # v21: over the drum, so its push up lifts the machine level rather than pitching the nose up
+inertia_box = [1.40, 1.30, 4.10]
+friction = 0.6
+damping = { linear = 0.05, angular = 0.3 }
+hull = true
+shape = [
+  { box = [1.320, 0.250, 2.360], at = [0.000, 0.200, -1.810] },
+  { box = [1.420, 0.725, 1.385], at = [0.000, 1.175, -2.785] },
+  { box = [0.350, 0.250, 1.750], at = [0.970, 0.200, 2.300] },
+  { box = [0.400, 0.400, 1.150], at = [1.020, 0.850, 2.900] },
+  { box = [0.350, 0.250, 1.750], at = [-0.970, 0.200, 2.300] },
+  { box = [0.400, 0.400, 1.150], at = [-1.020, 0.850, 2.900] },
+  { box = [1.500, 0.070, 1.700], at = [0.000, 2.590, 0.150] },
+  { box = [0.550, 0.400, 0.275], at = [0.000, 0.050, 4.225] },
+  { box = [0.830, 0.060, 0.655], at = [0.000, 0.390, 4.275], grains = true },
+  { box = [0.040, 0.385, 0.655], at = [0.790, 0.715, 4.275], grains = true },
+  { box = [0.040, 0.385, 0.655], at = [-0.790, 0.715, 4.275], grains = true },
+  { box = [0.750, 0.285, 0.040], at = [0.000, 0.615, 3.660], grains = true },
+  { box = [0.750, 0.385, 0.040], at = [0.000, 0.715, 4.891], grains = true },
+  { box = [0.20, 0.110, 0.20], at = [0.0, -0.160, 3.050] },
+  { box = [0.20, 0.110, 0.20], at = [0.0, -0.160, -3.050] },
+]
+
+[[body]]
+name = "drum_unit"
+origin = [0.000, -0.730, -0.150]
+part = "drum_unit"
+mass = 13400                         # v21: the drum's own weight bears on the cut without jacking the hull (v22: less its two tooth bars)
+inertia = "shapes"
+# (a cutting body takes the game's soil-tool friction, damping and sleep: it states none of them)
+# v14: a cutting body. Its chisel teeth cut the ground the drum is driven into, as a blade's edge does, and the cut lies
+# loose in front of them for the drum intake to load on the conveyor. Hard ground the teeth cannot cut is cut by the step
+# script (the loader's terrain.dig) ahead of and under the drum, all but its last 3 cm, which the teeth are left to try.
+cut = { sharpness = 0.005, face = { width = 3.80, height = 0.45, thickness = 0.10, at = [0.0, -1.080, 0.300] } }
+shape = [
+  { box = [1.900, 0.185, 0.250], at = [0.0, -0.915, -0.350], grains = true },
+]
+
+# v14: the milled ground lying loose in front of the teeth, taken up onto the loading conveyor (hard ground as its fines).
+[[intake]]
+name = "drum"
+body = "drum_unit"
+at = [0.0, -0.900, 0.450]
+half = [1.95, 0.800, 0.900]   # v26: up 1.2 m and 1.5 m ahead of the drum, the whole pile the teeth push up
+rate = 5000                          # v26: the kit's most (800 choked at a full-depth cut)
+onto = "load"                        # v57: straight onto the discharge conveyor (the hopper at the nose choked); the primary runs empty under its cover
+crush = true
+
+[[joint]]
+name = "drum_lift"
+kind = "slider"
+parent = "hull"
+child = "drum_unit"
+at = [0.000, -0.730, -0.150]
+axis = [0.0, 1.0, 0.0]
+min = -0.35
+max = 0.30
+
+[[ram]]
+name = "drum_ram"
+joint = "drum_lift"
+pump = "pump"
+ask = "drum_height.value"           # v30: the step script asks it every tick (cut depth or full up); this is only its fallback
+rate = 0.20                          # v30: fast up; the script feeds down into the cut at a share of it
+relief = 150000                      # v17: under the front's weight, so pressing the drum down never jacks the machine up onto it
+
+# v22: the hammering tooth bars, the forward teeth on two light bars on short slides down and forward under the drum
+# unit. The step script drives them back and forth against each other while milling, so the teeth keep taking fresh
+# bites of hard ground rather than pressing on it (as the SR250's banks).
+[[body]]
+name = "bank_a"
+origin = [0.000, -1.100, 0.250]
+mass = 300
+cut = { sharpness = 0.005 }
+shape = [
+  { box = [0.030, 0.020, 0.110], at = [-1.773, -1.162, 0.027], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [-1.267, -1.162, 0.027], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [-0.760, -1.162, 0.027], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [-0.253, -1.162, 0.027], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [0.253, -1.162, 0.027], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [0.760, -1.162, 0.027], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [1.267, -1.162, 0.027], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [1.773, -1.162, 0.027], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [-1.773, -1.022, 0.206], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [-1.267, -1.022, 0.206], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [-0.760, -1.022, 0.206], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [-0.253, -1.022, 0.206], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [0.253, -1.022, 0.206], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [0.760, -1.022, 0.206], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [1.267, -1.022, 0.206], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [1.773, -1.022, 0.206], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [-1.773, -0.882, 0.294], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [-1.267, -0.882, 0.294], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [-0.760, -0.882, 0.294], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [-0.253, -0.882, 0.294], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [0.253, -0.882, 0.294], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [0.760, -0.882, 0.294], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [1.267, -0.882, 0.294], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [1.773, -0.882, 0.294], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.020, 0.300, 0.090], at = [-1.773, -1.220, -0.200], rot_deg = [90, 0, 0], grains = true, sharpness = 0.005, bevel = 0.120, cut_margin = 0.125 },
+  { box = [0.020, 0.300, 0.090], at = [-1.267, -1.220, -0.200], rot_deg = [90, 0, 0], grains = true, sharpness = 0.005, bevel = 0.120, cut_margin = 0.125 },
+  { box = [0.020, 0.300, 0.090], at = [-0.760, -1.220, -0.200], rot_deg = [90, 0, 0], grains = true, sharpness = 0.005, bevel = 0.120, cut_margin = 0.125 },
+  { box = [0.020, 0.300, 0.090], at = [-0.253, -1.220, -0.200], rot_deg = [90, 0, 0], grains = true, sharpness = 0.005, bevel = 0.120, cut_margin = 0.125 },
+  { box = [0.020, 0.300, 0.090], at = [0.253, -1.220, -0.200], rot_deg = [90, 0, 0], grains = true, sharpness = 0.005, bevel = 0.120, cut_margin = 0.125 },
+  { box = [0.020, 0.300, 0.090], at = [0.760, -1.220, -0.200], rot_deg = [90, 0, 0], grains = true, sharpness = 0.005, bevel = 0.120, cut_margin = 0.125 },
+  { box = [0.020, 0.300, 0.090], at = [1.267, -1.220, -0.200], rot_deg = [90, 0, 0], grains = true, sharpness = 0.005, bevel = 0.120, cut_margin = 0.125 },
+  { box = [0.020, 0.300, 0.090], at = [1.773, -1.220, -0.200], rot_deg = [90, 0, 0], grains = true, sharpness = 0.005, bevel = 0.120, cut_margin = 0.125 },
+]
+
+[[joint]]
+name = "pulse_a"
+kind = "slider"
+parent = "drum_unit"
+child = "bank_a"
+at = [0.000, -1.100, 0.250]
+axis = [0.0, -0.8, 0.6]
+min = -0.036
+max = 0.036
+
+[[ram]]
+name = "striker_a"
+joint = "pulse_a"
+pump = "pump"
+rate = 1.9
+relief = 30000                       # v24: a chipping blow, never a jack (v22-23's 150 kN lifted the machine at every stroke)
+damping = 1.2
+yields = false
+
+[[body]]
+name = "bank_b"
+origin = [0.000, -1.100, 0.250]
+mass = 300
+cut = { sharpness = 0.005 }
+shape = [
+  { box = [0.030, 0.020, 0.110], at = [-1.520, -1.162, 0.027], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [-1.013, -1.162, 0.027], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [-0.507, -1.162, 0.027], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [0.000, -1.162, 0.027], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [0.507, -1.162, 0.027], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [1.013, -1.162, 0.027], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [1.520, -1.162, 0.027], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [-1.520, -1.022, 0.206], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [-1.013, -1.022, 0.206], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [-0.507, -1.022, 0.206], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [0.000, -1.022, 0.206], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [0.507, -1.022, 0.206], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [1.013, -1.022, 0.206], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [1.520, -1.022, 0.206], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [-1.520, -0.882, 0.294], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [-1.013, -0.882, 0.294], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [-0.507, -0.882, 0.294], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [0.000, -0.882, 0.294], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [0.507, -0.882, 0.294], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [1.013, -0.882, 0.294], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.030, 0.020, 0.110], at = [1.520, -0.882, 0.294], rot_deg = [45.0, 0, 0], grains = true, sharpness = 0.005, bevel = 0.160, cut_margin = 0.125 },
+  { box = [0.020, 0.300, 0.090], at = [-1.520, -1.220, -0.200], rot_deg = [90, 0, 0], grains = true, sharpness = 0.005, bevel = 0.120, cut_margin = 0.125 },
+  { box = [0.020, 0.300, 0.090], at = [-1.013, -1.220, -0.200], rot_deg = [90, 0, 0], grains = true, sharpness = 0.005, bevel = 0.120, cut_margin = 0.125 },
+  { box = [0.020, 0.300, 0.090], at = [-0.507, -1.220, -0.200], rot_deg = [90, 0, 0], grains = true, sharpness = 0.005, bevel = 0.120, cut_margin = 0.125 },
+  { box = [0.020, 0.300, 0.090], at = [0.000, -1.220, -0.200], rot_deg = [90, 0, 0], grains = true, sharpness = 0.005, bevel = 0.120, cut_margin = 0.125 },
+  { box = [0.020, 0.300, 0.090], at = [0.507, -1.220, -0.200], rot_deg = [90, 0, 0], grains = true, sharpness = 0.005, bevel = 0.120, cut_margin = 0.125 },
+  { box = [0.020, 0.300, 0.090], at = [1.013, -1.220, -0.200], rot_deg = [90, 0, 0], grains = true, sharpness = 0.005, bevel = 0.120, cut_margin = 0.125 },
+  { box = [0.020, 0.300, 0.090], at = [1.520, -1.220, -0.200], rot_deg = [90, 0, 0], grains = true, sharpness = 0.005, bevel = 0.120, cut_margin = 0.125 },
+]
+
+[[joint]]
+name = "pulse_b"
+kind = "slider"
+parent = "drum_unit"
+child = "bank_b"
+at = [0.000, -1.100, 0.250]
+axis = [0.0, -0.8, 0.6]
+min = -0.036
+max = 0.036
+
+[[ram]]
+name = "striker_b"
+joint = "pulse_b"
+pump = "pump"
+rate = 1.9
+relief = 30000                       # v24: a chipping blow, never a jack (v22-23's 150 kN lifted the machine at every stroke)
+damping = 1.2
+yields = false
+
+# v16: the loading conveyor as two POSED parts of the hull on two posed hinges, its swing (degrees, left positive) and
+# its raise (degrees over the 30 it is modelled at): no mass and no physics joint of their own, so they stand
+# where their rams put them and cannot shake the machine; the kit belt on the boom pours where the conveyor points. They
+# have no shapes: the conveyor never rides up on a truck's bed.
+[[body]]
+name = "conv_slew"
+part = "conv_slew"
+origin = [0.000, -0.100, 4.350]
+drawn = "joint"
+
+[[joint]]
+name = "conv_swing"
+kind = "hinge"
+parent = "hull"
+child = "conv_slew"
+at = [0.000, -0.100, 4.350]
+axis = [0.0, 1.0, 0.0]
+posed = true
+min_deg = -65
+max_deg = 65
+
+[[ram]]
+name = "conv_swing_ram"
+joint = "conv_swing"
+pump = "pump"
+ask = "conveyor_swing.value"
+rate_deg = 12
+
+[[body]]
+name = "conv_boom"
+part = "conv_boom"
+origin = [0.000, -0.100, 4.350]
+drawn = "joint"
+
+[[joint]]
+name = "conv_raise"
+kind = "hinge"
+parent = "conv_slew"
+child = "conv_boom"
+at = [0.000, -0.100, 4.350]
+axis = [-1.0, 0.0, 0.0]
+posed = true
+min_deg = -10
+max_deg = 10
+
+[[ram]]
+name = "conv_raise_ram"
+joint = "conv_raise"
+pump = "pump"
+ask = "conveyor_raise.value"
+rate_deg = 5
+
+# v14: the loading conveyor's belt (the kit's): the drum intake lays the milled ground on it and it pours off the head,
+# into a truck standing under it. Its share is the dashboard's belt speed over its full 10 m/s.
+[[belt]]
+name = "load"
+body = "conv_boom"
+loop = "load"
+speed = 10.0
+area = 0.60                          # v55: twice the primary's, so the transfer at the nose never backs up
+rider_lift = 0.05
+hood = { front = 0.45, foot = -0.60 }     # the deflector: the load is let go at its foot
+drop = 0.3
+
+# v46: the primary conveyor (the kit's belt, on the hull): the drum intake lays the cut on it, it climbs the channel
+# down the hull's middle and over the nose, and lets the load go at its hood's foot, over the discharge conveyor's
+# foot. As fast and as deep as the discharge belt, and run with it, so it never brings more than that can take.
+[[belt]]
+name = "primary"
+body = "hull"
+loop = "primary"
+speed = 10.0
+area = 0.30
+rider_lift = 0.05
+hood = { front = 0.25, foot = -0.40 }
+drop = 0.2
+
+# v47: the intake on the hull, over the transfer hopper's floor, so what lands there rests in it and is taken
+# v46: the transfer: the discharge conveyor's foot takes whatever the primary lets go of round its head and lays it
+# on the discharge belt. On the boom, so it swings with it; about the slewing pivot, so it is under the head at any
+# swing; over the discharge belt's own tail, so it never takes back what that belt already carries.
+[[intake]]
+name = "transfer"
+body = "hull"
+at = [0.0, 0.765, 4.275]
+half = [0.750, 0.335, 0.575]
+rate = 5000
+onto = "load"
+
+# A third hidden dial: milling's switch, so the render script (which cannot read levers) spins the drum on every game.
+[[body]]
+name = "mill_dial"
+mass = 5
+inertia = [0.05, 0.05, 0.05]
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.0, 0.0, 0.2], ground = false }]
+
+[[joint]]
+name = "mill_switch"
+kind = "hinge"
+parent = "hull"
+child = "mill_dial"
+at = [0.0, 0.0, 0.2]
+axis = [0.0, 1.0, 0.0]
+min_deg = -10
+max_deg = 10
+
+[[ram]]
+name = "mill_switch_ram"
+joint = "mill_switch"
+pump = "pump"
+rate_deg = 40
+
+# Two more the step script turns itself, for the dashboard: the conveyor's belt speed (degrees = m/s) and its warning
+# (10 while the conveyor is full or the machine runs ahead of it).
+[[body]]
+name = "belt_dial_body"
+mass = 5
+inertia = [0.05, 0.05, 0.05]
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.0, 0.0, -0.2], ground = false }]
+
+[[joint]]
+name = "belt_dial"
+kind = "hinge"
+parent = "hull"
+child = "belt_dial_body"
+at = [0.0, 0.0, -0.2]
+axis = [0.0, 1.0, 0.0]
+min_deg = -1
+max_deg = 11
+
+[[ram]]
+name = "belt_dial_ram"
+joint = "belt_dial"
+pump = "pump"
+rate_deg = 20
+
+[[body]]
+name = "warn_dial_body"
+mass = 5
+inertia = [0.05, 0.05, 0.05]
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.0, 0.0, -0.6], ground = false }]
+
+[[joint]]
+name = "warn_dial"
+kind = "hinge"
+parent = "hull"
+child = "warn_dial_body"
+at = [0.0, 0.0, -0.6]
+axis = [0.0, 1.0, 0.0]
+min_deg = -1
+max_deg = 11
+
+[[ram]]
+name = "warn_dial_ram"
+joint = "warn_dial"
+pump = "pump"
+rate_deg = 40
+
+# v22: the wheels: two axles, each on a turntable under its lifting column, steered by its own rams; the rear
+# counter-steers for a tight turn, the front axle rocks on its pin so all four stay down. Solid tyres, tyre-mounted.
+[[body]]
+name = "front_truck"
+part = "truck_f"
+origin = [0.0, -0.350, 3.050]
+mass = 8000
+roll_mass = 26500
+center_of_mass = [0.0, -0.240, 3.050]
+inertia_box = [1.60, 0.50, 0.60]
+damping = { linear = 0.13, angular = 0.32 }
+shape = [{ box = [0.74, 0.12, 0.22], at = [0.0, -0.470, 3.050], ground = false }]
+
+[[joint]]
+name = "front_steer"
+kind = "articulation"
+parent = "hull"
+child = "front_truck"
+at = [0.0, -0.350, 3.050]
+axes = [
+  { name = "roll", axis = [0.0, 0.0, 1.0], min_deg = 0, max_deg = 0 },   # v59: locked again: the axle rocks free, the rear alone levels
+  { name = "yaw", axis = [0.0, -1.0, 0.0], min_deg = -35, max_deg = 35, hz = 2.8, damping = 1.08 },
+]
+
+[[steer]]
+name = "front_steering"
+joint = "front_steer.yaw"
+engine = "engine"
+ask = "steer.value"
+torque = 400000
+rate_deg = 42
+
+# v34: the rear leg: a body on a slider under the hull, the rear truck turning under it. The step script works its
+# ram to keep the machine level, the rear wheels let down into the cut as they reach it.
+[[body]]
+name = "rear_leg"
+part = "leg_r"
+origin = [0.0, -0.350, -3.050]
+mass = 6000
+inertia_box = [1.60, 0.60, 1.20]       # v35: broad, so the steering's 400 kN m does not twist it on its slide
+sleeps = false
+solver = { velocity_steps = 40, position_steps = 8 }
+shape = [{ box = [0.20, 0.22, 0.20], at = [0.0, -0.070, -3.050], ground = false }]
+
+[[joint]]
+name = "rear_lift"
+kind = "slider"
+parent = "hull"
+child = "rear_leg"
+at = [0.0, -0.350, -3.050]
+axis = [0.0, 1.0, 0.0]
+min = -0.40
+max = 0.05
+
+[[ram]]
+name = "rear_leg_ram"
+joint = "rear_lift"
+pump = "pump"
+rate = 0.06
+relief = 900000
+
+[[body]]
+name = "rear_truck"
+part = "truck_r"
+origin = [0.0, -0.350, -3.050]
+mass = 8000
+roll_mass = 26500
+center_of_mass = [0.0, -0.240, -3.050]
+inertia_box = [1.60, 0.50, 0.60]
+damping = { linear = 0.13, angular = 0.32 }
+shape = [{ box = [0.74, 0.12, 0.22], at = [0.0, -0.470, -3.050], ground = false }]
+
+[[joint]]
+name = "rear_steer"
+kind = "articulation"
+parent = "rear_leg"
+child = "rear_truck"
+at = [0.0, -0.350, -3.050]
+axes = [
+  { name = "roll", axis = [0.0, 0.0, 1.0], min_deg = -10, max_deg = 10, hz = 2.8, damping = 1.08 },   # v55: the script levels side to side (v56: +-10)
+  { name = "yaw", axis = [0.0, 1.0, 0.0], min_deg = -30, max_deg = 30, hz = 2.8, damping = 1.08 },
+]
+
+# v55: the rear axle's roll, which the step script sets (rear_roll) to keep the machine's side-to-side lean where it
+# stood as the drum went down: the outer track climbing out of the cut in a turn is pressed down, the drum stays level
+[[value]]
+name = "rear_roll"
+
+[[steer]]
+name = "rear_rolling"
+joint = "rear_steer.roll"
+engine = "engine"
+ask = "rear_roll.value"
+torque = 3000000
+rate_deg = 12
+
+[[steer]]
+name = "rear_steering"
+joint = "rear_steer.yaw"
+engine = "engine"
+ask = "steer.value"
+torque = 400000
+rate_deg = 36
+
+[wheels]
+radius = 1.10
+width = 0.70
+mass = 1200
+rim_radius = 0.75
+tyre_freq = 2.5
+tyre_damping = 1.0
+ride_damping = 0.8
+friction = 3.0                       # v27: the kit's most grip, the tread keyed into the ground (v26's slipped at a full-depth cut)
+keyed = 1.0
+longitudinal_friction = 5.0
+lateral_friction = 1.3
+rolling_resistance = 0.03
+tyre_pressure = 900
+shear_gain = 1.0
+wear = 2
+compact_depth = 0.3
+
+[[axle]]
+name = "front"
+body = "front_truck"
+z = 3.050
+y = -0.240
+track = 3.70
+mount = "tyre"
+oscillate = { pivot_y = -0.350, roll_max_deg = 6, roll_rate = 1.0, roll_friction = 0.03 }   # v59: free again
+
+[[axle]]
+name = "rear"
+body = "rear_truck"
+z = -3.050
+y = -0.240
+track = 3.70
+mount = "tyre"
+
+[[engine]]
+name = "engine"
+seat = "cab"
+start_s = 1.0
+idle_rpm = 800
+rated_rpm = 1900
+power = 900000                       # two 627 kW diesels, 900 kW together
+
+[[pump]]
+name = "pump"
+engine = "engine"
+
+# v22: the game's wheel drive to all four wheels. v28: its pedal is the step script's, a speed hold: the game's
+# wheel drive cuts its push in a low range, so the select's positions all stand near the full range and the script
+# asks the drive for the throttle's share of its own range speeds, 0.22, 0.66, 2.2 and 10 m/s (13 and 40 m/min for
+# milling, 8 and 36 km/h to travel), pressing the pedal right down while the cut holds the machine back.
+[[value]]
+name = "pedal"
+
+[[wheel_drive]]
+name = "drive"
+engine = "engine"
+axles = ["front", "rear"]
+throttle = "pedal.value"
+brake = "brake.value"
+rimpull = 2000000                    # v27: the kit's most, as the tracks had
+top_speed = 10.0
+rise_s = 0.6
+brake_rise_s = 0.1
+climb_boost = 3.0
+engine_brake = 0.10
+engine_drag = 80000
+engine_drag_speed = 0.5
+engine_drag_downshift = 0.1
+shuttle_brake = 1.0
+stall_rpm = 1500
+gear_ratios = [1.0]
+reverse_ratios = [-1.0]
+differential_ratio = 22.0            # v28: rated revs at 10 m/s on the 2.2 m wheels
+
+[[seat]]
+name = "cab"
+body = "hull"
+eye = [0.95, 2.20, 0.80]
+spring = { hz = 1.6, damping = 0.35, travel = 0.02 }
+fov_deg = 80
+chase_focus = { body = "hull", at = [0.0, 0.0, 1.5], up = 2.0 }
+
+[[control]]
+name = "throttle"
+label = "Throttle"
+kind = "axis"
+ends = ["reverse", "forward"]
+key = "W / S"
+pad = "-LS y"
+stick = "-left y"
+
+[[control]]
+name = "steer"
+label = "Steer"
+kind = "axis"
+ends = ["right", "left"]
+key = "A / D"
+pad = "-LS x"
+stick = "-left x"
+
+[[control]]
+name = "brake"
+label = "Brake"
+kind = "hold"
+
+[[control]]
+name = "range"
+kind = "select"
+positions = [0.97, 0.98, 0.99, 1.0]  # v28: the step script's ranges 1 to 4 (the drive itself runs at its full range in each)
+start = 3                            # v55: a new planer starts in Range 4, transport
+
+[[control]]
+name = "drum_height"
+label = "Cut depth deeper / shallower"
+kind = "axis"
+ends = ["deeper", "shallower"]
+key = "Up / Down"
+pad = "LB + -RS y"
+stick = "-right y"
+
+[[control]]
+name = "mill"
+label = "Cut on (drum to depth) / off (drum up)"
+kind = "toggle"
+key = "N"
+pad = "A"
+stick = "right button 4"
+
+[[control]]
+name = "grade_lock"
+label = "Grade lock (hold this level)"
+kind = "toggle"
+key = "G"
+pad = "d-pad up"
+stick = "right hat up"
+
+[[control]]
+name = "conveyor_swing"
+label = "Conveyor swing"
+kind = "axis"
+ends = ["right", "left"]
+key = "Left / Right"
+pad = "RB + -RS x"
+
+[[control]]
+name = "conveyor_raise"
+label = "Conveyor lower / raise"
+kind = "axis"
+ends = ["lower", "raise"]
+key = "PageUp / PageDown"
+pad = "RB + -RS y"
+
+[[control]]
+name = "transport_mode"
+label = "Transport mode (drum up, no milling)"
+kind = "toggle"
+key = "Y"
+pad = "d-pad down"
+stick = "right hat down"
+
+[[control]]
+name = "belt_adjust"
+label = "Conveyor belt speed"
+kind = "axis"
+ends = ["slower", "faster"]
+key = "Home / End"
+
+[[control]]
+name = "conveyor_stop"
+label = "Conveyor stop / run"
+kind = "press"                       # v36: a press, so the script can start it again when the drum goes down
+key = "B"
+
+[[control]]
+name = "cruise"
+label = "Cruise (drive forward at the range's speed)"
+kind = "press"
+key = "J"
+
+[[control]]
+name = "hammer_off"
+label = "Hammer teeth off"
+kind = "toggle"
+key = "H"
+
+[[control]]
+name = "horn"
+label = "Horn"
+kind = "hold"
+key = "M"
+
+[[recovery]]
+body = "hull"
+side = "front"
+at = [1.000, 0.130, 4.230]
+through = [1.0, 0.0, 0.0]
+face = [0.0, 0.0, 1.0]
+drawn = false
+name = "clevis"
+
+[[recovery]]
+body = "hull"
+side = "front"
+at = [-1.000, 0.130, 4.230]
+through = [1.0, 0.0, 0.0]
+face = [0.0, 0.0, 1.0]
+drawn = false
+name = "clevis"
+
+[[recovery]]
+body = "hull"
+side = "rear"
+at = [1.000, 0.130, -4.350]
+through = [1.0, 0.0, 0.0]
+face = [0.0, 0.0, -1.0]
+drawn = false
+name = "clevis"
+
+[[recovery]]
+body = "hull"
+side = "rear"
+at = [-1.000, 0.130, -4.350]
+through = [1.0, 0.0, 0.0]
+face = [0.0, 0.0, -1.0]
+drawn = false
+name = "clevis"
+
+[[lamp]]
+part = "frame"
+at = [1.10, 2.55, 1.95]
+aim = [0.0, -0.45, 1.0]
+
+[[lamp]]
+part = "frame"
+at = [-1.10, 2.55, 1.95]
+aim = [0.0, -0.45, 1.0]
+
+[[lamp]]
+part = "frame"
+at = [0.95, 0.76, 4.10]
+aim = [0.0, -0.10, 1.0]
+
+[[lamp]]
+part = "frame"
+at = [-0.95, 0.76, 4.10]
+aim = [0.0, -0.10, 1.0]
+
+[[lamp]]
+kind = "backup"
+part = "frame"
+at = [1.10, 2.55, -1.65]
+aim = [0.0, -0.70, -1.0]
+
+[[lamp]]
+kind = "backup"
+part = "frame"
+at = [-1.10, 2.55, -1.65]
+aim = [0.0, -0.70, -1.0]
+
+[[lamp]]
+kind = "tail"
+part = "frame"
+at = [0.95, 0.81, -4.23]
+aim = [0.0, 0.0, -1.0]
+
+[[lamp]]
+kind = "tail"
+part = "frame"
+at = [-0.95, 0.81, -4.23]
+aim = [0.0, 0.0, -1.0]
+
+[exhaust]
+part = "frame"
+at = [0.85, 2.70, -3.85]
+aim = [0.0, 1.0, 0.0]
+
+# Heard: the game's crawler dozer's engine, pump and belts (its recordings, from the modding zip's example).
+[[engine_voice]]
+name = "engine_voice"
+engine = "engine"
+gain = 0.25
+load_lift = 0.45
+cylinders = 6
+pipe_m = 1.4
+muffler_m = 0.7
+stack_m = 1.1
+knock = 1.0
+block_modes_hz = [520, 910, 1480, 2250, 3400]
+valves = 1.0
+turbo = 1.0
+spool_s = 1.0
+fan = 1.0
+wander = 0.012
+samples = [{ file = "engine_dozer_1.wav", rpm = 850 }, { file = "engine_dozer_2.wav", rpm = 966, at_rpm = 1300 }, { file = "engine_dozer_3.wav", rpm = 982, at_rpm = 1800 }, { file = "engine_dozer_4.wav", rpm = 1238 }]
+sample_gain = 1.38
+sample_load_db = 3.0
+start = { file = "dozer_start.wav", gain = 1.6, fade_s = 0.3 }
+
+[[pump_voice]]
+pump = "pump"
+relief = { file = "relief_valve_hiss.wav", gain = 2.9, pitch = 0.8 }
+
+[[horn]]
+control = "horn"
+file = "horn_2.wav"
+release_s = 3.71
+pitch = 0.954
+
+# ---- RGC fuel system (rgc_tanks_patch v2): Refuel, the litres in the tank, and the brake that an empty tank sets ----
+[[control]]
+name = "refuel"
+label = "Refuel / service (hold)"
+kind = "hold"
+key = "R"
+pad = "Y"
+
+[[value]]
+name = "fuel_l"
+
+[[value]]
+name = "fuel_lock"
+
+[[value]]
+name = "upkeep"
+
+# ---- low fuel sounds ----
+[[loop_voice]]
+name = "fuel_beep"
+file = "rgc_fuel_beep.wav"
+gain = 0.55
+
+[[loop_voice]]
+name = "fuel_cough"
+file = "rgc_fuel_cough.wav"
+gain = 1.1

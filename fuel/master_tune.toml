@@ -1,0 +1,24 @@
+heat_stop = { value = 1, min = 0, max = 1 }          # 1: an overheated engine stops until it cools (needs the fuel_stall mod)
+crash_wear = { value = 1, min = 0, max = 10 }        # percent of wear for each m/s lost in a crash
+breakdowns = { value = 1, min = 0, max = 1 }         # 1: a neglected machine can break down; 0: never
+break_per_h = { value = 0.12, min = 0, max = 5 }     # how likely in an engine hour at a whole interval overdue, and again on worn out parts
+# ---- RGC service and wear ----
+hour_s = { value = 120, min = 10, max = 3600 }      # seconds of engine running per engine hour
+service_h = { value = 50, min = 5, max = 500 }      # engine hours between services
+service_min = { value = 0.5, min = 0, max = 1 }     # share of the interval before a service can be done
+service_s = { value = 8, min = 1, max = 60 }        # seconds holding Refuel to service
+service_price = { value = 900, min = 0, max = 20000 }  # dollars for a service
+overdue_x = { value = 0.5, min = 0, max = 5 }       # extra fuel when overdue, as a share of the idle burn
+wear_h = { value = 50, min = 1, max = 5000 }      # engine hours of hard work to wear out the @PART_LOWER@
+parts_price = { value = 4500, min = 0, max = 100000 }  # dollars for a full set of new @PART_LOWER@
+parts_min = { value = 25, min = 0, max = 100 }      # percent worn before the workshop will replace them
+worn_x = { value = 0.5, min = 0, max = 5 }          # extra fuel over 75 percent worn, as a share of the idle burn
+workshop_m = { value = 10, min = 5, max = 60 }      # metres from the middle of the RGC workshop that count
+# ---- RGC fuel system: change the first number of each ----
+tank_l = { value = 1000, min = 1, max = 1000 }        # litres
+idle_lph = { value = 14, min = 0, max = 500 }        # litres an hour, engine idling
+full_lph = { value = 130, min = 0, max = 2000 }       # litres an hour, engine at full load
+burn_x = { value = 8, min = 0, max = 100 }          # game burn speed-up over real
+refuel_lps = { value = 12, min = 0.1, max = 100 }    # litres a second at the pumps
+fuel_price = { value = 1.5, min = 0, max = 100 }    # dollars a litre, charged by the host
+can_l = { value = 60, min = 0, max = 500 }          # litres in the jerry can (engine stalled, fuel_stall mod)

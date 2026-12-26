@@ -1,18 +1,23 @@
 # Dirt Town Modding: Big Dig machines
 
-Three machine mods for the Steam game Dirt Town (mod format 2), in CAT yellow:
+Machine mods for the Steam game Dirt Town (mod format 2). The main ones:
 
 | Mod | Folder | Shop items |
 |---|---|---|
 | Big Dig 395 (CAT Yellow) | `mods/bigdig395` | GP Bucket, Mass Excavation |
 | Big Dig D11 (CAT Yellow) | `mods/bigdig_d11` | U Blade, U Blade with 915 mm Tracks, CD Carrydozer Blade |
 | Big Dig 988 (CAT Yellow) | `mods/bigdig988` | Rock Bucket, High Capacity Bucket |
+| Big Dig Fuel Pack | `mods/bigdig_fuel_pack` | 395, 352, 988, cold planer, concrete paver and D8 root rake, all with fuel |
+| Big Dig D8 Root Rake | `mods/bigdig_d8_rake` | D8 with a root rake. Also in the fuel pack: use one or the other |
 
 ## Credits
 
 - **Big Dig 395 and Big Dig D11 models:** Roughneck Modding Crew (RMC). The D11 model is by PeteyJ of
   RMC. Used with RMC's permission.
 - **Big Dig 988 model:** from the "CAT 988 V19" personal conversion.
+- **D8 dozer:** Oreo / Realistic Gaming Crew (RGC), used with permission; root rake by Big Dig. Track sound credits
+  are in `mods/bigdig_d8_rake/CREDITS.txt`.
+- **Concrete Paver:** RGC. **Fuel, service and wear system:** Oreo / RGC.
 - **Setup:** the rigs, specs, scripts and the "Powered by AI" badges were added for these mods. Figures
   come from Cat's spec sheets.
 
@@ -34,3 +39,6 @@ source files that are not in this repo: the original mod packages and the game's
 - `repaint.py`, `reshape_blade.py`, `split_lift_cylinders.py`, `weld_mesh.py` and `simplify_part.py`
   edit the `.mesh` models. The game takes at most 16 MB per `.mesh`.
 - `render_shop.py` draws the shop pictures.
+- `build_d8_rake.py` makes the D8 root rake from an installed copy of RGC's D8 fuel dozer.
+- `fuel_build.py` puts the fuel system in `fuel/` into the machines. `--pack` makes the fuel pack from `fuel/pack.toml`.
+  It expects this repo in a folder named `repo`, with `tools/`, `fuel/` and the modding kit beside it.

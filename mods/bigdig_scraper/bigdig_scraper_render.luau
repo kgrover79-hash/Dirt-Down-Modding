@@ -10,6 +10,9 @@ local LEFT = vector.create(1, 0, 0)
 local AX, AZ, BX, BZ = 1.070, 0.900, 0.289, -0.345
 local TY, TZ, LAY, LAZ, LBY, LBZ = 1.000, -4.450, 2.900, -2.600, 1.500, -3.070
 local rams = {}
+local FORWARD = vector.create(0, 0, 1)
+local fans = { machine.part("fan_front"), machine.part("fan_rear") }
+local fanAngle, fanRate = 0, 0
 local lifts = { { barrel = machine.part("lift_barrel_l"), rod = machine.part("lift_rod_l") },
 	{ barrel = machine.part("lift_barrel_r"), rod = machine.part("lift_rod_r") } }
 for _, side in ipairs({ { "l", 1 }, { "r", -1 } }) do
@@ -21,6 +24,13 @@ local function heading(x, z)
 end
 
 function render(dt)
+	-- v31: the two cooling fans, spun up while the engines run and coasting down after
+	local fanWant = if machine.running() then 900 + machine.rpm() * 0.5 else 0
+	fanRate += math.clamp(fanWant - fanRate, -300 * dt, 600 * dt)
+	if fanRate > 0 then
+		fanAngle = (fanAngle + dt * fanRate) % 360
+		for _, f in fans do f:spin(fanAngle, FORWARD) end
+	end
 	local fg = goose:forward()
 	local gx = -vector.dot(fg, tractor:right())          -- the gooseneck's forward in the tractor's frame (+x its left)
 	local gz = vector.dot(fg, tractor:forward())

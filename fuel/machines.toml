@@ -1,0 +1,177 @@
+# The nine fuel mods: one table each. The fuel script itself is in master_*.luau beside this file and is the same for all.
+# After any change here or in the master:   python tools\fuel_build.py <new out folder>
+#
+#   base      the normal mod it is made from                 version   the fuel mod's own version, raise it to publish
+#   label     its name in the logs and on the bill           part      what wears out and is replaced
+#   body      the body the pumps and trucks are measured from
+#   rams      dead on an empty tank or a blown hose          key       the Refuel key (O where R is taken)
+#   power     true: a turbo can fail (only with a brake that fuel_lock works), false: only hoses blow
+#   unit      litres in one step of the saved level: the game saves 1000 at most, so 2 allows a 2000 L tank
+#   dash      true: its cab has a fuel needle (the variable `fuel`), shown the real tank
+#   brake     true: the drive's brake reads fuel_lock (the Brake control, an empty tank or a failed turbo)
+#   tune      tank_l litres, idle_lph and full_lph burn (litres an hour), refuel_lps, can_l jerry can, service_price,
+#             wear_h engine hours a set of parts lasts, parts_price. Anything not given is the master's (master_tune.toml)
+
+[bigdig395_fuel]
+base = "repo/mods/bigdig395"
+version = 35
+name = "Big Dig 395 with fuel"
+author = "Model by Roughneck Modding Crew, with permission; Big Dig rig"
+label = "Big Dig 395"
+part = "Bucket teeth"
+body = "frame"
+rams = ["slew_ram", "boom_ram", "stick_ram", "bucket_ram"]
+key = "R"
+power = false
+unit = 2
+dash = true
+brake = false
+tune = { tank_l = 1100, idle_lph = 12, full_lph = 95, refuel_lps = 8, can_l = 55, service_price = 650, wear_h = 120, parts_price = 2400, workshop_m = 18 }
+
+[bigdig352_fuel]
+base = "repo/mods/bigdig352"
+version = 9
+name = "Big Dig 352 with fuel"
+author = "Big Dig; inspired by Roughneck Modding Crew's CAT 395"
+label = "Big Dig 352"
+part = "Bucket teeth"
+body = "frame"
+rams = ["slew_ram", "boom_ram", "stick_ram", "bucket_ram"]
+key = "R"
+power = false
+dash = true
+brake = false
+tune = { tank_l = 715, idle_lph = 10, full_lph = 78, refuel_lps = 8, can_l = 55, service_price = 650, wear_h = 120, parts_price = 2400, workshop_m = 18 }
+
+[bigdig988_fuel]
+base = "repo/mods/bigdig988"
+version = 12
+name = "Big Dig 988 with fuel"
+author = "CAT 988 V19 personal conversion (model); Big Dig 988 setup; fuel"
+item_suffix = " with fuel"
+label = "Big Dig 988"
+part = "Bucket teeth"
+body = "rear"
+rams = ["boom_ram", "curl_ram"]
+key = "O"
+power = false
+dash = true
+brake = false
+step_before = "The Z bar (tools/coupler_988.py"      # its last step block, which has to stay last
+tune = { tank_l = 700, idle_lph = 10, full_lph = 75, refuel_lps = 8, can_l = 35, service_price = 650, wear_h = 120, parts_price = 2400 }
+
+[bigdig_planer_fuel]
+base = "repo/mods/bigdig_planer"
+version = 4
+name = "Big Dig Cold Planer with fuel"
+author = "Big Dig (model and setup); fuel by Oreo"
+item_suffix = " with fuel"
+label = "Big Dig Cold Planer"
+part = "Drum teeth"
+body = "hull"
+rams = ["drum_ram", "conv_swing_ram", "conv_raise_ram"]
+key = "O"
+power = true
+brake = true
+tune = { tank_l = 1000, idle_lph = 14, full_lph = 130, refuel_lps = 12, can_l = 60, service_price = 900, wear_h = 50, parts_price = 4500 }
+locals = '''
+    local pedal = machine.value("pedal")
+'''
+empty = '''
+        if locked then              -- no drive and no milling on an empty tank
+            pedal:set(0)
+            if machine.lever("mill") > 0.5 then machine.release("mill") end
+        end
+'''
+# its own line of figures goes to the RGC panel when that is in
+replace = [['pcall(loader.show, "bigdig_planer", string.format(', 'pcall(rgc_diagnostics and rgc_diagnostics.note or loader.show, "bigdig_planer", string.format(']]
+
+[bigdig_d11_fuel]
+base = "repo/mods/bigdig_d11"
+version = 6
+name = "Big Dig D11 CAT with fuel"
+author = "PeteyJ / Roughneck Modding Crew, with permission; fuel by Oreo"
+label = "Big Dig D11"
+part = "Edge and corner bits"
+body = "hull"
+rams = ["lift_ram", "tilt_ram", "pitch_ram"]
+key = "O"
+power = true
+unit = 2
+dash = true
+brake = true
+tune = { tank_l = 1600, idle_lph = 15, full_lph = 130, refuel_lps = 10, can_l = 80, service_price = 1200, wear_h = 100, parts_price = 6500 }
+
+[concrete_paver_fuel]
+base = "fuel/base/concrete_paver"         # it has no normal version: this is ours with its old fuel code taken out
+version = 14
+name = "Concrete Paver with fuel"
+author = "Realistic Gaming Crew; fuel by Oreo"
+label = "Concrete Paver"
+part = "Pan and vibrators"
+body = "hull"
+rams = ["mould_ram"]
+key = "O"
+power = true
+brake = true
+tune = { tank_l = 680, idle_lph = 6, full_lph = 50, refuel_lps = 8, can_l = 34, service_price = 600, wear_h = 100, parts_price = 3500 }
+
+[bigdig_paver_fuel]
+base = "repo/mods/bigdig_paver"
+version = 2
+name = "Big Dig Slipform Paver with fuel"
+author = "Big Dig; fuel by Oreo"
+label = "Big Dig Slipform Paver"
+part = "Pan and vibrators"
+body = "hull"
+rams = ["mould_ram"]
+key = "O"
+power = true
+brake = true
+tune = { tank_l = 680, idle_lph = 6, full_lph = 50, refuel_lps = 8, can_l = 34, service_price = 600, wear_h = 100, parts_price = 3500 }
+
+[bigdig_track_crusher_fuel]
+base = "repo/mods/bigdig_track_crusher"
+version = 2
+name = "Big Dig Tracked Crusher with fuel"
+author = "Big Dig; fuel by Oreo"
+label = "Big Dig Tracked Crusher"
+part = "Jaw plates"
+body = "frame"
+rams = ["lift_ram", "wing_l_ram", "wing_r_ram", "flap_ram", "stacker_ram"]
+key = "O"
+power = true
+brake = false                              # its travel brake is its own value, park: see empty
+tune = { tank_l = 800, idle_lph = 12, full_lph = 90, refuel_lps = 10, can_l = 40, service_price = 900, wear_h = 80, parts_price = 5500 }
+# the plant works the engine too
+work = '''
+    local shaft = machine.value("shaft")
+    local function work(): number
+        local share = machine.load() + 0.55 * shaft:get()
+        return math.min(1, share)
+    end
+'''
+locals = '''
+    local park = machine.value("park")
+'''
+empty = '''
+        -- the travel brake (park) is the machine's own, set just before this: held on an empty tank, dragging with no turbo
+        local hold = if locked then 1 else drag
+        if hold > park:get() then park:set(hold) end
+        if locked and machine.lever("plant") > 0.5 then machine.release("plant") end
+'''
+
+[mobile_sell_point_fuel]
+base = "repo/mods/mobile_sell_point"
+version = 2
+name = "Mobile Sell Point with fuel"
+author = "Big Dig; fuel by Oreo"
+label = "Mobile Sell Point"
+part = "Track pads"
+body = "hull"
+rams = []
+key = "O"
+power = true
+brake = true
+pump = false                               # no hydraulic pump
+tune = { tank_l = 250, idle_lph = 4, full_lph = 25, refuel_lps = 6, can_l = 20, service_price = 350, wear_h = 300, parts_price = 2800 }

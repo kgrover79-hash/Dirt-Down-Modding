@@ -1,0 +1,18 @@
+# All the fuel mods in one: python tools\fuel_build.py --pack <new out folder>. Raise version to publish.
+# The game allows 32 items and 256 MB in a mod. Take a line out of mods to leave a machine out.
+id = "bigdig_fuel_pack"
+name = "Big Dig Fuel Pack"
+author = "Big Dig; Roughneck Modding Crew; RGC; fuel by Oreo"
+version = 4
+mods = [
+    "bigdig395_fuel",
+    "bigdig352_fuel",
+    "bigdig988_fuel",
+    "bigdig_planer_fuel",
+    "concrete_paver_fuel",
+]
+# Finished mods taken in as they are, with a fuel script of their own (folders under C:\AI Work).
+# The D8 root rake is Oreo's D8, with his permission (26 December 2026).
+ready = [
+    "repo/mods/bigdig_d8_rake",
+]

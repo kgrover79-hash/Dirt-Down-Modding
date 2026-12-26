@@ -1,0 +1,127 @@
+# 988 Rake grapple, an attachment for any loader bracket (tools/coupler_988.py): a rake of curved tines with a four-arm claw on the Attachment lever, for rocks and trees.
+# Its frame the bucket body's, +x left, +y up, +z toward the lip, its origin on the floor under the lower hook pin.
+
+name = "988 Rake grapple"
+
+[[body]]
+name = "bucket"
+part = "bucket"
+mass = 2600
+cut = { sharpness = 0.02, face = { width = 3.2, height = 0.88, thickness = 0.055, at = [0.0, -0.01, 1.72] } }
+shape = [
+  { box = [1.6, 0.035, 0.08601], at = [0.0, 1.095, 0.35], rot_deg = [107.10273, 0.0, 0.0], grains = true, passes = ["grains"] },
+  { box = [1.6, 0.035, 0.15629], at = [0.0, 0.895, 0.3], rot_deg = [102.52881, 0.0, 0.0], grains = true, passes = ["grains"] },
+  { box = [1.6, 0.035, 0.16933], at = [0.0, 0.61, 0.25], rot_deg = [97.59464, 0.0, 0.0], grains = true, passes = ["grains"] },
+  { box = [1.6, 0.035, 0.12489], at = [0.0, 0.355, 0.25], rot_deg = [79.2157, 0.0, 0.0], grains = true, passes = ["grains"] },
+  { box = [1.6, 0.035, 0.12766], at = [0.0, 0.175, 0.35], rot_deg = [43.15239, 0.0, 0.0], grains = true, passes = ["grains"] },
+  { box = [1.6, 0.035, 0.14781], at = [0.0, 0.065, 0.555], rot_deg = [15.64225, 0.0, 0.0], grains = true, passes = ["grains"] },
+  { box = [1.6, 0.035, 0.18368], at = [0.0, 0.015, 0.845], rot_deg = [5.19443, 0.0, 0.0], grains = true, passes = ["grains"] },
+  { box = [1.6, 0.035, 0.368], at = [0.0, 0.0, 1.36], rot_deg = [0.0, 0.0, 0.0], grains = true, passes = ["grains"] },
+  { box = [1.6, 0.035, 0.05406], at = [0.0, -0.02, 1.74], rot_deg = [33.69007, 0.0, 0.0], grains = true, passes = ["grains"] },
+  { box = [1.6, 0.035, 0.1614], at = [0.0, 1.3386, 0.37529], rot_deg = [90.0, 0.0, 0.0], grains = true, passes = ["grains"] },
+  { box = [0.035, 0.03, 0.13], at = [-1.56, -0.04999, 1.91498], rot_deg = [0.0, 0.0, 0.0], sharpness = 0.01, bevel = 0.1, cut_margin = 0.12 },
+  { box = [0.035, 0.03, 0.13], at = [-1.248, -0.04999, 1.91498], rot_deg = [0.0, 0.0, 0.0], sharpness = 0.01, bevel = 0.1, cut_margin = 0.12 },
+  { box = [0.035, 0.03, 0.13], at = [-0.936, -0.04999, 1.91498], rot_deg = [0.0, 0.0, 0.0], sharpness = 0.01, bevel = 0.1, cut_margin = 0.12 },
+  { box = [0.035, 0.03, 0.13], at = [-0.624, -0.04999, 1.91498], rot_deg = [0.0, 0.0, 0.0], sharpness = 0.01, bevel = 0.1, cut_margin = 0.12 },
+  { box = [0.035, 0.03, 0.13], at = [-0.312, -0.04999, 1.91498], rot_deg = [0.0, 0.0, 0.0], sharpness = 0.01, bevel = 0.1, cut_margin = 0.12 },
+  { box = [0.035, 0.03, 0.13], at = [0.0, -0.04999, 1.91498], rot_deg = [0.0, 0.0, 0.0], sharpness = 0.01, bevel = 0.1, cut_margin = 0.12 },
+  { box = [0.035, 0.03, 0.13], at = [0.312, -0.04999, 1.91498], rot_deg = [0.0, 0.0, 0.0], sharpness = 0.01, bevel = 0.1, cut_margin = 0.12 },
+  { box = [0.035, 0.03, 0.13], at = [0.624, -0.04999, 1.91498], rot_deg = [0.0, 0.0, 0.0], sharpness = 0.01, bevel = 0.1, cut_margin = 0.12 },
+  { box = [0.035, 0.03, 0.13], at = [0.936, -0.04999, 1.91498], rot_deg = [0.0, 0.0, 0.0], sharpness = 0.01, bevel = 0.1, cut_margin = 0.12 },
+  { box = [0.035, 0.03, 0.13], at = [1.248, -0.04999, 1.91498], rot_deg = [0.0, 0.0, 0.0], sharpness = 0.01, bevel = 0.1, cut_margin = 0.12 },
+  { box = [0.035, 0.03, 0.13], at = [1.56, -0.04999, 1.91498], rot_deg = [0.0, 0.0, 0.0], sharpness = 0.01, bevel = 0.1, cut_margin = 0.12 },
+  { box = [1.6, 0.05, 0.05], at = [0.0, -0.04999, 1.90498], rot_deg = [0.0, 0.0, 0.0], ground = false }
+]
+
+# The claw: four hooked arms tied by cross tubes on one pin high over the rake's middle, gripping as the excavator's thumb
+# does; drawn onto the tine tips, which is 0, opening to -100 degrees and closing on to the heel.
+[[body]]
+name = "clamp"
+part = "clamp"
+origin = [0.0, 2.4, 1.65]
+mass = 1100
+bears = { edge = 0.08 }
+grip_friction = 5
+shape = [
+  { box = [0.05, 0.08, 0.27049], at = [-1.3, 2.45, 1.875], rot_deg = [-12.52881, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.30575], at = [-1.3, 2.325, 2.3], rot_deg = [41.18593, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.38004], at = [-1.3, 1.825, 2.6], rot_deg = [72.89727, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.39355], at = [-1.3, 1.15, 2.65], rot_deg = [98.1301, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.31951], at = [-1.3, 0.55, 2.475], rot_deg = [116.56505, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.22028], at = [-1.3, 0.2, 2.2], rot_deg = [146.30993, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.27049], at = [-0.55, 2.45, 1.875], rot_deg = [-12.52881, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.30575], at = [-0.55, 2.325, 2.3], rot_deg = [41.18593, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.38004], at = [-0.55, 1.825, 2.6], rot_deg = [72.89727, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.39355], at = [-0.55, 1.15, 2.65], rot_deg = [98.1301, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.31951], at = [-0.55, 0.55, 2.475], rot_deg = [116.56505, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.22028], at = [-0.55, 0.2, 2.2], rot_deg = [146.30993, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.27049], at = [0.55, 2.45, 1.875], rot_deg = [-12.52881, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.30575], at = [0.55, 2.325, 2.3], rot_deg = [41.18593, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.38004], at = [0.55, 1.825, 2.6], rot_deg = [72.89727, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.39355], at = [0.55, 1.15, 2.65], rot_deg = [98.1301, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.31951], at = [0.55, 0.55, 2.475], rot_deg = [116.56505, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.22028], at = [0.55, 0.2, 2.2], rot_deg = [146.30993, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.27049], at = [1.3, 2.45, 1.875], rot_deg = [-12.52881, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.30575], at = [1.3, 2.325, 2.3], rot_deg = [41.18593, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.38004], at = [1.3, 1.825, 2.6], rot_deg = [72.89727, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.39355], at = [1.3, 1.15, 2.65], rot_deg = [98.1301, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.31951], at = [1.3, 0.55, 2.475], rot_deg = [116.56505, 0.0, 0.0] },
+  { box = [0.05, 0.08, 0.22028], at = [1.3, 0.2, 2.2], rot_deg = [146.30993, 0.0, 0.0] },
+  { box = [1.4, 0.05, 0.05], at = [0.0, 2.5, 2.1], rot_deg = [0.0, 0.0, 0.0] },
+  { box = [1.4, 0.05, 0.05], at = [0.0, 2.15, 2.5], rot_deg = [0.0, 0.0, 0.0] },
+  { box = [1.4, 0.05, 0.05], at = [0.0, 1.5, 2.7], rot_deg = [0.0, 0.0, 0.0] },
+  { box = [1.4, 0.05, 0.05], at = [0.0, 0.8, 2.6], rot_deg = [0.0, 0.0, 0.0] },
+  { box = [1.4, 0.05, 0.05], at = [0.0, 0.3, 2.35], rot_deg = [0.0, 0.0, 0.0] },
+  { box = [1.4, 0.09, 0.09], at = [0.0, 2.4, 1.65], rot_deg = [0.0, 0.0, 0.0] }
+]
+
+[[joint]]
+name = "clamp"
+kind = "hinge"
+parent = "bucket"
+child = "clamp"
+at = [0.0, 2.4, 1.65]
+axis = [1.0, 0.0, 0.0]
+min_deg = -100
+max_deg = 42
+
+# The claw's two rams, fed by the loader's pump: 2 x 160 kN at 0.4 m, 40 degrees a second, a claw of 1100 kg out to its
+# tips.
+[[ram]]
+name = "clamp_ram"
+joint = "clamp"
+ask = "clamp.value"
+rate_deg = 40
+force = 320000
+lever = 0.4
+inertia = 1797
+
+# The Attachment lever (E / Q) works the claw while the loader pins the rake.
+[[control]]
+name = "clamp"
+label = "Grapple"
+kind = "axis"
+ends = ["open", "close"]
+like = "machines.slew"
+
+# The hooks: the bucket's lug bosses on the 988 coupler's two front pins, the upper one the shaft.
+[hooks]
+offset = [0.0, -0.4, 0.4]
+bar = [0.0, 0.39, 0.28]
+ear_x = 0.45
+seat_radius = 0.08
+
+[[recovery]]
+body = "bucket"
+side = "rear"
+name = "hook"
+at = [0.0, 1.15074, 0.35457]
+face = [0.0, 0.6, -0.8]
+drawn = false
+
+[model]
+file = "bigdig988_grapple_bucket.mesh"
+rig = "bigdig988_grapple_bucket_rig.toml"
+axes = ["left", "up", "forward"]
+color = [0.93, 0.62, 0.10]
+trim = [0.20, 0.21, 0.23]
