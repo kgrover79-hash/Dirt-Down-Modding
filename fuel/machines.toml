@@ -30,7 +30,7 @@ tune = { tank_l = 1100, idle_lph = 12, full_lph = 95, refuel_lps = 8, can_l = 55
 
 [bigdig352_fuel]
 base = "repo/mods/bigdig352"
-version = 9
+version = 10
 name = "Big Dig 352 with fuel"
 author = "Big Dig; inspired by Roughneck Modding Crew's CAT 395"
 label = "Big Dig 352"
@@ -104,7 +104,8 @@ tune = { tank_l = 1600, idle_lph = 15, full_lph = 130, refuel_lps = 10, can_l = 
 
 [concrete_paver_fuel]
 base = "fuel/base/concrete_paver"         # it has no normal version: this is ours with its old fuel code taken out
-version = 14
+version = 22
+keep_fuel = "concrete_paver_fuel"
 name = "Concrete Paver with fuel"
 author = "Realistic Gaming Crew; fuel by Oreo"
 label = "Concrete Paver"

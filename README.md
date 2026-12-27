@@ -8,6 +8,7 @@ Machine mods for the Steam game Dirt Town (mod format 2). The main ones:
 | Big Dig D11 (CAT Yellow) | `mods/bigdig_d11` | U Blade, U Blade with 915 mm Tracks, CD Carrydozer Blade |
 | Big Dig 988 (CAT Yellow) | `mods/bigdig988` | Rock Bucket, High Capacity Bucket |
 | Big Dig Fuel Pack | `mods/bigdig_fuel_pack` | 395, 352, 988, cold planer, concrete paver and D8 root rake, all with fuel |
+| Concrete Paver | `mods/concrete_paver` | Slipform paver without fuel. The fuel one is in the fuel pack |
 | Big Dig D8 Root Rake | `mods/bigdig_d8_rake` | D8 with a root rake. Also in the fuel pack: use one or the other |
 
 ## Credits

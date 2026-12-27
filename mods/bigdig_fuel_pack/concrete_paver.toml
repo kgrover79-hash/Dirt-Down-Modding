@@ -280,6 +280,56 @@ joint = "string_off"
 pump = "pump"
 rate_deg = 120
 
+# The left guide arm: folded along the front beam at 0, straight ahead at 90; the step script swings it out while Widen is on.
+[[body]]
+name = "guide_arm_l"
+part = "guide_arm_l"
+origin = [1.650, 0.860, 2.760]
+mass = 40
+inertia = [12.0, 12.0, 2.0]
+shape = [{ box = [0.03, 0.03, 0.03], at = [1.650, 0.860, 2.760], ground = false }]
+
+[[joint]]
+name = "guide_l"
+kind = "hinge"
+parent = "hull"
+child = "guide_arm_l"
+at = [1.650, 0.860, 2.760]
+axis = [0.0, 1.0, 0.0]
+min_deg = -2
+max_deg = 92
+
+[[ram]]
+name = "guide_ram_l"
+joint = "guide_l"
+pump = "pump"
+rate_deg = 45
+
+# The right guide arm: folded along the front beam at 0, straight ahead at 90; the step script swings it out while Widen is on.
+[[body]]
+name = "guide_arm_r"
+part = "guide_arm_r"
+origin = [-1.650, 0.700, 2.760]
+mass = 40
+inertia = [12.0, 12.0, 2.0]
+shape = [{ box = [0.03, 0.03, 0.03], at = [-1.650, 0.700, 2.760], ground = false }]
+
+[[joint]]
+name = "guide_r"
+kind = "hinge"
+parent = "hull"
+child = "guide_arm_r"
+at = [-1.650, 0.700, 2.760]
+axis = [0.0, -1.0, 0.0]
+min_deg = -2
+max_deg = 92
+
+[[ram]]
+name = "guide_ram_r"
+joint = "guide_r"
+pump = "pump"
+rate_deg = 45
+
 [[track_pair]]
 name = "tracks"
 x = 4.30
@@ -306,7 +356,7 @@ start_s = 1.0
 idle_rpm = 800
 rated_rpm = 2100
 power = 220000
-governor = { range = "range.position", range_rpm = [1600, 1900, 2100], load_rpm = 300, demand = "drive.push", demand_free = 0.3, demand_full = 0.75 }
+governor = { range = "range.position", range_rpm = [1600, 1900, 2100, 2100], load_rpm = 300, demand = "drive.push", demand_free = 0.3, demand_full = 0.75 }
 
 [[pump]]
 name = "pump"
@@ -321,7 +371,7 @@ right = "travel.right"
 brake = "fuel_lock.value"       # the Brake control, or an empty tank's or a failed turbo's (step script)
 range = { share = "range.value" }
 rimpull = 480000
-top_speed = 3.0
+top_speed = 5.6              # 20 km/h; the ranges below keep the paving creep and speed as they were
 stroke_s = 0.8
 brake_rise_s = 0.15
 pivot_speed = 0.80
@@ -362,8 +412,8 @@ kind = "hold"
 [[control]]
 name = "range"
 kind = "select"
-positions = [0.05, 0.17, 1.0]
-start = 1                  # v16: start in range 2 (travel, ~0.5 m/s); range 1 is the paving creep, 3 full speed
+positions = [0.027, 0.091, 0.179, 1.0]
+start = 1                  # range 2. Ranges: 1 = 0.15 m/s, 2 = 0.5 m/s, 3 = 1.0 m/s (all pave), 4 = 20 km/h travel
 
 [[control]]
 name = "kit_lift"
@@ -394,7 +444,7 @@ stick = "right hat up"
 name = "steer_mode_next"
 label = "Steering mode (all / front / rear)"
 kind = "press"
-key = "X"
+key = "Z"
 pad = "d-pad right"
 stick = "right hat right"
 
@@ -456,14 +506,48 @@ kind = "toggle"
 key = "T"
 
 [[control]]
+name = "widen"
+label = "Widen: match the existing slab on / off"
+kind = "toggle"
+key = "U"
+
+[[control]]
+name = "cruise"
+label = "Cruise on / off (the range's speed)"
+kind = "press"
+key = "X"
+
+[[control]]
 name = "grooves"
 label = "Joint grooves on / off"
 kind = "toggle"
 key = "Y"
 
+# The game's own grade hold on the pan: the grade sticks, Hold grade ( / ), the offset ( , and . ) and the AUTO line.
+# The step script moves the mould to follow it, and sends the grade's cross slope to the host's game for the slab.
+[[grade_hold]]
+name = "hold"
+body = "hull"
+edge = { body = "mould", across = [1.0, 0.0, 0.0], width = 7.3 }
+engine = "engine"
+step = 0.02
+offset_max = 1.0
+
+[[value]]
+name = "kit_mode"      # 0 the pan as it stands, 1 on the grade hold, 2 widening an existing slab
+
+[[value]]
+name = "kit_slope"     # the held grade's cross slope, percent, + up to the left
+
+[[value]]
+name = "kit_work"      # 0 not paving, 1 finishing (no more cutting, the hole behind the plow is filled), 2 paving
+
+[[value]]
+name = "drive_ask"     # the throttle as the step script passes it on: the stick's, or full ahead on cruise
+
 [[filter]]
 name = "travel"
-throttle = "throttle.value"
+throttle = "drive_ask.value"
 steer = "steer.value"
 
 [[recovery]]
@@ -563,6 +647,18 @@ at = [0.60, 2.82, -0.70]
 aim = [0.0, 1.0, 0.0]
 
 # Heard: the game's crawler dozer's engine, pump and belts (its recordings, from the modding zip's example).
+[[key_fob]]
+part = "guide_chain_l"      # the chain on the guide arm, swung by the machine's motion
+length = 0.5
+damping = 0.35
+max_deg = 40
+
+[[key_fob]]
+part = "guide_chain_r"      # the chain on the guide arm, swung by the machine's motion
+length = 0.5
+damping = 0.35
+max_deg = 40
+
 [[engine_voice]]
 name = "engine_voice"
 engine = "engine"

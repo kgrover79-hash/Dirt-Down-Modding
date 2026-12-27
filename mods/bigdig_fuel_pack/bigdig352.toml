@@ -473,6 +473,17 @@ ram = "bucket_ram"
 lock = "lock.value"
 meets = ["boom", "house"]
 
+# ---- Anti-lift (tools/anti_lift.py): the arm eases off when digging starts to tip the machine ----
+[[control]]
+name = "anti_lift"
+label = "Anti-lift on / off"
+kind = "press"
+key = "Z"
+
+# 1 while the driver has it off: saved, so it stays as it was left
+[[value]]
+name = "lift_off"
+
 [tune]
 heat_stop = { value = 1, min = 0, max = 1 }          # 1: an overheated engine stops until it cools (needs the fuel_stall mod)
 crash_wear = { value = 1, min = 0, max = 10 }        # percent of wear for each m/s lost in a crash
@@ -498,6 +509,10 @@ burn_x = { value = 8, min = 0, max = 100 }          # game burn speed-up over re
 refuel_lps = { value = 8, min = 0.1, max = 100 }    # litres a second at the pumps
 fuel_price = { value = 1.5, min = 0, max = 100 }    # dollars a litre, charged by the host
 can_l = { value = 55, min = 0, max = 500 }          # litres in the jerry can (engine stalled, fuel_stall mod)
+# ---- the machine's own ----
+lift_strength = { value = 1, min = 0, max = 1 }      # how much the arm eases off: 1 all the way, 0 never
+lift_from = { value = 0.4, min = 0.1, max = 5 }      # degrees of tipping where it starts (0.7 deg lifts a track end 5 cm)
+lift_full = { value = 1.4, min = 0.3, max = 10 }     # degrees where the stick and bucket have stopped
 
 # ---- RGC fuel system (rgc_tanks_patch v2): Refuel, the litres in the tank, and the brake that an empty tank sets ----
 [[control]]

@@ -111,6 +111,13 @@ local strX, strZ, strY = 0, 0, 0
 local strRX, strRZ = 1, 0    -- the line's right, across it, flat
 local strOff = 0             -- metres right of the line (+): steer left
 
+-- the grade hold and widening: one table, the script is near Luau's limit of 200 locals
+local kit = { hold = machine.grade("hold"), mode = machine.value("kit_mode"), slope = machine.value("kit_slope"),
+    engaged = false, widen = false, side = 0, new = 0, err = 0, look = 0, logged = 0,
+    drive = machine.value("drive_ask"), cruise = false, lost = 0, lapLook = 0, lapRow = 0, laps = {}, lapLogged = 0,
+    work = machine.value("kit_work"), fin = nil :: number?, ended = false, wasOn = false, bare = 0, none = false,
+    why = "no concrete going down", arms = {}, armSide = 0, armLost = 0 }
+
 local function log(...)
     if tune.log >= 0.5 and loader ~= nil and loader.log ~= nil then
         pcall(loader.log, "concrete_paver:", ...)
@@ -216,8 +223,284 @@ local function shapeTop(lx: number, top: number, withLip: boolean): number
     return y
 end
 
+-- Whether the ground under a point of the pan (lx left of the middle, lz ahead) is concrete, and its height.
+function kit.slabAt(lx: number, lz: number): (boolean, number)
+    local x, _, z = toWorld(lx, panY(), lz)
+    local h = terrain.height(x, z)
+    if h == nil then return false, 0 end
+    return materialAt(x, h - 0.05, z) == "concrete", h
+end
+
+-- Widening: which side of the pan stands over the old slab, five times a second, and how far the pan must rise to be
+-- level with it there. Looked at 1.2 m ahead of the trailing edge, where the new slab is not laid yet.
+function kit.findSlab(dt: number)
+    kit.look -= dt
+    if kit.look > 0 then return end
+    kit.look = 0.2
+    local function edge(side: number): (boolean, number)
+        local a, ha = kit.slabAt(side * 3.4, 1.0)
+        if not a then return false, 0 end
+        local b, hb = kit.slabAt(side * 3.0, 1.0)
+        return b, (ha + hb) / 2
+    end
+    local side = if kit.side ~= 0 then kit.side else 1
+    local found, h = edge(side)
+    if not found then
+        side = -side
+        found, h = edge(side)
+    end
+    if not found then
+        kit.side = 0
+        return
+    end
+    local _, y, _ = toWorld(side * 3.2, panY(), 1.0)
+    kit.err = h - y
+    if side ~= kit.side then
+        kit.side = side
+        local old = 0.8
+        while old < 7 do
+            if not kit.slabAt(side * (3.6 - old), 1.0) then break end
+            old += 0.4
+        end
+        kit.new = math.max(0, 7.3 - old)
+        machine.toast(string.format("Widening: old slab on the %s, about %.1f m new", side > 0 and "left" or "right", kit.new))
+        log(string.format("widening: old slab %s, height %.3f, about %.2f m new", side > 0 and "left" or "right", h, kit.new))
+    end
+end
+
+-- What the pan follows this tick, if not the grade lock: nil, or how far it must rise. A hand on the mould lets the
+-- grade hold go, as on the game's dozer.
+function kit.follow(dt: number, transport: boolean): number?
+    local ok, hand = pcall(machine.lever, "kit_lift")
+    local byHand = ok and type(hand) == "number" and math.abs(hand) > 0.1
+    kit.engaged = kit.hold:engaged()
+    if kit.engaged and (byHand or transport) then
+        kit.hold:let_go()
+        kit.engaged = false
+    end
+    if kit.widen and hasTerrain then kit.findSlab(dt) else kit.side = 0 end
+    local mode, slope = 0, 0
+    if kit.widen then
+        mode = 2
+    elseif kit.engaged then
+        mode = 1
+        local _, cross = slopes()
+        slope = math.clamp(cross - 100 * kit.hold:cross_error() / 7.3, -12, 12)
+        kit.logged -= dt
+        if kit.logged <= 0 then
+            kit.logged = 5
+            log(string.format("grade hold: pan to rise %.3f m, machine's cross slope %.2f%%, cross error %.3f m, slab's %.2f%%",
+                kit.hold:error(), cross, kit.hold:cross_error(), slope))
+        end
+    end
+    kit.mode:set(mode)
+    kit.slope:set(slope)
+    if byHand or transport then return nil end
+    if mode == 2 then return if kit.side ~= 0 then kit.err else nil end
+    if mode == 1 then return kit.hold:error() end
+    return nil
+end
+
+-- Pave off while the slab is going down: the plow (2.3 m ahead of the pan's trailing edge) stops cutting there, and the
+-- concrete goes on until the pan has passed that place, so no hole is left. Returns whether concrete is still wanted.
+local FINISH_M = 2.7
+function kit.finish(dt: number, paveOn: boolean, transport: boolean, estop: boolean, lift: number): boolean
+    kit.ended = false
+    if paveOn or estop then
+        kit.fin = nil
+    elseif kit.wasOn and pour.on and pour.dist > 0.05 and not kit.none and not transport and lift < 0.25 then
+        kit.fin = 0
+        machine.toast(if kit.cruise then "Finishing: filling the hole, then cruise stops"
+            else string.format("Finishing: drive on %.1f m to fill the hole", FINISH_M))
+        log("finishing: no more cutting")
+    end
+    kit.wasOn = paveOn
+    if kit.fin ~= nil then
+        kit.fin += machine.forward_speed() * dt
+        if transport or lift >= 0.25 then
+            machine.toast("Mould up: the end of the cut is left open")
+            log(string.format("finishing broken off, %.2f m of %.1f done", kit.fin, FINISH_M))
+            kit.fin = nil
+        elseif kit.fin >= FINISH_M then
+            kit.fin = nil
+            kit.ended = true
+            log("finished: the hole is filled")
+        end
+    end
+    kit.work:set(if paveOn and not transport then 2 elseif kit.fin ~= nil then 1 else 0)
+    return paveOn or kit.fin ~= nil
+end
+
+-- Is there concrete behind the pan? After 3 m of paving and 1.5 m with none, the host's game is not laying any.
+function kit.check(paving: boolean, metres: number)
+    if not paving then return end
+    local found = false
+    for k = -1, 1 do
+        if kit.slabAt(if kit.widen then -kit.side * (2 + k) else k * 1.5, LAY_Z - 1.2) then found = true break end
+    end
+    if found then
+        kit.bare, kit.none = 0, false
+    elseif pour.dist > 3 then
+        kit.bare += metres
+        if kit.bare > 1.5 then
+            local x, y, z = toWorld(if kit.widen then -kit.side * 2 else 0, panY(), LAY_Z - 1.2)
+            local h = terrain.height(x, z)
+            local name = if h ~= nil then materialAt(x, h - 0.05, z) else nil
+            if h ~= nil and y - h > 0.95 then
+                -- a creek or a hole: the host's game pours a metre deep at most
+                kit.none, kit.why = true, "ground too low"
+                warnEvery("low", 8, string.format("Ground %.1f m too low here: fill it first", y - h))
+            elseif h ~= nil and name ~= nil and math.abs(y - h) < 0.2 and kit.bare < 8 then
+                -- up to the pan's height and still no concrete on top: poured, and it did not take
+                warnEvery("loose", 10, "Concrete isn't taking on this " .. name)
+            else
+                kit.none, kit.why = true, "no concrete going down"
+                warnEvery("bare", 10, "No concrete going down: stop and order a new paver")
+            end
+        end
+    end
+end
+
+-- Cruise: full ahead in the range picked (X), the driver steers. It lets go for the brake, reverse, the emergency stop,
+-- an empty seat, a stopped engine, range 4 with Pave on, and a widening pour that has lost the old slab.
+function kit.travel(dt: number, paveOn: boolean, laying: boolean, estop: boolean)
+    local throttle = machine.lever("throttle")
+    local share = machine.lever("range")
+    local range = if share < 0.05 then 1 elseif share < 0.13 then 2 elseif share < 0.5 then 3 else 4
+    kit.lost = if paveOn and kit.widen and kit.side == 0 then kit.lost + dt else 0
+    local stop: string? = nil
+    if estop then stop = "emergency stop"
+    elseif not machine.running() then stop = "engine stopped"
+    elseif not machine.occupied() then stop = "seat empty"
+    elseif machine.lever("brake") > 0.1 then stop = "brake"
+    elseif throttle < -0.1 then stop = "reverse"
+    elseif laying and range == 4 then stop = "range 4 is too fast to pave"
+    elseif kit.ended then stop = "slab finished"
+    elseif kit.none then stop = kit.why
+    elseif kit.lost > 0.6 then stop = "no old slab under the pan" end
+    local pressed = machine.occupied() and machine.pressed("cruise")
+    if kit.cruise and (pressed or stop ~= nil) then
+        kit.cruise = false
+        local text = if stop ~= nil then "Cruise off: " .. stop else "Cruise off"
+        if machine.occupied() then machine.toast(text) end
+        log(text)
+    elseif pressed then
+        if stop ~= nil then
+            machine.toast("No cruise: " .. stop)
+        else
+            kit.cruise = true
+            machine.toast(string.format("Cruise on, range %d (X, brake or reverse to stop)", range))
+            log(string.format("cruise on, range %d", range))
+        end
+    end
+    kit.drive:set(if kit.cruise then 1 else math.clamp(throttle, -1, 1))
+end
+
+-- How far the old slab reaches in under the pan from one end of it (side 1 left, -1 right) on a line lz ahead, in
+-- metres; under 0 it lies that far outside the pan; nil: none within 3 m of it.
+function kit.lapAt(side: number, lz: number): number?
+    local function old(o: number): boolean
+        return (kit.slabAt(side * (3.65 - o), lz))
+    end
+    local a, b                       -- a on the old slab, b off it
+    if old(0.1) then
+        a, b = 0.1, 0.6
+        while old(b) do
+            if b > 7 then return 7.3 end
+            a, b = b, b + 0.5
+        end
+    else
+        a, b = -0.4, 0.1
+        while not old(a) do
+            if a < -2.8 then return nil end
+            a, b = a - 0.5, a
+        end
+    end
+    for _ = 1, 5 do
+        local m = (a + b) / 2
+        if old(m) then a = m else b = m end
+    end
+    return (a + b) / 2
+end
+
+-- Widening: a pin on the ground ahead of the pan where the old slab's edge should run, 2 m in from the pan's end, with
+-- the overlap there now. Pins on both sides until the old slab is found. Drawn on this player's screen only.
+-- (the two guide arms with their chains: kit.guides, after dial)
+function kit.pins(dt: number, paveOn: boolean)
+    if loader == nil or loader.marker == nil or not hasTerrain then return end
+    if not kit.widen or not machine.occupied() then
+        if kit.pinned then
+            kit.pinned = false
+            for _, s in { 1, -1 } do pcall(loader.marker, "paver_edge_" .. s, nil) end
+        end
+        kit.laps = {}
+        return
+    end
+    kit.pinned = true
+    kit.lapLook -= dt
+    if kit.lapLook <= 0 then
+        kit.lapLook = 0.1
+        kit.lapRow = kit.lapRow % 4 + 1
+        for _, s in { 1, -1 } do
+            local rows = kit.laps[s] or {}
+            kit.laps[s] = rows
+            -- false: looked and none there
+            rows[kit.lapRow] = if kit.side == -s then false else (kit.lapAt(s, 4.65 + 0.25 * kit.lapRow) or false)
+        end
+    end
+    local lap = {}
+    for _, s in { 1, -1 } do
+        local n, sum = 0, 0
+        for _, v in kit.laps[s] or {} do
+            if v then n += 1 sum += v end
+        end
+        if n >= 2 then lap[s] = sum / n end
+    end
+    local side = kit.side
+    if side == 0 and (lap[1] == nil) ~= (lap[-1] == nil) then side = if lap[1] ~= nil then 1 else -1 end
+    for _, s in { 1, -1 } do
+        local id = "paver_edge_" .. s
+        if side == -s then
+            pcall(loader.marker, id, nil)
+        else
+            local x, y, z = toWorld(s * 1.65, panY(), 5.3)
+            local text = "Old slab's edge here"
+            if side == s then
+                local v = lap[s]
+                if v == nil then
+                    text = "No old slab ahead"
+                else
+                    local d = 2 - v                  -- toward the old slab when over 0
+                    local turn = if (d > 0) == (s > 0) then "left" else "right"
+                    local way = if math.abs(d) <= 0.3 then "OK" else string.format("steer %s %.1f m", turn, math.abs(d))
+                    text = if v < 0 then string.format("Old slab %.1f m outside, %s", -v, way)
+                        else string.format("Overlap %.1f m, %s", v, way)
+                    if paveOn and kit.side ~= 0 and machine.forward_speed() > 0.01 and (v < 1 or v > 3) then
+                        warnEvery("lap", 10, text)
+                    end
+                    kit.lapLogged -= dt
+                    if kit.lapLogged <= 0 then
+                        kit.lapLogged = 5
+                        log(string.format("overlap ahead %.2f m, old slab %s", v, s > 0 and "left" or "right"))
+                    end
+                end
+            end
+            pcall(loader.marker, id, x, terrain.height(x, z) or y, z, text, 0.5)
+        end
+    end
+end
+
 -- Auto grade: with the grade lock on, the mould ram brings the pan's trailing edge to the locked level.
-local function autoGrade(lift: number)
+local function autoGrade(lift: number, rise: number?)
+    if rise ~= nil then
+        local want = lift + rise
+        if want < LIFT_MIN - 0.02 or want > PAVE_LIFT then
+            warnEvery("reach", 8, string.format("%s out of the mould's reach (%+.2f m)", if kit.widen then "Old slab" else "Grade", rise))
+        end
+        local go = math.clamp(rise, LIFT_MIN - lift, PAVE_LIFT - lift)
+        if math.abs(go) > 0.005 then mouldRam:ask(math.clamp(go / 0.06, -1, 1), 1) end
+        return
+    end
     if not lockOn or tuneOr("auto_grade", 1) < 0.5 then
         autoHeld = false
         return
@@ -248,7 +531,7 @@ local function autoGrade(lift: number)
     end
 end
 
-local TOGGLES = { "lights", "beacon", "work_lights", "vibrators", "mist", "estop", "stringline", "grooves" }
+local TOGGLES = { "lights", "beacon", "work_lights", "vibrators", "mist", "estop", "stringline", "grooves", "widen" }
 
 local function lever(name: string): boolean
     local ok, v = pcall(machine.lever, name)
@@ -274,6 +557,22 @@ local function dial(ram, joint: string, target: number)
     local d = target - machine.joint(joint)
     if math.abs(d) > 0.5 then
         ram:ask(math.clamp(d / 10, -1, 1), 1)
+    end
+end
+
+-- The guide arms: both swing out when Widen goes on; once the old slab is found only the one over its edge stays out. A slab
+-- lost for less than 4 s changes nothing. The chain hangs where the pan's overlap is 2 m.
+kit.arms = { { s = 1, joint = "guide_l", ram = machine.ram("guide_ram_l") }, { s = -1, joint = "guide_r", ram = machine.ram("guide_ram_r") } }
+function kit.guides(dt: number, transport: boolean)
+    if kit.side ~= 0 then
+        kit.armSide, kit.armLost = kit.side, 0
+    else
+        kit.armLost += dt
+        if kit.armLost > 4 or not kit.widen then kit.armSide = 0 end
+    end
+    local out = kit.widen and not transport
+    for _, a in kit.arms do
+        dial(a.ram, a.joint, if out and kit.armSide ~= -a.s then 90 else 0)
     end
 end
 
@@ -359,18 +658,33 @@ function step(dt)
         machine.toast(string.format("Grade lock on at %.2f m%s", lockY, auto))
         log(string.format("grade lock at %.3f", lockY))
     end
-    if machine.occupied() and paveOn and not transport and machine.running() and not estop then
-        autoGrade(lift)
+    if sw.widen ~= was.widen then
+        machine.toast(sw.widen and "Widen on: one side of the pan over the old slab" or "Widen off")
+    end
+    kit.widen = sw.widen
+    local laying = kit.finish(dt, paveOn, transport, estop, lift)      -- paving, or finishing the slab's end
+    local rise = kit.follow(dt, transport)
+    kit.travel(dt, paveOn, laying, estop)
+    kit.pins(dt, paveOn)
+    kit.guides(dt, transport)
+    if machine.occupied() and not transport and machine.running() and not estop and (laying or (rise ~= nil and not kit.widen)) then
+        if rise ~= nil then autoGrade(lift, rise) elseif not kit.widen and not kit.engaged then autoGrade(lift) end
     end
 
     local speed = machine.forward_speed()
-    local paving = paveOn and not transport and machine.running() and speed > 0.01 and lift < 0.25
-    if paveOn and not wasPaving then
+    local paving = laying and not transport and machine.running() and speed > 0.01 and lift < 0.25
+    if paving and paveOn and kit.widen and kit.side == 0 then
+        paving = false          -- the host's game pours nothing without the old slab to go by
+        warnEvery("noslab", 6, "Widen: no old slab under either side, not pouring")
+    end
+    if laying and not wasPaving then
+        kit.bare, kit.none = 0, false
         machine.toast(string.format("Paving on: %.1f m x %.2f m", tune.slab_width, tune.slab_thickness))
         log(string.format("paving on: width %.2f, thickness %.2f, lift %.2f", tune.slab_width, tune.slab_thickness, lift))
         pour = { dist = 0, m3 = 0, time = 0, joints = 0, on = true }
         wasSkipped = skipped
-    elseif not paveOn and wasPaving then
+    elseif not laying and wasPaving then
+        kit.none = false
         log(string.format("paving off: %.1f m, %.1f m3", pour.dist, pour.m3))
         if pour.on and pour.dist >= 1 then
             local loads = pour.m3 / tuneOr("load_m3", 8)
@@ -381,12 +695,13 @@ function step(dt)
         end
         pour.on = false
     end
-    wasPaving = paveOn
+    wasPaving = laying
+    if hasTerrain then kit.check(paving, speed * dt) end
 
     -- the job's distance, rate and joints
     local grade, cross = slopes()
     if paving then
-        local m3 = speed * dt * tune.slab_width * tune.slab_thickness     -- the slab's volume, length by its section
+        local m3 = speed * dt * (if kit.widen then kit.new else tune.slab_width) * tune.slab_thickness     -- the slab's volume, length by its section
         pour.dist += speed * dt
         pour.time += dt
         pour.m3 += m3
@@ -395,18 +710,11 @@ function step(dt)
         rate += (speed * 60 - rate) * math.min(1, dt * 0.5)
         local spacing = tuneOr("joint_spacing", 4.5)
         if sw.grooves and spacing >= 0.5 then
-            -- the host's game cuts the grooves; this counts them for the pour's summary, and says when they wait
+            -- the host's game cuts the grooves; this counts them for the pour's summary
             if nextJointAt <= 0 or nextJointAt > paveDist + spacing then nextJointAt = paveDist + spacing end
             if paveDist >= nextJointAt then
-                local f = hull:forward()
-                local len = math.max(1e-6, math.sqrt(f.x * f.x + f.z * f.z))
-                local lim = math.cos(math.rad(12))
-                if math.abs(f.x / len) >= lim or math.abs(f.z / len) >= lim then
-                    pour.joints += 1
-                    jointsCut += 1
-                else
-                    warnEvery("groove_axis", 30, "Grooves wait: run straight along the site's grid")
-                end
+                pour.joints += 1
+                jointsCut += 1
                 nextJointAt += spacing
             end
         end
@@ -473,7 +781,7 @@ function step(dt)
     -- the cab tablet's lamps (render script): paving on, grade lock, transport and a warning, as bits on the
     -- hidden status dial, 4 degrees a step, the way the steering mode rides its own dial
     local warnLit = now - lastWarnAt < 3
-    local bits = (paveOn and 1 or 0) + (lockOn and 2 or 0) + (transport and 4 or 0) + ((warnLit or behind) and 8 or 0)
+    local bits = (laying and 1 or 0) + (lockOn and 2 or 0) + (transport and 4 or 0) + ((warnLit or behind) and 8 or 0)
     dial(statusRam, "status", bits * 4)
 
     logWait -= dt
@@ -515,6 +823,42 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
         if loader ~= nil and loader.log ~= nil then pcall(loader.log, "fuel " .. LABEL .. ": " .. text) end
     end
 
+    -- Sent back to the station, a machine keeps the fuel it had: the game clears every [[value]] then and starts this script
+    -- afresh, so the litres are also kept in the loader's store by the machine's own name, by whichever game runs it.
+    local ITEM = "concrete_paver_fuel"
+    local kept_wait, kept_last, back_s = 0, -1, 0
+    local function own_name(): string?
+        if world == nil or world.nearest == nil then return nil end
+        local ok, t, d = pcall(world.nearest, body:position(), ITEM)
+        if not ok or type(t) ~= "table" or type(d) ~= "number" or d > 3 then return nil end
+        return t.name
+    end
+    local function keep_fuel(dt: number)
+        if store == nil or store.get == nil or store.set == nil then return end
+        if back_s > 0 then
+            -- just stood again: until the site knows where it stands now, nothing is written over the litres kept
+            back_s -= dt
+            local name = own_name()
+            if name == nil then return end
+            back_s = 0
+            local ok, v = pcall(store.get, "bigdig_fuel", "kept/" .. name)
+            local litres = if ok then tonumber(v) else nil
+            if litres ~= nil and litres > (l :: number) then
+                l = math.min(litres, tune.tank_l)
+                value:set(l :: number)
+                log(string.format("sent back with the fuel it had, %.1f L", l :: number))
+            end
+            return
+        end
+        kept_wait -= dt
+        if kept_wait > 0 or math.abs((l :: number) - kept_last) < 0.5 then return end
+        kept_wait = 1
+        local name = own_name()
+        if name ~= nil and pcall(store.set, "bigdig_fuel", "kept/" .. name, math.floor((l :: number) * 10 + 0.5) / 10) then
+            kept_last = l :: number
+        end
+    end
+
     local start_before = start
     function start(how)
         if start_before ~= nil then start_before(how) end
@@ -522,6 +866,7 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
         if how ~= "load" and how ~= "taken" then
             l = if how == "stood" then tune.tank_l * 0.1 else tune.tank_l
             value:set(l :: number)
+            if how == "stood" then back_s = 5 end
         end
     end
 
@@ -724,6 +1069,7 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
             local kept = value:get()
             l = if kept < 0.25 then tune.tank_l elseif kept <= 0.51 then 0 else kept
         end
+        keep_fuel(dt)
         local fuel, tank = l :: number, tune.tank_l
         local engine = machine.running()
         if engine and fuel > 0 then

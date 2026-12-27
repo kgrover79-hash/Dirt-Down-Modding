@@ -1,0 +1,4 @@
+gen(){ python real.py $1 >/dev/null 2>&1 || echo "bad $1"; }
+for s in $*; do for a in 0 17; do for sp in 0.5 1.0; do (python w.py $s.luau zw_${s}_${a}_$sp.luau $a 2 1 1.6 2 $sp 0 30 >/dev/null; gen zw_${s}_${a}_$sp.luau)& done; (python fin.py $s.luau zf_${s}_$a.luau $a 0 1 0 finish 1.0 >/dev/null; gen zf_${s}_$a.luau)& done; wait; done
+for s in $*; do for w in zw_${s}_*.world zf_${s}_*.world; do for j in 1 2 3 4 5 6; do echo "$w $s $j"; done; done; done | xargs -P 5 -L1 sh -c 'JUNK=$3 timeout 100 ../../luausrc/host.exe $1 $2.luau 2>&1 | grep -E "^REAL|rror|MOCK|SCRIPT|WORLD|LOAD" | sed "s/^/$1 /" | cut -c1-240' x > modes2.txt
+for w in $(cut -d' ' -f1 modes2.txt | sort -u); do echo "$w $(grep -c "^$w REAL" modes2.txt) runs, worst $(grep "^$w REAL" modes2.txt | sed 's/.*top \([0-9]*\)@.*/\1/' | sort -n | tail -1) $(grep "^$w" modes2.txt | grep -v REAL | head -1)"; done
