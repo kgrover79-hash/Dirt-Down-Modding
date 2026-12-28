@@ -356,7 +356,7 @@ do
     -- those that fell in one of the old slab's grooves left out.
     local PROBE_Z = 2.40
     local kit = { mode = 0, slope = 0, s = 0, looks = {}, side = 0, m = 0, seed = nil, prime = nil, joint = 0,
-        tried = -1e9, was = {}, wasOld = {}, wasN = 0, t = { table.create(20), table.create(20), table.create(20), table.create(20) }, say = 0, work = machine.value("kit_work"), cutTo = nil, gap = nil }
+        tried = -1e9, odd = 0, ref = nil, ref2 = nil, was = {}, wasOld = {}, wasN = 0, t = { table.create(20), table.create(20), table.create(20), table.create(20) }, say = 0, work = machine.value("kit_work"), cutTo = nil, gap = nil }
     local modeValue, slopeValue = machine.value("kit_mode"), machine.value("kit_slope")
 
     function kit.clear()
@@ -401,9 +401,24 @@ do
             local lx, y = at[i], h[i]
             sl += lx sh += y sll += lx * lx slh += lx * y c += 1
         end
-        if c >= 3 then kit.m = math.clamp((c * slh - sl * sh) / (c * sll - sl * sl), -0.12, 0.12) end
+        local m = if c >= 3 then math.clamp((c * slh - sl * sh) / (c * sll - sl * sl), -0.12, 0.12) else kit.m
+        local mid, count = sh / c - m * sl / c, #kit.looks
+        if count >= 16 then      -- v41: off the road of 2 m back: the old slab's ragged end, that road goes on
+            local b = if kit.odd > 0 then kit.ref else kit.looks[count - 7]
+            local a = if kit.odd > 0 then kit.ref2 else kit.looks[count - 15]
+            local l, o, at_ = kit.looks[count], sl / c, kit.s + lz
+            local g = math.clamp((b.y - a.y + (b.m - a.m) * o) / math.max(0.25, b.s - a.s), -0.12, 0.12)
+            if kit.odd < 8 and (math.abs(m - b.m) > 0.04 or math.abs(sh / c - l.y - l.m * o - g * (at_ - l.s)) > 0.08) then
+                kit.odd += 1
+                kit.ref, kit.ref2 = b, a
+                m, mid = b.m, b.y + g * (at_ - b.s)
+            else
+                kit.odd = 0
+            end
+        end
+        kit.m = m
         kit.joint = side * (3.4 - 0.4 * (run - 0.5))
-        table.insert(kit.looks, { s = kit.s + lz, x = (x0 + x1) / 2, z = (z0 + z1) / 2, y = sh / c - kit.m * sl / c, m = kit.m,
+        table.insert(kit.looks, { s = kit.s + lz, x = (x0 + x1) / 2, z = (z0 + z1) / 2, y = mid, m = m,
             ux = ux, uz = uz })
         if #kit.looks > 28 then table.remove(kit.looks, 1) end
         -- the ground's heights by the joint before the plow comes near: its digging draws the old slab's edge down a little

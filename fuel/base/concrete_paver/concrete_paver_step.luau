@@ -408,7 +408,7 @@ function kit.pourWatch(laying: boolean, paving: boolean, metres: number)
                 w.dusty += 1
             end
             if math.abs(h - h0) > 0.01 and math.abs(y - h) < 0.15 or concrete and not old then alive += 1 end
-            if not concrete or old and math.abs(h - h0) <= 0.01 and y - h > 0.10 then
+            if not concrete or old and not kit.widen and math.abs(h - h0) <= 0.01 and y - h > 0.10 then
                 miss = true                          -- bare, or old slab the pan stands well over and nothing laid on it
                 if y - h > 0.95 then low += 1 end    -- a hole: the host's game pours a metre deep at most
             end
