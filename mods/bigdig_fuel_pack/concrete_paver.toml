@@ -381,10 +381,19 @@ load_sense = 1.0
 [[seat]]
 name = "cab"
 body = "hull"
-eye = [2.65, 1.95, 1.05]
+eye = [2.65, 1.99, 1.12]
 spring = { hz = 1.6, damping = 0.35, travel = 0.02 }
 fov_deg = 80
 chase_focus = { body = "mould", at = [0.0, -1.300, 0.35], up = 1.5 }
+part = "cab_seat_sprung"
+
+# the player's own character in the seat, seen by every player (tools/add_driver.py)
+[[driver]]
+seat = "cab"
+clip = "Drive_Excavator"
+on = "cab_seat_sprung"
+hands = [{ part = "cab_stick_l", mark = "grip" }, { part = "cab_stick_r", mark = "grip" }]
+feet = [{ part = "cab_foot_l", mark = "pad" }, { part = "cab_foot_r", mark = "pad" }]
 
 [[control]]
 name = "throttle"

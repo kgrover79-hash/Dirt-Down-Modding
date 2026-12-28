@@ -111,7 +111,7 @@ brake = true
 tune = { tank_l = 1600, idle_lph = 15, full_lph = 130, refuel_lps = 10, can_l = 80, service_price = 1200, wear_h = 100, parts_price = 6500 }
 
 [concrete_paver_fuel]
-base = "fuel_test17/base/concrete_paver"         # it has no normal version: this is ours with its old fuel code taken out
+base = "fuel_test18/base/concrete_paver"         # it has no normal version: this is ours with its old fuel code taken out
 version = 24
 keep_fuel = "concrete_paver_fuel"
 name = "Concrete Paver with fuel"

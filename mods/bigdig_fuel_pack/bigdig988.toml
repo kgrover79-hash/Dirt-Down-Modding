@@ -167,10 +167,24 @@ mount = "tyre"
 [[seat]]
 name = "cab"
 body = "rear"
-eye = [0, 2.55, -0.8]
+eye = [0, 2.75, -0.8]
 spring = { hz = 1.6, damping = 0.35, travel = 0.03 }
 part = "cab_seat_sprung"
 fov_deg = 80
+
+# the player's own character in the seat, seen by every player (tools/add_driver.py)
+[[driver]]
+seat = "cab"
+clip = "Drive_Excavator"
+on = "cab_seat_sprung"
+hands = [
+  { part = "cab_stic", mark = "grip" },
+  { mark = "knob", ball = true, lift = 0.03, levers = [
+    { part = "cab_lever_lift", ask = "lift.value", ram = "boom_ram" },
+    { part = "cab_lever_tilt", ask = "tilt.value", ram = "curl_ram" },
+  ] },
+]
+feet = [{ part = "cab_pedal_brake_l", mark = "pad" }, { part = "cab_pedal_throttle", mark = "pad", cross = { part = "cab_pedal_brake_r", mark = "pad", lift = 0.05 } }]
 
 [[control]]
 name = "wipers"
