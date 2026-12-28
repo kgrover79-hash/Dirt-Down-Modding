@@ -20,6 +20,10 @@ local BEND_S, BEND_R, BEND_DEG = 3.850, 4.000, 16.00   -- v47: the conveyor's cu
 local CHUTE_FROM = { -0.550, 1.400 }   -- v50: the hidden chutes, y and z (see belt)
 local CHUTE_TO = { -0.750, 0.700 }
 local BELT_AREA = 0.30                 -- v26: the belt's load cross-section, m2
+local FRONT_X, REAR_X = 1.850, 1.500      -- v63: the crawlers' lines
+local LEG_UP, LEG_DOWN = 0.25, 0.60
+local FRONT_LOCK, REAR_LOCK = 35, 30
+local steerMode = 1                    -- v65: 1 all four, 2 front, 3 rear, 4 crab
 
 local CELL = 0.25                      -- the game's ground grid
 local ONE_CELL = 0.13                  -- a dig radius that reaches one cell alone: the exact amount, no soft edge
@@ -30,9 +34,7 @@ local tooFast = 0                      -- seconds left of the SLOW DOWN warning
 
 local hull = machine.body("hull")
 local drumRam = machine.ram("drum_ram")
-local beltDialRam = machine.ram("belt_dial_ram")
-local warnDialRam = machine.ram("warn_dial_ram")
-local millDialRam = machine.ram("mill_switch_ram")
+local dashBelt = machine.value("dash_belt")
 local hasTerrain = terrain ~= nil and terrain.dig ~= nil and terrain.fill ~= nil and terrain.height ~= nil
 -- v52: the crusher_rocks code mod is not used, even where loaded: its slots kept pouring with everything stopped.
 local hasBelt = false
@@ -484,8 +486,12 @@ local feedPeakLoad, feedPeakNose = 0, 0
 local bounceMax = 0             -- v24: the hull's fastest up or down speed since the last log line
 local cutDepth: number? = nil
 local feedDrum
-local rollTarget = 0             -- the rear axle's roll asked for, degrees (levelRoll)
-local rollF: number? = nil        -- the hull's lean averaged over half a second, above zero: the left side is high
+local rollF: number? = nil        -- the hull's lean, smoothed, above zero: the left side is high
+-- v63: the crawlers' legs. rear: how high the rear pair stands (m, under 0 let down), tilt and front: half the difference
+-- of the rear and of the front pair, above zero the left crawler up, which lets the machine's left side down
+-- v65: ahead: how far the front pair as a whole has moved, once the rear one is at its end; nose: rear less ahead, what
+-- the machine's pitch takes; slope: the held grade's own along the travel, degrees
+local level = { raise = 0, height = nil :: number?, rear = 0, tilt = 0, front = 0, ahead = 0, nose = 0, slope = nil :: number?, run = 0, lastY = nil :: number?, full = false, pitch = nil :: number?, lean = nil :: number?, state = "home" }
 do
 local LIFT_SLOW, LIFT_STOP, LIFT_RAISE = 0.3, 0.6, 1.2       -- degrees of nose-up over the baseline
 local pitchBase: number? = nil
@@ -563,7 +569,7 @@ function grade.follow(dt: number, cutMode: boolean)
     if grade.deep > 1 then
         grade.warn("deep", string.format("Grade is %.2f m under the drum's reach: take another pass", grade.short))
     end
-    grade.steep = if cutMode and math.abs(rollTarget) > 9.9 and math.abs(grade.lean :: number) > 0.5 then grade.steep + dt else 0
+    grade.steep = if cutMode and level.full and math.abs(grade.lean :: number) > 0.5 then grade.steep + dt else 0
     if grade.steep > 2 then
         grade.warn("steep", string.format("Can't lean to the side slope: %.1f degrees off", math.abs(grade.lean :: number)))
     end
@@ -571,21 +577,22 @@ end
 -- v30: the drum servo. Up / Down set the cut depth (0 to 0.35 m below the wheels); N on drives the drum to it and holds
 -- it there, pressing back down whenever the ground pushes it up; N off (or transport) takes the drum right up. Into
 -- the ground the feed is slowed to a share of the ram's rate, and slowed or held while the machine's nose lifts.
+local DRUM_RATE = 0.20                          -- m/s, the drum ram's
 local GROUND_LIFT = 0.02                      -- the drum's joint below this is in the ground: feed slowly
 local FEED_SHARE, FEED_SHARE_DEEP = 0.25, 0.15
--- v61: the pitch the ground under the wheels gives the hull (the rear leg's stand counted in), so that on a held grade a
+-- v61: the pitch the ground under the wheels gives the hull (the legs' stand counted in), so that on a held grade a
 -- rise in the ground is not taken for the drum lifting the nose. nil without the loader.
 local function groundPitch(): number?
     if not hasTerrain then return nil end
-    local function under(lz: number): number?
-        local ax, _, az = toWorld(1.85, 0, lz)
-        local bx, _, bz = toWorld(-1.85, 0, lz)
+    local function under(lx: number, lz: number): number?
+        local ax, _, az = toWorld(lx, 0, lz)
+        local bx, _, bz = toWorld(-lx, 0, lz)
         local a, b = terrain.height(ax, az), terrain.height(bx, bz)
         return if a ~= nil and b ~= nil then (a + b) / 2 else nil
     end
-    local f, r = under(3.05), under(-3.05)
+    local f, r = under(FRONT_X, 3.05), under(REAR_X, -3.05)
     if f == nil or r == nil then return nil end
-    return math.deg(math.atan((f - r + machine.joint("rear_lift")) / 6.1))
+    return math.deg(math.atan((f - r + level.rear - level.ahead) / 6.1))
 end
 local liftF, liftBase = nil :: number?, 0
 function feedDrum(dt: number, cutMode: boolean)
@@ -639,8 +646,10 @@ function feedDrum(dt: number, cutMode: boolean)
         err = math.clamp(lift + grade.smooth, -DEPTH_MAX, 0.30) - lift
         band = 0.03                                 -- softer: the held grade moves with the machine's bounce
     end
-    if err >= 0 then
-        drumRam:ask(math.clamp(err / band, 0, 1))
+    -- v66: on a held grade the drum goes down as the legs lift the machine and up as they lower it, so that it stays put
+    local along = if grade.err ~= nil then level.raise / DRUM_RATE else 0
+    if err / band - along >= 0 then
+        drumRam:ask(math.clamp(err / band - along, 0, 1))
         feedState = if err > 0.01 then "up to depth" else "at depth"
         return
     end
@@ -649,11 +658,12 @@ function feedDrum(dt: number, cutMode: boolean)
         feedState = "raising (nose up)"
         return
     end
-    local share = math.clamp(-err / band, 0, 1)
+    local share = math.clamp(along - err / band, 0, 1)
     local cap = 1
     if lift < GROUND_LIFT then
         cap = if -lift > 0.20 then FEED_SHARE_DEEP else FEED_SHARE
         if nose > LIFT_SLOW then cap = math.min(cap, 0.1) end
+        cap = math.min(1, cap + math.max(0, along))
         if nose > LIFT_STOP then cap = 0 end
     end
     share = math.min(share, cap)
@@ -667,93 +677,124 @@ local function takeRate(): number
     return math.min(beltSpeed() * BELT_AREA, tune.intake_max)
 end
 
--- v34: the rear leg levels the machine. With N on, the hull's pitch when the cut began is kept: as the rear wheels
--- drop into the cut (nose up) the leg lets them down, and back up as they climb out. N off brings the leg home slowly.
-local levelRef: number? = nil
-local levelState = "home"
-rollTarget = 0
-local rollSign, rollRef = -1, nil :: number?   -- v56: the log of v55 showed an ask of -1 standing the joint at
-                                                              -- +max: so the ask is minus the target's share
-local rollState = "home"
-local levelRoll, levelRear
+-- v63: the four legs level the machine. With N on, its pitch and lean are kept as they stood when the cut began (on a held
+-- grade the lean is the grade's side slope): the rear legs let the rear crawlers down into the cut and up out of it, and
+-- lean the machine with the front ones moving along. The front pair shares its load left and right all the time, as a
+-- planer's coupled front legs do, so the machine stands on three points and never rocks on two corners. N off: home.
+local levelLegs
 do
-local rearRam = machine.ram("rear_leg_ram")
-local LEVEL_GAIN, LEVEL_BAND = 1.0, 0.05          -- share of the ram's rate a degree, degrees left alone
--- v55: side to side: the rear axle's roll (rear_steer.roll, +-ROLL_MAX) held so the hull's lean stays where it stood
--- as the drum went down. rollSign is which way the steer's ask turns the joint; checked as it runs, flipped if wrong.
-local rearRoll = machine.value("rear_roll")
-local ROLL_MAX, ROLL_GAIN, ROLL_BAND = 10.0, 2.5, 0.08   -- v57: gain 4 bounced
+local legs = { machine.value("leg_fl"), machine.value("leg_fr"), machine.value("leg_rl"), machine.value("leg_rr") }
+local PITCH_GAIN, PITCH_BAND, PITCH_MOST = 0.12, 0.05, 0.20       -- m/s a degree, degrees left alone, m/s (v66: twice v63's)
+local noseF: number? = nil       -- v66: the pitch smoothed over 0.2 s, for the legs alone (pitchF takes 0.5)
+local LEAN_GAIN, LEAN_BAND, LEAN_MOST = 0.078, 0.05, 0.15         -- (2.5 a second: 0.031 m of half difference a degree)
+local SHARE_GAIN, SHARE_BAND = 0.16, 0.04          -- v65: 0.08 fell behind on the user's ground
+local HOME = 0.05
 local leanF = 0
-local function hullRoll(): number
-    local r = hull:right()
-    return -math.deg(math.asin(math.clamp(r.y, -1, 1)))      -- above zero: the left side is high
+local known = false
+local function home(x: number, by: number): number
+    return if math.abs(x) <= by then 0 else x - math.sign(x) * by
 end
-function levelRoll(dt: number, cutMode: boolean)
-    local raw = hullRoll()
+local function followSlope(dt: number)
+    if grade.err == nil then level.slope, level.lastY, level.run = nil, nil, 0; return end
+    if level.lastY == nil then level.lastY, level.run = grade.y, 0 end
+    level.run += machine.forward_speed() * dt
+    if math.abs(level.run) >= 0.5 then
+        local now = math.clamp(math.deg(math.atan((grade.y - (level.lastY :: number)) / level.run)), -15, 15)
+        level.slope = if level.slope == nil then now else (level.slope :: number) + (now - (level.slope :: number)) * 0.3
+        level.lastY, level.run = grade.y, 0
+    end
+    if level.slope ~= nil then
+        level.pitch = (level.pitch :: number) + math.clamp((level.slope :: number) - (level.pitch :: number), -dt, dt)
+    end
+end
+function levelLegs(dt: number, cutMode: boolean)
+    if not known then       -- a loaded machine's legs stand where they stood
+        known = true
+        local at = {}
+        for i, v in legs do
+            local x = v:get()
+            at[i] = if x > 0 then x * LEG_UP else x * LEG_DOWN
+        end
+        level.front, level.tilt = (at[1] - at[2]) / 2, (at[3] - at[4]) / 2
+        level.nose = (at[3] + at[4] - at[1] - at[2]) / 2
+    end
+    local raw = -math.deg(math.asin(math.clamp(hull:right().y, -1, 1)))
     if rollF == nil then rollF = raw end
-    rollF = (rollF :: number) + (raw - (rollF :: number)) * math.min(1, dt / 0.5)
-    if not machine.running() then rollState = "engine off"; return end
-    if not cutMode then
-        rollRef = nil
-        rollTarget = if math.abs(rollTarget) < 3 * dt then 0 else rollTarget - math.sign(rollTarget) * 3 * dt
-        rollState = if rollTarget == 0 then "home" else "going home"
+    rollF = (rollF :: number) + (raw - (rollF :: number)) * math.min(1, dt / 0.1)
+    local nowPitch = math.deg(math.asin(math.clamp(hull:forward().y, -1, 1)))
+    noseF = if noseF == nil then nowPitch else (noseF :: number) + (nowPitch - (noseF :: number)) * math.min(1, dt / 0.2)
+    level.full = false
+    if not machine.running() then
+        level.state = "engine off"
+    elseif not cutMode then
+        level.pitch, level.lean = nil, nil
+        level.nose, level.tilt = home(level.nose, HOME * dt), home(level.tilt, HOME * dt)
+        level.state = if level.nose == 0 and level.tilt == 0 then "home" else "going home"
     else
-        if rollRef == nil then rollRef = rollF end
-        local err = (rollF :: number) - (rollRef :: number)     -- above zero: the left side has come up
+        local pitch = noseF :: number
+        if level.pitch == nil then level.pitch = pitch end
+        -- v65: on a held grade the machine lies along the grade, not at the pitch it had when the cut began
+        followSlope(dt)
+        local nose = pitch - (level.pitch :: number)            -- above zero: the nose is up, the rear is low
+        if math.abs(nose) > PITCH_BAND then
+            level.nose -= math.clamp(nose * PITCH_GAIN, -PITCH_MOST, PITCH_MOST) * dt
+        end
+        if level.lean == nil then level.lean = rollF end
+        local err = (rollF :: number) - (level.lean :: number)       -- above zero: the left side has come up
         if grade.lean ~= nil then
-            -- v61: on a held grade the machine leans to the grade's side slope (level on G's); let go, it keeps the lean it has
-            leanF += ((grade.lean :: number) - leanF) * math.min(1, dt / (if grade.engaged then 0.5 else dt))
-            err, rollRef = leanF, nil
+            leanF += ((grade.lean :: number) - leanF) * (if grade.engaged then math.min(1, dt / 0.1) else 1)
+            err, level.lean = leanF, nil
         else
             leanF = 0
         end
-        if math.abs(err) > ROLL_BAND then
-            -- the truck's left up on the hull (the joint's plus about +z) lets the hull's left down
-            rollTarget = math.clamp(rollTarget + err * ROLL_GAIN * dt, -ROLL_MAX, ROLL_MAX)
-            -- v57: never more than 3 degrees ahead of where the rear axle stands (it follows the target one for one)
-            local jr = machine.joint("rear_steer.roll")
-            rollTarget = math.clamp(rollTarget, jr - 3, jr + 3)
-            rollState = if err > 0 then "pressing left down" else "pressing right down"
-        else
-            rollState = "level"
+        local most = (LEG_UP + LEG_DOWN) / 2 - 0.005        -- v65: a pair makes room by going down or up as a whole
+        if math.abs(err) > LEAN_BAND then
+            local by = math.clamp(err * LEAN_GAIN, -LEAN_MOST, LEAN_MOST) * dt
+            level.full = math.abs(level.tilt + by) > most
+            if not level.full then level.front += by end
+            level.tilt += by
         end
+        level.tilt = math.clamp(level.tilt, -most, most)
+        level.state = if level.full then "legs at their end" elseif math.abs(err) > LEAN_BAND then "leaning" else "level"
     end
-    rearRoll:set(rollSign * rollTarget / ROLL_MAX)
-end
-function levelRear(cutMode: boolean)
-    local leg = machine.joint("rear_lift")
-    if not machine.running() then
-        levelState = "engine off"
-        return
+    if machine.running() then
+        local l, r = machine.signal("track_fl.load"), machine.signal("track_fr.load")
+        local off = if l + r > 20000 then (l - r) / (l + r) else 0
+        if math.abs(off) > SHARE_BAND then level.front += off * SHARE_GAIN * dt end
+        level.front = math.clamp(level.front, -(LEG_UP + LEG_DOWN) / 2, (LEG_UP + LEG_DOWN) / 2)
     end
-    if not cutMode then
-        levelRef = nil
-        rearRam:ask(math.clamp(-leg / 0.03, -0.3, 0.3))
-        levelState = if math.abs(leg) < 0.01 then "home" else "going home"
-        return
-    end
-    local pitch = pitchF or 0
-    if levelRef == nil then levelRef = pitch end
-    local err = pitch - (levelRef :: number)        -- above zero: the nose is up, the rear is low
-    if math.abs(err) < LEVEL_BAND then
-        rearRam:ask(0)
-        levelState = "level"
-        return
-    end
-    rearRam:ask(math.clamp(-err * LEVEL_GAIN, -1, 1))
-    levelState = if err > 0 then "letting down" else "lifting"
+    -- v65: the lean comes first: each pair stands where both its legs reach. The nose is the rear pair's work, and what
+    -- that has no room for the front pair's.
+    local rearTop, rearLow = LEG_UP - math.abs(level.tilt), math.abs(level.tilt) - LEG_DOWN
+    local frontTop, frontLow = LEG_UP - math.abs(level.front), math.abs(level.front) - LEG_DOWN
+    level.ahead = math.min(0, frontTop)
+    level.rear = math.clamp(level.ahead + level.nose, rearLow, rearTop)
+    level.ahead = math.clamp(level.rear - level.nose, frontLow, frontTop)
+    level.nose = level.rear - level.ahead
+    -- v66: how fast the legs lift the machine at the drum's line, m/s, for the drum to go the other way
+    local height = -(0.525 * level.rear + 0.475 * level.ahead)
+    level.raise = if level.height == nil then 0 else (height - (level.height :: number)) / math.max(dt, 0.001)
+    level.height = height
+    local at = { level.ahead + level.front, level.ahead - level.front, level.rear + level.tilt, level.rear - level.tilt }
+    for i, v in legs do v:set(at[i] / (if at[i] > 0 then LEG_UP else LEG_DOWN)) end
 end
 end
 
--- v28: the travel speed hold. The select picks one of four speeds, the throttle a share of it; the script sets the
--- drive's pedal toward that speed, full down while the cut holds the machine back.
+-- v28: the travel speed hold. The select picks one of four speeds, the throttle a share of it. v63: the script is the whole
+-- drive: it leads the machine up to that speed and down again, pushing or holding back as it must within what 900 kW can
+-- push at that speed, and stands on the brake once stopped.
 local speedCap: number? = nil         -- v36: the travel speed the cut is held to so the drum takes no more than intake_max
 local drive
 do
 local pedal = machine.value("pedal")
 local RANGE_SPEEDS = { 0.22, 0.66, 2.2, 10.0 }
 local RANGE_NAMES = { "1: 13 m/min, milling", "2: 40 m/min", "3: 8 km/h", "4: 36 km/h, transport" }
-local DRIVE_TOP = 10.0
+local hold, revs = machine.value("hold_brake"), machine.value("revs")
+local FULL_SPEED = 0.9                             -- m/s up to which the engine can give the whole push
+local SPEED_UP, SLOW_DOWN = 1.5, 2.5               -- m/s2
+local BACK_MOST = 0.35                             -- the share of the push it holds back with
+local led = 0                                      -- the speed asked of the machine this moment
+local standing = true
 local driveI = 0
 local lastRange = 0
 local function rangeIndex(): number
@@ -762,8 +803,51 @@ local function rangeIndex(): number
 end
 local cruiseOn = false
 local cruiseLamp = machine.value("cruise_on")
-local capLogged = -1
+local capLogged, capWait = -1, 0
+-- v65: K steps through the steering modes. Front and rear each as a share of their own lock, above zero to the left.
+local STEER_NAMES = { "all four tracks", "front tracks", "rear tracks", "crab" }
+local steerFront, steerRear = machine.value("steer_front"), machine.value("steer_rear")
+local function steering()
+    if machine.pressed("steer_mode") then
+        steerMode = steerMode % 4 + 1
+        if machine.occupied() then machine.toast("Steering: " .. STEER_NAMES[steerMode]) end
+        log("steering: " .. STEER_NAMES[steerMode])
+    end
+    local s = machine.lever("steer")
+    steerFront:set(if steerMode == 3 then 0 elseif steerMode == 4 then s * REAR_LOCK / FRONT_LOCK else s)
+    steerRear:set(if steerMode == 2 then 0 elseif steerMode == 4 then s else -s)
+end
+local function push(want: number, v: number, dt: number)
+    if machine.lever("brake") > 0.05 or not machine.running() then
+        -- the brake's own row does the braking; a dead engine holds the machine back
+        led, driveI, standing = v, 0, math.abs(v) < 0.15
+        pedal:set(0)
+        hold:set(if standing then 1 elseif machine.running() then 0 else 0.5)
+        return
+    end
+    led += math.clamp(want - led, -(if math.abs(want) < math.abs(led) then SLOW_DOWN else SPEED_UP) * dt, (if math.abs(want) < math.abs(led) then SLOW_DOWN else SPEED_UP) * dt)
+    led = math.clamp(led, v - 1, v + 1)
+    standing = want == 0 and math.abs(led) < 0.05 and (standing or math.abs(v) < 0.12)
+    if standing then
+        driveI = 0
+        pedal:set(0)
+        hold:set(1)
+        return
+    end
+    hold:set(0)
+    local able = math.min(1, FULL_SPEED / math.max(math.abs(v), 0.01))
+    local fore = if v < -0.05 then BACK_MOST else able
+    local back = if v > 0.05 then BACK_MOST else able
+    local err = led - v
+    driveI = math.clamp(driveI + err * dt * 1.2, -back, fore)
+    pedal:set(math.clamp(err * 0.5 + driveI, -back, fore))
+end
 function drive(dt: number)
+    steering()
+    local v = machine.forward_speed()
+    local milling = machine.lever("mill") >= 0.5 and machine.lever("transport_mode") < 0.5
+    revs:set(if not machine.running() then 0 elseif milling then 1
+        elseif math.abs(v) > 0.1 or math.abs(pedal:get()) > 0.02 then 0.45 + 0.055 * math.min(10, math.abs(v)) else 0)
     local r = rangeIndex()
     if machine.pressed("cruise") then
         cruiseOn = not cruiseOn and machine.running()
@@ -781,8 +865,8 @@ function drive(dt: number)
     local lever = machine.lever("throttle")
     if cruiseOn then lever = 1 end
     if math.abs(lever) < 0.03 or not machine.running() then
-        driveI = 0
-        pedal:set(0)
+        speedCap = nil
+        push(0, v, dt)
         return
     end
     local want = lever * RANGE_SPEEDS[r]
@@ -796,17 +880,13 @@ function drive(dt: number)
             speedCap = cap
         end
         -- v54: log the held speed when it moves, to tune belt_fill by
-        if math.abs(cap - capLogged) > 0.05 then
-            capLogged = cap
+        capWait -= dt
+        if math.abs(cap - capLogged) > 0.05 and capWait <= 0 then      -- v63: every 20 s at most
+            capLogged, capWait = cap, 20
             log(string.format("cut speed held to %.0f m/min: %.2f m deep, belt %.1f m/s, belt_fill %.2f", cap * 60, depth, beltSpeed(), tune.belt_fill))
         end
     end
-    local v = machine.forward_speed()
-    local err = want - v
-    driveI = math.clamp(driveI + err * dt * 1.5, -1, 1)
-    local p = want / DRIVE_TOP + err * 3.0 + driveI
-    if want > 0 then p = math.clamp(p, 0, 1) else p = math.clamp(p, -1, 0) end
-    pedal:set(p)
+    push(want, v, dt)
 end
 end
 
@@ -814,13 +894,10 @@ function step(dt)
     drive(dt)
     local transport = machine.lever("transport_mode") >= 0.5
     adjustBelt(dt)
-    -- the dashboard's two script-turned dials: belt speed (degrees = m/s, 0 while the engine is off) and the warning
+    -- for the dashboard: the belt's speed (0 while the engine is off) and the warning
     local beltShown = if machine.running() and not beltStopped and machine.lever("transport_mode") < 0.5 then beltSpeed() else 0
-    beltDialRam:ask(math.clamp((beltShown - machine.joint("belt_dial")) * 0.5, -1, 1), 1)
     local warnOn = tooFast > 0 or (held >= tune.buffer and machine.lever("mill") >= 0.5)
-    warnDialRam:ask(math.clamp(((if warnOn then 10 else 0) - machine.joint("warn_dial")) * 0.25, -1, 1), 1)
-    local millShown = machine.running() and machine.lever("mill") >= 0.5
-    millDialRam:ask(math.clamp(((if millShown then 10 else -10) - machine.joint("mill_switch")) * 0.25, -1, 1), 1)
+    dashBelt:set(beltShown + (if warnOn then 20 else 0) + (if machine.running() and machine.lever("mill") >= 0.5 then 40 else 0))
     local on = machine.lever("mill") >= 0.5
     local lift = machine.joint("drum_lift")
     local host = loader == nil or loader.is_host == nil or loader.is_host()
@@ -856,8 +933,7 @@ function step(dt)
     local vy = hull:velocity().y
     bounceMax = math.max(bounceMax, math.abs(vy))
     feedDrum(dt, on and not transport)
-    levelRear(on and not transport)
-    levelRoll(dt, on and not transport)
+    levelLegs(dt, on and not transport)
     -- v33: B stops the conveyor (its own toggle; N is the drum): what rides it waits there until B runs it again
     -- v53: B stops the drum's take at once but runs the belts CLEAR_S more seconds to empty them into the truck (a
     -- stopped, raised conveyor's load slid back off its foot at the nose); B again while clearing stops them now
@@ -936,6 +1012,7 @@ function step(dt)
         else
             state = "Milling on: drive forward"
         end
+        if steerMode > 1 then state ..= if steerMode == 2 then " | front steer" elseif steerMode == 3 then " | rear steer" else " | CRAB steer" end
         local depth = if grade.err ~= nil then string.format("%s %.2f m, drum %s", if lockOn then "level locked at" else "grade held at", grade.y,
                 if math.abs(grade.smooth) < 0.005 then "on it" else string.format("%.0f cm %s", 100 * math.abs(grade.smooth), if grade.smooth < 0 then "high" else "low"))
             else string.format("cut %.2f m (Up/Down), drum %.2f m %s the wheels", cutDepth or 0, math.abs(lift), if lift <= 0 then "below" else "above")
@@ -956,15 +1033,20 @@ function step(dt)
                 grade.err :: number, grade.lean :: number, lift, if on then "cutting" else "drum up"))
         end
         if on then
-            log(string.format("level: rear leg %.3f m (%s), pitch %.2f deg, held to %s", machine.joint("rear_lift"), levelState,
-                pitchF or 0, if levelRef then string.format("%.2f", levelRef :: number) else "-"))
-            log(string.format("level: rear roll %.2f deg (target %.2f, %s), lean %.2f deg, held to %s, sign %d", machine.joint("rear_steer.roll"),
-                rollTarget, rollState, rollF or 0, if rollRef then string.format("%.2f", rollRef :: number) else "-", rollSign))
+            log(string.format("level: %s, rear legs %.3f m, tilt %.3f, front legs %.3f m, tilt %.3f | pitch %.2f held to %.2f, lean %.2f deg%s", level.state,
+                level.rear, level.tilt, level.ahead, level.front, pitchF or 0, level.pitch or 0, rollF or 0, if grade.lean then string.format(", %.2f off", grade.lean :: number) else ""))
             log(string.format("hammer: bars travel A %.0f mm, B %.0f mm | feed %s, target %.2f m, peak ram load %.0f%%, peak nose %.2f deg",
                 1000 * math.max(0, spanA[2] - spanA[1]), 1000 * math.max(0, spanB[2] - spanB[1]), feedState, cutDepth or 0,
                 100 * feedPeakLoad, feedPeakNose))
         end
         if math.abs(machine.forward_speed()) > 0.05 or milling then
+            local w, z = {}, {}
+            for i, n in { "fl", "fr", "rl", "rr" } do
+                w[i] = string.format("%.0f", machine.signal("track_" .. n .. ".load") / 9810)
+                z[i] = string.format("%.2f", machine.signal("lift_" .. n .. ".travel"))
+            end
+            log(string.format("tracks: load t %s, legs %s, belt %.2f and ground %.2f m/s, pedal %.2f, steer mode %d", table.concat(w, " "), table.concat(z, " "),
+                machine.signal("track_rl.speed"), machine.forward_speed(), machine.value("pedal"):get(), steerMode))
             log(string.format("bounce: hull up/down speed peak %.2f m/s, hammer %s", bounceMax,
                 if machine.lever("hammer_off") >= 0.5 then "off (H)" else "on"))
         end

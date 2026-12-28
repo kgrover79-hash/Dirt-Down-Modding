@@ -3,12 +3,23 @@ import glob, os, sys, tomllib
 
 CUT_HALF = 0.02     # m: a cutting body's box, in every half extent
 
+UNITS = ('ram', 'steer', 'roll_spring', 'track_pair', 'wheel', 'frame', 'track', 'motor', 'gear', 'diff', 'clutch', 'brake', 'exciter', 'seat', 'control', 'filter', 'engine', 'pump', 'hydrostatic_drive', 'wheel_drive', 'road_drive', 'grade_hold', 'hitch', 'container', 'tailgate', 'intake', 'shaker', 'jaw', 'value')     # the rows that share one list of names (the kit's guide)
+
 
 def faults(mod):
     out = []
     for fn in sorted(glob.glob(os.path.join(mod, "*.toml"))):
         with open(fn, "rb") as f:
             t = tomllib.load(f)
+        # a unit's name is its own across every row but the bodies' and joints' own two lists (the game's refusal of planer v63)
+        seen = {}
+        for kind, rows in t.items():
+            rows = rows if isinstance(rows, list) else [rows]
+            for r in rows:
+                if isinstance(r, dict) and isinstance(r.get("name"), str) and kind in UNITS:
+                    if r["name"] in seen:
+                        out.append("%s: [[%s]] %r has the name of a [[%s]]" % (os.path.basename(fn), kind, r["name"], seen[r["name"]]))
+                    seen[r["name"]] = kind
         bodies = t.get("body", [])
         for b in bodies if isinstance(bodies, list) else []:
             if not isinstance(b, dict) or "cut" not in b:

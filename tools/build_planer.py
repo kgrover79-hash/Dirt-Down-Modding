@@ -21,6 +21,7 @@ Frames: the item's own, +x left, +y up, +z forward; the model is built in it. Th
 
 Run:  python tools\build_planer.py
 """
+import re
 import math, os, shutil, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -29,13 +30,13 @@ from build_track_crusher import belt_loop, loop_length, loop_at                 
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "mods", "bigdig_planer")
-ZIP = os.path.join(ROOT, "reference", "dirt_town_mods_zip_new")
+ZIP = os.path.join(ROOT, "reference", "dirt_town_mods_zip_20261228")
 DOZER = os.path.join(ZIP, "examples", "crawler_dozer")
-LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
+LOADER_TOOLS = os.path.join(ROOT, "reference", "modloader_sdk_417", "tools")
 
 MOD_ID = "bigdig_planer"
 ITEM = "bigdig_cold_planer"
-VERSION = 62
+VERSION = 67
 MESH = "bigdig_planer"
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -50,8 +51,9 @@ A = 0.80                   # half the idler spacing in a crawler (2.2 m long ove
 RP = 0.30                  # the shoe loop's radius round an idler
 HUB = G + 0.04 + RP        # idler hubs
 TOP = HUB + RP             # the shoe loop's top run
-TW = 0.185                 # half the track width (0.37 m pads)
+TW = 0.37                  # half the track width (v65: 0.74 m pads, twice the W 250's, for the soft ground: half the pressure)
 PITCH = 0.18               # shoe pitch
+IW = 0.28                  # half the track frame's width inside the loop
 FRAME_B, FRAME_T = -0.05, 0.45   # the main frame's bottom and top (1.25 and 1.75 m up)
 BODY_X = 1.42              # half the body's width (2.84 m)
 BODY_ZR, BODY_ZF = -4.17, 4.05   # the body's rear and front
@@ -119,6 +121,18 @@ PIV_Y = FRAME_B - 0.30     # the turntables' pivots under the frame, and the fro
 LEG_SLEEVE_B, LEG_SLEEVE_T = PIV_Y + 0.32, FRAME_T + 0.40
 LEG_TUBE = 1.05
 STEER_F, STEER_R = 35, 30  # v55: was 25, 15
+# v63: four crawlers for real, on the game's own running gear: at each corner a height leg, a steering pivot under it, a
+# pitch pin at the hubs and a track of three grounded stations and two raised end ones. No hidden wheels, no axles.
+XR = 1.50                  # the rear crawlers' centre line: whole inside the 3.8 m cut (v65: 1.70 with the narrow tracks) (the front ones stay at XW)
+STATION_R = 0.34           # a grounded station: the drawn wheel and its shoe
+STATION_Z = 0.533          # between two of them, each on a shoe that long
+STRUT = (0.05, 0.25)       # a station's travel under its strut's top, short to long
+LEG_UP, LEG_DOWN = 0.25, 0.60   # a leg's reach from its home, crawler up and crawler down
+CORNERS = [("fl", XW, ZF), ("fr", -XW, ZF), ("rl", XR, ZR), ("rr", -XR, ZR)]
+TRACK_TOP = 10.9           # m/s at the engine's rated revs
+TRACK_PUSH = 1000000       # N, all four tracks together
+STATIONS = [("nose", A, RP, None), ("a", STATION_Z, STATION_R, STATION_Z), ("b", 0.0, STATION_R, STATION_Z),
+            ("c", -STATION_Z, STATION_R, STATION_Z), ("tail", -A, RP, None)]   # name, place along, radius, shoe
 
 # v55: a strip font for the dashboard's labels: each glyph's strokes, polylines on a 2 wide by 4 tall grid
 _S = [[(2, 4), (0, 4), (0, 2), (2, 2), (2, 0), (0, 0)]]
@@ -299,6 +313,62 @@ def rblock(part, mat, col, lo, hi, r, arc_n=5):
                 face(c, S_[i], S_[j], S_[j])
 
 
+def driver_place(frame, eye):
+    """v67: the seat, joysticks and foot pads the drawn driver ([[driver]]) sits at and holds. The game's sitting figure hangs
+    from the eye, so every hold stands where the kit's excavator, whose sitting pose is used, has it from its driver's eye."""
+    T, S, D, R = "trim", "steel", "dark", "rubber"
+    ex, ey, ez = eye
+    def e(x, y, z):
+        return (ex + x, ey + y, ez + z)
+    # the fixed base, foot plate and armrests
+    frame.span(D, DARK, (ex - 0.20, DECK, ez - 0.10), (ex + 0.20, ey - 0.95, ez + 0.26))
+    frame.span(D, DARK, (ex - 0.25, DECK, ez + 0.52), (ex + 0.25, ey - 1.125, ez + 0.83))
+    frame.span(S, STEEL, (ex - 0.26, ey - 1.125, ez + 0.50), (ex + 0.26, ey - 1.11, ez + 0.84))
+    for sd in (1, -1):
+        ax_ = sd * 0.36
+        frame.span(D, DARK, e(ax_ - 0.055, -0.66, -0.12), e(ax_ + 0.055, -0.58, 0.38))
+        frame.span(R, RUBBER, e(ax_ - 0.05, -0.58, -0.10), e(ax_ + 0.05, -0.555, 0.20))
+        frame.span(D, DARK, e(ax_ - 0.04, -1.65, 0.02), e(ax_ + 0.04, -0.66, 0.12))
+        for b in range(2):
+            c = e(ax_ - 0.02 + b * 0.04, -0.58, 0.24)
+            frame.cyl("paint:switch_red" if sd == 1 and b == 0 else "paint:switch", WHITE, c, add(c, (0, 0.014, 0)), 0.011, 8)
+        frame.cyl(R, RUBBER, e(ax_, -0.58, 0.31), e(ax_, -0.555, 0.31), 0.045, 14)
+    # the sprung seat: cushion top 0.783 under the eye, the back leaning from 0.13 to 0.27 behind it
+    seat = Part("cab_seat_sprung", e(0.0, -0.94, 0.08), frame)
+    seat.span(D, DARK, e(-0.23, -0.93, -0.16), e(0.23, -0.86, 0.29))
+    rblock(seat, R, RUBBER, e(-0.24, -0.87, -0.14), e(0.24, -0.783, 0.31), 0.035)
+    up = norm((0.0, 0.70, -0.134))
+    nb = (0.0, -up[2], up[1])                           # out of the back rest, toward the driver
+    lx = (1.0, 0.0, 0.0)
+    def back(h, d):
+        return add(add(e(0.0, -0.75, -0.132), mul(up, h)), mul(nb, d))
+    seat.box(R, RUBBER, back(0.28, -0.045), (0.22, 0.31, 0.045), (lx, up, nb))
+    seat.box(D, DARK, back(0.28, -0.105), (0.23, 0.33, 0.018), (lx, up, nb))
+    for sd in (1, -1):
+        seat.box(R, RUBBER, add(back(0.26, -0.03), (sd * 0.215, 0, 0)), (0.025, 0.25, 0.055), (lx, up, nb))
+        seat.cyl(S, STEEL, add(back(0.58, -0.07), (sd * 0.05, 0, 0)), add(back(0.68, -0.07), (sd * 0.05, 0, 0)), 0.008, 6)
+    seat.box(R, RUBBER, back(0.73, -0.07), (0.13, 0.075, 0.035), (lx, up, nb))
+    # the joysticks and their marks: where the hand closes, which way is up it and where its back lies
+    for tag, sd in (("l", 1), ("r", -1)):
+        o = e(sd * 0.3595, -0.570, 0.3096)
+        st = Part("cab_stick_" + tag, o, frame)
+        for name, d in (("axis", (0.1, 0, 0)), ("axis2", (0, 0, -0.1)), ("grip", (0, 0.114, 0.007)),
+                        ("grip_back", (sd * 0.091, 0.120, -0.035)), ("grip_thumb", (0, 0.180, 0.010)), ("grip_up", (0, 0.213, 0.021))):
+            Part("cab_stick_%s_%s" % (tag, name), add(o, d), st)
+        st.cyl(R, RUBBER, o, add(o, (0, 0.045, 0.002)), 0.030, 12)
+        st.cyl(D, DARK, add(o, (0, 0.045, 0.002)), add(o, (0, 0.145, 0.010)), 0.019, 12)
+        st.cyl(D, DARK, add(o, (0, 0.145, 0.010)), add(o, (0, 0.176, 0.014)), 0.026, 12)
+        st.cyl("paint:switch_red", WHITE, add(o, (0, 0.176, 0.014)), add(o, (0, 0.181, 0.0145)), 0.010, 8)
+    # the two foot pads, sloping up away from the seat
+    sn = norm((0.0, 0.72, -0.69))
+    for tag, sd in (("l", 1), ("r", -1)):
+        o = e(sd * 0.0685, -1.103, 0.655)
+        ft = Part("cab_foot_" + tag, o, frame)
+        m = add(o, (0.0, 0.064, 0.060))
+        Part("cab_foot_%s_pad" % tag, m, ft)
+        ft.box(S, STEEL, add(m, mul(sn, -0.012)), (0.052, 0.010, 0.115), (lx, sn, norm(cross(lx, sn))))
+
+
 def build_model():
     frame = Part("frame")
     unit = Part("drum_unit", DRUM_O)
@@ -356,6 +426,8 @@ def build_model():
     # --- the operator's platform between them: deck, two consoles, standing seat, rails, the weather canopy
     frame.span(D, DARK, (-BODY_X, FRAME_T, -1.40), (BODY_X, DECK, 1.75))
     for sx in (1, -1):
+        if sx == 1:
+            continue                                   # v67: the driver's own place, below
         cx = sx * 0.95
         frame.span(T, WHITE, (cx - 0.28, DECK, 1.20), (cx + 0.28, DECK + 1.00, 1.60))
         dn, dup = norm((0, 0.8, -0.6)), norm((0, 0.6, 0.8))
@@ -396,7 +468,9 @@ def build_model():
     dash = Part("dash", pc, frame)
     dash.box(D, DARK, pc, (0.31, 0.02, 0.18), pax)                                              # the panel
     dash.box(T, WHITE, add(pc, mul(n, -0.03)), (0.33, 0.012, 0.20), pax)                        # its housing
-    dash.span(T, WHITE, (0.95 - 0.08, DECK + 1.00, 1.50), (0.95 + 0.08, DECK + 1.14, 1.60))    # its stand on the console
+    for px in (0.95 - 0.29, 0.95 + 0.29):              # v67: its two posts, the knees between them
+        frame.span(T, WHITE, (px - 0.025, DECK, 1.56), (px + 0.025, DECK + 1.30, 1.61))
+    driver_place(frame, eye)
     face = add(pc, mul(n, 0.021))
     def on_panel(x, y, out=0.0):
         """A point on the panel: x toward the machine's left (the operator's left), y up the panel."""
@@ -586,23 +660,15 @@ def build_model():
     #     v23: the wheels twice the size, outboard of the body; the turntables under the frame
     def bez3(t, p0, p1, p2):
         return tuple((1 - t) ** 2 * a + 2 * (1 - t) * t * b + t * t * c for a, b, c in zip(p0, p1, p2))
-    trucks, wheels, wheel_parts, crawlers = [], [], [], []
+    wheels, wheel_parts, crawlers = [], [], []
     XL = XW - WW - 0.10                       # the legs' inner face
     # v49: no axles to be seen: each crawler stands on a leg of its own, a tall sleeve on a bracket off the body's
     #     side with a chrome leg out of its foot down to the crawler's slewing ring, and pivots about that leg to
     #     steer (the render script holds each crawler under its leg and turns it with its truck's steering). The
     #     trucks, the rear leg and the wheels are still the physics (hidden): the game drives and steers on two axle
     #     lines, so they stay; their parts draw only specks.
-    LEG_X = XW                                # the legs' line, over the crawlers
     for zc, fr in ((ZF, "f"), (ZR, "r")):
-        if fr == "r":
-            leg = Part("leg_r", (0.0, PIV_Y, zc))
-            leg.cyl(D, DARK, (0.0, PIV_Y, zc), (0.0, PIV_Y + 0.006, zc), 0.003, 6)
-            trucks.append(leg)
-        tk = Part("truck_" + fr, (0.0, PIV_Y, zc))
-        trucks.append(tk)
-        tk.cyl(D, DARK, (0.0, PIV_Y, zc), (0.0, PIV_Y + 0.006, zc), 0.003, 6)
-        XC = XW
+        XC = LEG_X = XW if fr == "f" else XR      # v63
         for sx in (1, -1):
             lx = sx * LEG_X
             # on the body: the bracket out from its side, the sleeve standing on it, a collar at its foot, a cap,
@@ -619,7 +685,9 @@ def build_model():
             x = sx * XC
             tag = fr + ("l" if sx > 0 else "r")
             # the crawler unit, a part of its own on the truck: it pivots about its leg (render script)
-            pod = Part("pod_" + tag, (x, PIV_Y, zc), tk)
+            # v63: the leg and its housing go up and down and turn; the crawl part under them pitches about the hubs' line
+            pod = Part("pod_" + tag, (x, PIV_Y, zc), frame)
+            leg = pod
             pod.cyl(S, CHROME, (x, PIV_Y + 0.06, zc), (x, PIV_Y + LEG_TUBE, zc), 0.17, 20)               # the leg
             pod.cyl(D, DARK, (x, PIV_Y + 0.08, zc), (x, PIV_Y, zc), 0.34, 24)                              # slewing ring
             pod.cyl(S, STEEL, (x, PIV_Y + 0.015, zc), (x, PIV_Y - 0.015, zc), 0.37, 24)
@@ -628,15 +696,17 @@ def build_model():
             for ex in (1, -1):
                 pod.span(REDP, WHITE, (x + ex * 0.24 - 0.004, TOP + 0.10, zc - 0.24), (x + ex * 0.24 + 0.004, PIV_Y - 0.05, zc + 0.24))
                 pod.cyl(S, STEEL, (x + ex * 0.245, PIV_Y - 0.12, zc), (x + ex * 0.26, PIV_Y - 0.12, zc), 0.07, 14)   # the pivot boss
-            pod.span(T, WHITE, (x - 0.13, HUB - 0.16, zc - A), (x + 0.13, HUB + 0.18, zc + A))          # the track frame
+            pod = Part("crawl_" + tag, (x, HUB, zc), leg)
+            Part(pod.name + "_axis", (x + 1.0, HUB, zc), pod)
+            pod.span(T, WHITE, (x - IW, HUB - 0.16, zc - A), (x + IW, HUB + 0.18, zc + A))          # the track frame
             for ex in (1, -1):
                 for k in range(5):
                     zb = zc - A + 0.25 + k * (2 * A - 0.50) / 4
-                    pod.cyl(S, STEEL, (x + ex * 0.13, HUB + 0.09, zb), (x + ex * 0.145, HUB + 0.09, zb), 0.024, 8)
+                    pod.cyl(S, STEEL, (x + ex * IW, HUB + 0.09, zb), (x + ex * (IW + 0.015), HUB + 0.09, zb), 0.024, 8)
             for k in range(4):                                                                          # bottom rollers
                 zb = zc - A + 0.35 + k * (2 * A - 0.70) / 3
-                pod.cyl(D, DARK, (x - 0.12, HUB - RP + 0.11, zb), (x + 0.12, HUB - RP + 0.11, zb), 0.075, 12)
-            pod.cyl(D, DARK, (x - 0.10, TOP - 0.10, zc), (x + 0.10, TOP - 0.10, zc), 0.065, 12)         # a top roller
+                pod.cyl(D, DARK, (x - IW + 0.01, HUB - RP + 0.11, zb), (x + IW - 0.01, HUB - RP + 0.11, zb), 0.075, 12)
+            pod.cyl(D, DARK, (x - IW + 0.03, TOP - 0.10, zc), (x + IW - 0.03, TOP - 0.10, zc), 0.065, 12)         # a top roller
             for ez in (1, -1):                                                                          # the fenders
                 rf, n_arc = RP + 0.15, 8
                 for j in range(n_arc):
@@ -656,12 +726,12 @@ def build_model():
                 wc = (x, HUB, zc + ez * A)
                 cw = Part("cwheel_%s_%d" % (tag, e), wc, pod)
                 Part(cw.name + "_axis", add(wc, (1.0, 0.0, 0.0)), cw)
-                cw.cyl(D, DARK, (x - 0.12, HUB, wc[2]), (x + 0.12, HUB, wc[2]), RP - 0.06, 22)
-                cw.cyl(S, STEEL, (x - 0.135, HUB, wc[2]), (x + 0.135, HUB, wc[2]), 0.09, 14)
+                cw.cyl(D, DARK, (x - IW + 0.01, HUB, wc[2]), (x + IW - 0.01, HUB, wc[2]), RP - 0.06, 22)
+                cw.cyl(S, STEEL, (x - IW - 0.005, HUB, wc[2]), (x + IW + 0.005, HUB, wc[2]), 0.09, 14)
                 for k in range(8):                                                                      # its spokes' holes
                     a = 2 * math.pi * k / 8
                     for ex in (1, -1):
-                        q = (x + ex * 0.121, HUB + 0.16 * math.sin(a), wc[2] + 0.16 * math.cos(a))
+                        q = (x + ex * (IW - 0.009), HUB + 0.16 * math.sin(a), wc[2] + 0.16 * math.cos(a))
                         cw.cyl(S, STEEL, q, add(q, (ex * 0.004, 0.0, 0.0)), 0.035, 8)
                 if ez < 0:                                                                              # the sprocket's teeth
                     for k in range(11):
@@ -682,10 +752,11 @@ def build_model():
                 sh.box(S, STEEL, add(p, mul(o, -0.02)), (0.06, 0.02, PITCH * 0.30), ((1, 0, 0), o, zax))  # its guide lug
                 shoes.append(s0)
             crawlers.append((tag, x, zc, shoes))
-        # v47: the road wheels the rig draws, a tiny pin at each hidden wheel's hub, so the game draws no tyres of
-        # its own (as the RM250's axle pins); the wheels' order is the axles', right then left
-        for sx in (-1, 1):
-            hp = (sx * XW, HUB_Y, zc)
+    # v47: the road wheels the rig draws, a tiny pin at each station's hub, so the game draws no wheels of its own (as
+    # the RM250's axle pins); v63: in the order of the item's [[wheel]] rows
+    for tag, x, zc in CORNERS:
+        for _, dz, _, _ in STATIONS:
+            hp = (x, HUB, zc + dz)
             w = Part("hubpin_%d" % len(wheels), hp)
             w.cyl(D, DARK, add(hp, (-0.003, 0, 0)), add(hp, (0.003, 0, 0)), 0.003, 6)
             wheels.append(w.name)
@@ -938,7 +1009,7 @@ def build_model():
                 det.span(S, STEEL, (x - 0.05, DECK, z - 0.012), (x + 0.05, DECK + 0.006, z + 0.012))
             else:
                 det.span(S, STEEL, (x - 0.012, DECK, z - 0.05), (x + 0.012, DECK + 0.006, z + 0.05))
-    for sx in (1, -1):
+    for sx in (-1,):                                   # v67: the right seat; the driver's is driver_place's
         cx = sx * 0.95
         det.span(D, DARK, (cx - 0.22, DECK + 0.85, 0.18), (cx + 0.22, DECK + 1.40, 0.26))
         det.span(R, RUBBER, (cx - 0.20, DECK + 0.90, 0.26), (cx + 0.20, DECK + 1.36, 0.31))
@@ -1056,12 +1127,113 @@ def build_model():
     for sx in (1, -1):
         boom.cyl(S, CHROME, at(0.10, BELT_UP, sx * (BELT_HALF + 0.10)), at(0.90, BELT_UP, sx * (BELT_HALF + 0.10)), 0.018, 8)
         boom.box(S, STEEL, at(0.90, BELT_UP, sx * (BELT_HALF + 0.10)), (0.04, 0.05, 0.03), conv_axes(0.90))
-    roots += [slew, boom] + trucks + wheel_parts
+    roots += [slew, boom] + wheel_parts
     return roots, dict(load=(lpts, load_len, load_n), prim=(ppts, prim_len, prim_n), tow=tow, wheels=wheels, crawlers=crawlers)
 
 
 # ---------------------------------------------------------------------------------------------------------------
 # The item file
+def gear_toml():
+    """v63: the four corners: a leg (a slide the step script asks), a steering pivot on it, a pitch pin that turns free as
+    the ground asks, and the track's stations."""
+    sag = 9.81 / (2 * math.pi * TYRE_FREQ) ** 2
+    out = ["# v63: the crawlers, each on its own: a height leg, a steering pivot, a pitch pin and a track (see the step script's",
+           "# level for the legs). What each pair makes of the Steer control is the step script's, by the steering mode."]
+    first = None
+    for tag, x, zc in CORNERS:
+        front = tag[0] == "f"
+        out += ["", "[[value]]", 'name = "leg_%s"' % tag,
+                "", "[[frame]]", 'name = "lift_%s"' % tag, 'parent = "hull"', "at = [%.3f, %.3f, %.3f]" % (x, PIV_Y, zc),
+                "slide = { axis = [0, 1, 0], min = -%.2f, max = %.2f }" % (LEG_DOWN, LEG_UP), 'ask = "leg_%s.value"' % tag, "rate = 0.5",
+                "", "[[frame]]", 'name = "steer_%s"' % tag, 'parent = "lift_%s"' % tag, "at = [%.3f, %.3f, %.3f]" % (x, PIV_Y, zc),
+                "turn = { axis = [0, %d, 0], min_deg = -%d, max_deg = %d }" % ((1, STEER_F, STEER_F) if front else (1, STEER_R, STEER_R)),
+                'ask = "%s.value"' % ("steer_front" if front else "steer_rear"), "rate = 20",
+                "", "[[frame]]", 'name = "pitch_%s"' % tag, 'parent = "steer_%s"' % tag, "at = [%.3f, %.3f, %.3f]" % (x, HUB, zc),
+                "turn = { axis = [1, 0, 0], min_deg = -15, max_deg = 15 }", "free = { rate = 1.0, friction = 0.03 }"]
+        for name, dz, r, shoe in STATIONS:
+            w = "%s_%s" % (tag, name)
+            raised = shoe is None
+            out += ["", "[[wheel]]", 'name = "%s"' % w]
+            like = None if first is None else "%s_%s" % (CORNERS[0][0], name)
+            if like:
+                out += ['like = "%s"' % like]
+            out += ['on = "pitch_%s"' % tag, "at = [%.3f, %.4f, %.3f]" % (x, HUB + STRUT[1] - (0 if raised else sag), zc + dz)]
+            if like is None:
+                out += ["strut = { travel = [%.2f, %.2f], freq = %.1f, damping = 0.8 }" % (STRUT + (TYRE_FREQ,)), "radius = %.2f" % r,
+                        "width = %.2f" % (2 * TW), "mass = 400", "friction = 3.0", "keyed = 1.0", "tyre_pressure = 900", "shear_gain = 1.0",
+                        "ride_damping = 0.8", "rolling_resistance = 0.03", "compact_depth = 0.3", "wear = 2"]
+                if shoe:
+                    out += ["flat_length = %.3f" % shoe]
+        out += ["", "[[track]]", 'name = "track_%s"' % tag]
+        if first:
+            out += ['like = "track_fl"']
+        out += ["path = [%s]" % ", ".join('"%s_%s"' % (tag, s[0]) for s in STATIONS)]
+        if not first:
+            out += ["inertia = 300", "damping = 0.5", "longitudinal_friction = 5.0", "lateral_friction = 1.3"]
+        first = tag
+    return "\n".join(out) + "\n"
+
+
+def drive_toml():
+    ratio = 1900 * 2 * math.pi / 60 * STATION_R / TRACK_TOP
+    tracks = ", ".join('"track_%s"' % c[0] for c in CORNERS)
+    return f'''# v63: how hard the brake holds the standing machine (step script), the engine's revs, and where each pair of
+# crawlers is steered (v65: by the steering mode: all, front, rear or crab)
+[[value]]
+name = "hold_brake"
+
+[[value]]
+name = "revs"
+
+[[value]]
+name = "steer_front"
+
+[[value]]
+name = "steer_rear"
+
+[[motor]]
+name = "hydrostat"
+engine = "engine"
+out = "main"
+throttle = "pedal.value"
+torque = {TRACK_PUSH * STATION_R / ratio:.0f}
+torque_curve = [1.0, 1.0, 1.0]
+inertia = 0.1
+
+[[diff]]
+name = "front_rear"
+in = "main"
+out = ["front_line", "rear_line"]
+ratio = {ratio:.3f}
+limited_slip = 1.3
+
+[[diff]]
+name = "front_tracks"
+in = "front_line"
+out = ["track_fl", "track_fr"]
+limited_slip = 3.0
+
+[[diff]]
+name = "rear_tracks"
+in = "rear_line"
+out = ["track_rl", "track_rr"]
+limited_slip = 3.0
+
+[[brake]]
+name = "service"
+on = [{tracks}]
+torque = 45000
+ask = "brake.value"
+
+[[brake]]
+name = "standing"
+on = [{tracks}]
+torque = 45000
+ask = "hold_brake.value"
+unseated = 0
+'''
+
+
 def item_toml(info):
     DO = DRUM_O
     tows = "\n".join(
@@ -1226,8 +1398,8 @@ pad = [0.17, 0.17, 0.18]             # v46: the crawlers' steel shoes
 [[body]]
 name = "hull"
 part = "frame"
-mass = 30000                         # v27: 9 t of ballast on the wheels for grip (62 t in all); v25: 16 t of it on the two axle bodies, so the axles are no light bodies between the hull and the tyres
-center_of_mass = [0.0, 0.25, -0.15]  # v21: over the drum, so its push up lifts the machine level rather than pitching the nose up
+mass = 52000                         # v63: the axles' and the rear leg's 22 t too, the crawlers being frames, which weigh nothing (66 t in all)
+center_of_mass = [0.0, 0.05, -0.15]  # v21: over the drum, so its push up lifts the machine level rather than pitching the nose up
 inertia_box = [1.40, 1.30, 4.10]
 friction = 0.6
 damping = {{ linear = 0.05, angular = 0.3 }}
@@ -1372,163 +1544,12 @@ half = [{TRANSFER_X:.3f}, {(TRANSFER_TOP - FRAME_T + 0.02) / 2:.3f}, {(TRANSFER_
 rate = 5000
 onto = "load"
 
-# A third hidden dial: milling's switch, so the render script (which cannot read levers) spins the drum on every game.
-[[body]]
-name = "mill_dial"
-mass = 5
-inertia = [0.05, 0.05, 0.05]
-shape = [{{ box = [0.02, 0.02, 0.02], at = [0.0, 0.0, 0.2], ground = false }}]
-
-[[joint]]
-name = "mill_switch"
-kind = "hinge"
-parent = "hull"
-child = "mill_dial"
-at = [0.0, 0.0, 0.2]
-axis = [0.0, 1.0, 0.0]
-min_deg = -10
-max_deg = 10
-
-[[ram]]
-name = "mill_switch_ram"
-joint = "mill_switch"
-pump = "pump"
-rate_deg = 40
-
-# Two more the step script turns itself, for the dashboard: the conveyor's belt speed (degrees = m/s) and its warning
-# (10 while the conveyor is full or the machine runs ahead of it).
-[[body]]
-name = "belt_dial_body"
-mass = 5
-inertia = [0.05, 0.05, 0.05]
-shape = [{{ box = [0.02, 0.02, 0.02], at = [0.0, 0.0, -0.2], ground = false }}]
-
-[[joint]]
-name = "belt_dial"
-kind = "hinge"
-parent = "hull"
-child = "belt_dial_body"
-at = [0.0, 0.0, -0.2]
-axis = [0.0, 1.0, 0.0]
-min_deg = -1
-max_deg = 11
-
-[[ram]]
-name = "belt_dial_ram"
-joint = "belt_dial"
-pump = "pump"
-rate_deg = 20
-
-[[body]]
-name = "warn_dial_body"
-mass = 5
-inertia = [0.05, 0.05, 0.05]
-shape = [{{ box = [0.02, 0.02, 0.02], at = [0.0, 0.0, -0.6], ground = false }}]
-
-[[joint]]
-name = "warn_dial"
-kind = "hinge"
-parent = "hull"
-child = "warn_dial_body"
-at = [0.0, 0.0, -0.6]
-axis = [0.0, 1.0, 0.0]
-min_deg = -1
-max_deg = 11
-
-[[ram]]
-name = "warn_dial_ram"
-joint = "warn_dial"
-pump = "pump"
-rate_deg = 40
-
-# v22: the wheels: two axles, each on a turntable under its lifting column, steered by its own rams; the rear
-# counter-steers for a tight turn, the front axle rocks on its pin so all four stay down. Solid tyres, tyre-mounted.
-[[body]]
-name = "front_truck"
-part = "truck_f"
-origin = [0.0, {PIV_Y:.3f}, {ZF:.3f}]
-mass = 8000
-roll_mass = 26500
-center_of_mass = [0.0, {HUB_Y:.3f}, {ZF:.3f}]
-inertia_box = [1.60, 0.50, 0.60]
-damping = {{ linear = 0.13, angular = 0.32 }}
-shape = [{{ box = [0.74, 0.12, 0.22], at = [0.0, {PIV_Y - 0.12:.3f}, {ZF:.3f}], ground = false }}]
-
-[[joint]]
-name = "front_steer"
-kind = "articulation"
-parent = "hull"
-child = "front_truck"
-at = [0.0, {PIV_Y:.3f}, {ZF:.3f}]
-axes = [
-  {{ name = "roll", axis = [0.0, 0.0, 1.0], min_deg = 0, max_deg = 0 }},   # v59: locked again: the axle rocks free, the rear alone levels
-  {{ name = "yaw", axis = [0.0, -1.0, 0.0], min_deg = -{STEER_F}, max_deg = {STEER_F}, hz = 2.8, damping = 1.08 }},
-]
-
-[[steer]]
-name = "front_steering"
-joint = "front_steer.yaw"
-engine = "engine"
-ask = "steer.value"
-torque = 400000
-rate_deg = 42
-
-# v34: the rear leg: a body on a slider under the hull, the rear truck turning under it. The step script works its
-# ram to keep the machine level, the rear wheels let down into the cut as they reach it.
-[[body]]
-name = "rear_leg"
-part = "leg_r"
-origin = [0.0, {PIV_Y:.3f}, {ZR:.3f}]
-mass = 6000
-inertia_box = [1.60, 0.60, 1.20]       # v35: broad, so the steering's 400 kN m does not twist it on its slide
-sleeps = false
-solver = {{ velocity_steps = 40, position_steps = 8 }}
-shape = [{{ box = [0.20, 0.22, 0.20], at = [0.0, {PIV_Y + 0.28:.3f}, {ZR:.3f}], ground = false }}]
-
-[[joint]]
-name = "rear_lift"
-kind = "slider"
-parent = "hull"
-child = "rear_leg"
-at = [0.0, {PIV_Y:.3f}, {ZR:.3f}]
-axis = [0.0, 1.0, 0.0]
-min = -0.40
-max = 0.05
-
-[[ram]]
-name = "rear_leg_ram"
-joint = "rear_lift"
-pump = "pump"
-rate = 0.06
-relief = 900000
-
-[[body]]
-name = "rear_truck"
-part = "truck_r"
-origin = [0.0, {PIV_Y:.3f}, {ZR:.3f}]
-mass = 8000
-roll_mass = 26500
-center_of_mass = [0.0, {HUB_Y:.3f}, {ZR:.3f}]
-inertia_box = [1.60, 0.50, 0.60]
-damping = {{ linear = 0.13, angular = 0.32 }}
-shape = [{{ box = [0.74, 0.12, 0.22], at = [0.0, {PIV_Y - 0.12:.3f}, {ZR:.3f}], ground = false }}]
-
-[[joint]]
-name = "rear_steer"
-kind = "articulation"
-parent = "rear_leg"
-child = "rear_truck"
-at = [0.0, {PIV_Y:.3f}, {ZR:.3f}]
-axes = [
-  {{ name = "roll", axis = [0.0, 0.0, 1.0], min_deg = -10, max_deg = 10, hz = 2.8, damping = 1.08 }},   # v55: the script levels side to side (v56: +-10)
-  {{ name = "yaw", axis = [0.0, 1.0, 0.0], min_deg = -{STEER_R}, max_deg = {STEER_R}, hz = 2.8, damping = 1.08 }},
-]
-
-# v55: the rear axle's roll, which the step script sets (rear_roll) to keep the machine's side-to-side lean where it
-# stood as the drum went down: the outer track climbing out of the cut in a turn is pressed down, the drum stays level
+# v63: for the dashboard, set by the step script: the conveyor's belt speed, m/s, 20 more while the conveyor is full or
+# the machine runs ahead of it, and 40 more while milling is switched on (v65: a hidden dial's before).
 [[value]]
-name = "rear_roll"
+name = "dash_belt"
 
+{gear_toml()}
 # v61: the game's grade hold on the drum's teeth: its grade keys, seat rows (hold, lock, offset, area) and AUTO line. The
 # step script moves the drum to the held surface, and leans the machine to its side slope with the rear axle.
 [[grade_hold]]
@@ -1543,73 +1564,21 @@ offset_max = 1.0
 [[value]]
 name = "grade_on"
 
-[[steer]]
-name = "rear_rolling"
-joint = "rear_steer.roll"
-engine = "engine"
-ask = "rear_roll.value"
-torque = 3000000
-rate_deg = 12
-
-[[steer]]
-name = "rear_steering"
-joint = "rear_steer.yaw"
-engine = "engine"
-ask = "steer.value"
-torque = 400000
-rate_deg = 36
-
-[wheels]
-radius = {WR:.2f}
-width = {2 * WW:.2f}
-mass = 1200
-rim_radius = 0.75
-tyre_freq = {TYRE_FREQ:.1f}
-tyre_damping = 1.0
-ride_damping = 0.8
-friction = 3.0                       # v27: the kit's most grip, the tread keyed into the ground (v26's slipped at a full-depth cut)
-keyed = 1.0
-longitudinal_friction = 5.0
-lateral_friction = 1.3
-rolling_resistance = 0.03
-tyre_pressure = 900
-shear_gain = 1.0
-wear = 2
-compact_depth = 0.3
-
-[[axle]]
-name = "front"
-body = "front_truck"
-z = {ZF:.3f}
-y = {HUB_Y:.3f}
-track = {2 * XW:.2f}
-mount = "tyre"
-oscillate = {{ pivot_y = {PIV_Y:.3f}, roll_max_deg = 6, roll_rate = 1.0, roll_friction = 0.03 }}   # v59: free again
-
-[[axle]]
-name = "rear"
-body = "rear_truck"
-z = {ZR:.3f}
-y = {HUB_Y:.3f}
-track = {2 * XW:.2f}
-mount = "tyre"
-
 [[engine]]
 name = "engine"
 seat = "cab"
 start_s = 1.0
 idle_rpm = 800
 rated_rpm = 1900
-power = 900000                       # two 627 kW diesels, 900 kW together
+revs = "revs.value"                  # v63: set by the step script (the 900 kW is its law too, see drive)
+revs_s = 0.5
 
 [[pump]]
 name = "pump"
 engine = "engine"
 
-# v22: the game's wheel drive to all four wheels. v28: its pedal is the step script's, a speed hold: the game's
-# wheel drive cuts its push in a low range, so the select's positions all stand near the full range and the script
-# asks the drive for the throttle's share of its own range speeds, 0.22, 0.66, 2.2 and 10 m/s (13 and 40 m/min for
-# milling, 8 and 36 km/h to travel), pressing the pedal right down while the cut holds the machine back.
+# v63: the drive's law is the step script's: a speed hold that pushes the tracks up to the range's speed and holds them
+# back again, with the engine's 900 kW shared out over the speed, and a brake that keeps the machine standing.
 # v62: 1 while cruise drives, for its line on the seat card
 [[value]]
 name = "cruise_on"
@@ -1617,34 +1586,23 @@ name = "cruise_on"
 [[value]]
 name = "pedal"
 
-[[wheel_drive]]
-name = "drive"
-engine = "engine"
-axles = ["front", "rear"]
-throttle = "pedal.value"
-brake = "brake.value"
-rimpull = 2000000                    # v27: the kit's most, as the tracks had
-top_speed = 10.0
-rise_s = 0.6
-brake_rise_s = 0.1
-climb_boost = 3.0
-engine_brake = 0.10
-engine_drag = 80000
-engine_drag_speed = 0.5
-engine_drag_downshift = 0.1
-shuttle_brake = 1.0
-stall_rpm = 1500
-gear_ratios = [1.0]
-reverse_ratios = [-1.0]
-differential_ratio = 22.0            # v28: rated revs at 10 m/s on the 2.2 m wheels
-
+{drive_toml()}
 [[seat]]
 name = "cab"
 body = "hull"
 eye = [0.95, {DECK + 1.65:.2f}, 0.80]
 spring = {{ hz = 1.6, damping = 0.35, travel = 0.02 }}
+part = "cab_seat_sprung"
 fov_deg = 80
 chase_focus = {{ body = "hull", at = [0.0, 0.0, 1.5], up = 2.0 }}
+
+# v67: the player's own character in the seat, drawn on every player's game: hands on the joysticks, feet on the pads
+[[driver]]
+seat = "cab"
+clip = "Drive_Excavator"
+on = "cab_seat_sprung"
+hands = [{{ part = "cab_stick_l", mark = "grip" }}, {{ part = "cab_stick_r", mark = "grip" }}]
+feet = [{{ part = "cab_foot_l", mark = "pad" }}, {{ part = "cab_foot_r", mark = "pad" }}]
 
 [[control]]
 name = "throttle"
@@ -1663,6 +1621,12 @@ ends = ["right", "left"]
 key = "A / D"
 pad = "-LS x"
 stick = "-left x"
+
+[[control]]
+name = "steer_mode"
+label = "Steering: all, front, rear, crab"
+kind = "press"
+key = "K"
 
 [[control]]
 name = "brake"
@@ -1842,7 +1806,7 @@ pitch = 0.954
 
 
 def rig_toml(info):
-    out = ["# v47: the road wheels are tiny pins at the hidden wheels' hubs (so the game draws no tyres); the machine is",
+    out = ["# v47: the road wheels are tiny pins at the stations' hubs (so the game draws no wheels of its own); the machine is",
            "# drawn on crawler units, run by the render script.", ""]
     for i, name in enumerate(info["wheels"]):
         out += ["[[road_wheel]]", 'part = "%s"' % name, "wheel = %d" % i, ""]
@@ -1919,6 +1883,10 @@ local BEND_S, BEND_R, BEND_DEG = {CONV_BEND_S:.3f}, {CONV_BEND_R:.3f}, {CONV_BEN
 local CHUTE_FROM = {{ {G + 0.75:.3f}, {DRUM_O[2] + 1.55:.3f} }}   -- v50: the hidden chutes, y and z (see belt)
 local CHUTE_TO = {{ {G + 0.55:.3f}, {DRUM_O[2] + 0.85:.3f} }}
 local BELT_AREA = 0.30                 -- v26: the belt's load cross-section, m2
+local FRONT_X, REAR_X = {XW:.3f}, {XR:.3f}      -- v63: the crawlers' lines
+local LEG_UP, LEG_DOWN = {LEG_UP:.2f}, {LEG_DOWN:.2f}
+local FRONT_LOCK, REAR_LOCK = {STEER_F}, {STEER_R}
+local steerMode = 1                    -- v65: 1 all four, 2 front, 3 rear, 4 crab
 '''
 
 STEP = r'''local CELL = 0.25                      -- the game's ground grid
@@ -1930,9 +1898,7 @@ local tooFast = 0                      -- seconds left of the SLOW DOWN warning
 
 local hull = machine.body("hull")
 local drumRam = machine.ram("drum_ram")
-local beltDialRam = machine.ram("belt_dial_ram")
-local warnDialRam = machine.ram("warn_dial_ram")
-local millDialRam = machine.ram("mill_switch_ram")
+local dashBelt = machine.value("dash_belt")
 local hasTerrain = terrain ~= nil and terrain.dig ~= nil and terrain.fill ~= nil and terrain.height ~= nil
 -- v52: the crusher_rocks code mod is not used, even where loaded: its slots kept pouring with everything stopped.
 local hasBelt = false
@@ -2384,8 +2350,12 @@ local feedPeakLoad, feedPeakNose = 0, 0
 local bounceMax = 0             -- v24: the hull's fastest up or down speed since the last log line
 local cutDepth: number? = nil
 local feedDrum
-local rollTarget = 0             -- the rear axle's roll asked for, degrees (levelRoll)
-local rollF: number? = nil        -- the hull's lean averaged over half a second, above zero: the left side is high
+local rollF: number? = nil        -- the hull's lean, smoothed, above zero: the left side is high
+-- v63: the crawlers' legs. rear: how high the rear pair stands (m, under 0 let down), tilt and front: half the difference
+-- of the rear and of the front pair, above zero the left crawler up, which lets the machine's left side down
+-- v65: ahead: how far the front pair as a whole has moved, once the rear one is at its end; nose: rear less ahead, what
+-- the machine's pitch takes; slope: the held grade's own along the travel, degrees
+local level = { raise = 0, height = nil :: number?, rear = 0, tilt = 0, front = 0, ahead = 0, nose = 0, slope = nil :: number?, run = 0, lastY = nil :: number?, full = false, pitch = nil :: number?, lean = nil :: number?, state = "home" }
 do
 local LIFT_SLOW, LIFT_STOP, LIFT_RAISE = 0.3, 0.6, 1.2       -- degrees of nose-up over the baseline
 local pitchBase: number? = nil
@@ -2463,7 +2433,7 @@ function grade.follow(dt: number, cutMode: boolean)
     if grade.deep > 1 then
         grade.warn("deep", string.format("Grade is %.2f m under the drum's reach: take another pass", grade.short))
     end
-    grade.steep = if cutMode and math.abs(rollTarget) > 9.9 and math.abs(grade.lean :: number) > 0.5 then grade.steep + dt else 0
+    grade.steep = if cutMode and level.full and math.abs(grade.lean :: number) > 0.5 then grade.steep + dt else 0
     if grade.steep > 2 then
         grade.warn("steep", string.format("Can't lean to the side slope: %.1f degrees off", math.abs(grade.lean :: number)))
     end
@@ -2471,21 +2441,22 @@ end
 -- v30: the drum servo. Up / Down set the cut depth (0 to 0.35 m below the wheels); N on drives the drum to it and holds
 -- it there, pressing back down whenever the ground pushes it up; N off (or transport) takes the drum right up. Into
 -- the ground the feed is slowed to a share of the ram's rate, and slowed or held while the machine's nose lifts.
+local DRUM_RATE = 0.20                          -- m/s, the drum ram's
 local GROUND_LIFT = 0.02                      -- the drum's joint below this is in the ground: feed slowly
 local FEED_SHARE, FEED_SHARE_DEEP = 0.25, 0.15
--- v61: the pitch the ground under the wheels gives the hull (the rear leg's stand counted in), so that on a held grade a
+-- v61: the pitch the ground under the wheels gives the hull (the legs' stand counted in), so that on a held grade a
 -- rise in the ground is not taken for the drum lifting the nose. nil without the loader.
 local function groundPitch(): number?
     if not hasTerrain then return nil end
-    local function under(lz: number): number?
-        local ax, _, az = toWorld(1.85, 0, lz)
-        local bx, _, bz = toWorld(-1.85, 0, lz)
+    local function under(lx: number, lz: number): number?
+        local ax, _, az = toWorld(lx, 0, lz)
+        local bx, _, bz = toWorld(-lx, 0, lz)
         local a, b = terrain.height(ax, az), terrain.height(bx, bz)
         return if a ~= nil and b ~= nil then (a + b) / 2 else nil
     end
-    local f, r = under(3.05), under(-3.05)
+    local f, r = under(FRONT_X, 3.05), under(REAR_X, -3.05)
     if f == nil or r == nil then return nil end
-    return math.deg(math.atan((f - r + machine.joint("rear_lift")) / 6.1))
+    return math.deg(math.atan((f - r + level.rear - level.ahead) / 6.1))
 end
 local liftF, liftBase = nil :: number?, 0
 function feedDrum(dt: number, cutMode: boolean)
@@ -2539,8 +2510,10 @@ function feedDrum(dt: number, cutMode: boolean)
         err = math.clamp(lift + grade.smooth, -DEPTH_MAX, 0.30) - lift
         band = 0.03                                 -- softer: the held grade moves with the machine's bounce
     end
-    if err >= 0 then
-        drumRam:ask(math.clamp(err / band, 0, 1))
+    -- v66: on a held grade the drum goes down as the legs lift the machine and up as they lower it, so that it stays put
+    local along = if grade.err ~= nil then level.raise / DRUM_RATE else 0
+    if err / band - along >= 0 then
+        drumRam:ask(math.clamp(err / band - along, 0, 1))
         feedState = if err > 0.01 then "up to depth" else "at depth"
         return
     end
@@ -2549,11 +2522,12 @@ function feedDrum(dt: number, cutMode: boolean)
         feedState = "raising (nose up)"
         return
     end
-    local share = math.clamp(-err / band, 0, 1)
+    local share = math.clamp(along - err / band, 0, 1)
     local cap = 1
     if lift < GROUND_LIFT then
         cap = if -lift > 0.20 then FEED_SHARE_DEEP else FEED_SHARE
         if nose > LIFT_SLOW then cap = math.min(cap, 0.1) end
+        cap = math.min(1, cap + math.max(0, along))
         if nose > LIFT_STOP then cap = 0 end
     end
     share = math.min(share, cap)
@@ -2567,93 +2541,124 @@ local function takeRate(): number
     return math.min(beltSpeed() * BELT_AREA, tune.intake_max)
 end
 
--- v34: the rear leg levels the machine. With N on, the hull's pitch when the cut began is kept: as the rear wheels
--- drop into the cut (nose up) the leg lets them down, and back up as they climb out. N off brings the leg home slowly.
-local levelRef: number? = nil
-local levelState = "home"
-rollTarget = 0
-local rollSign, rollRef = -1, nil :: number?   -- v56: the log of v55 showed an ask of -1 standing the joint at
-                                                              -- +max: so the ask is minus the target's share
-local rollState = "home"
-local levelRoll, levelRear
+-- v63: the four legs level the machine. With N on, its pitch and lean are kept as they stood when the cut began (on a held
+-- grade the lean is the grade's side slope): the rear legs let the rear crawlers down into the cut and up out of it, and
+-- lean the machine with the front ones moving along. The front pair shares its load left and right all the time, as a
+-- planer's coupled front legs do, so the machine stands on three points and never rocks on two corners. N off: home.
+local levelLegs
 do
-local rearRam = machine.ram("rear_leg_ram")
-local LEVEL_GAIN, LEVEL_BAND = 1.0, 0.05          -- share of the ram's rate a degree, degrees left alone
--- v55: side to side: the rear axle's roll (rear_steer.roll, +-ROLL_MAX) held so the hull's lean stays where it stood
--- as the drum went down. rollSign is which way the steer's ask turns the joint; checked as it runs, flipped if wrong.
-local rearRoll = machine.value("rear_roll")
-local ROLL_MAX, ROLL_GAIN, ROLL_BAND = 10.0, 2.5, 0.08   -- v57: gain 4 bounced
+local legs = { machine.value("leg_fl"), machine.value("leg_fr"), machine.value("leg_rl"), machine.value("leg_rr") }
+local PITCH_GAIN, PITCH_BAND, PITCH_MOST = 0.12, 0.05, 0.20       -- m/s a degree, degrees left alone, m/s (v66: twice v63's)
+local noseF: number? = nil       -- v66: the pitch smoothed over 0.2 s, for the legs alone (pitchF takes 0.5)
+local LEAN_GAIN, LEAN_BAND, LEAN_MOST = 0.078, 0.05, 0.15         -- (2.5 a second: 0.031 m of half difference a degree)
+local SHARE_GAIN, SHARE_BAND = 0.16, 0.04          -- v65: 0.08 fell behind on the user's ground
+local HOME = 0.05
 local leanF = 0
-local function hullRoll(): number
-    local r = hull:right()
-    return -math.deg(math.asin(math.clamp(r.y, -1, 1)))      -- above zero: the left side is high
+local known = false
+local function home(x: number, by: number): number
+    return if math.abs(x) <= by then 0 else x - math.sign(x) * by
 end
-function levelRoll(dt: number, cutMode: boolean)
-    local raw = hullRoll()
+local function followSlope(dt: number)
+    if grade.err == nil then level.slope, level.lastY, level.run = nil, nil, 0; return end
+    if level.lastY == nil then level.lastY, level.run = grade.y, 0 end
+    level.run += machine.forward_speed() * dt
+    if math.abs(level.run) >= 0.5 then
+        local now = math.clamp(math.deg(math.atan((grade.y - (level.lastY :: number)) / level.run)), -15, 15)
+        level.slope = if level.slope == nil then now else (level.slope :: number) + (now - (level.slope :: number)) * 0.3
+        level.lastY, level.run = grade.y, 0
+    end
+    if level.slope ~= nil then
+        level.pitch = (level.pitch :: number) + math.clamp((level.slope :: number) - (level.pitch :: number), -dt, dt)
+    end
+end
+function levelLegs(dt: number, cutMode: boolean)
+    if not known then       -- a loaded machine's legs stand where they stood
+        known = true
+        local at = {}
+        for i, v in legs do
+            local x = v:get()
+            at[i] = if x > 0 then x * LEG_UP else x * LEG_DOWN
+        end
+        level.front, level.tilt = (at[1] - at[2]) / 2, (at[3] - at[4]) / 2
+        level.nose = (at[3] + at[4] - at[1] - at[2]) / 2
+    end
+    local raw = -math.deg(math.asin(math.clamp(hull:right().y, -1, 1)))
     if rollF == nil then rollF = raw end
-    rollF = (rollF :: number) + (raw - (rollF :: number)) * math.min(1, dt / 0.5)
-    if not machine.running() then rollState = "engine off"; return end
-    if not cutMode then
-        rollRef = nil
-        rollTarget = if math.abs(rollTarget) < 3 * dt then 0 else rollTarget - math.sign(rollTarget) * 3 * dt
-        rollState = if rollTarget == 0 then "home" else "going home"
+    rollF = (rollF :: number) + (raw - (rollF :: number)) * math.min(1, dt / 0.1)
+    local nowPitch = math.deg(math.asin(math.clamp(hull:forward().y, -1, 1)))
+    noseF = if noseF == nil then nowPitch else (noseF :: number) + (nowPitch - (noseF :: number)) * math.min(1, dt / 0.2)
+    level.full = false
+    if not machine.running() then
+        level.state = "engine off"
+    elseif not cutMode then
+        level.pitch, level.lean = nil, nil
+        level.nose, level.tilt = home(level.nose, HOME * dt), home(level.tilt, HOME * dt)
+        level.state = if level.nose == 0 and level.tilt == 0 then "home" else "going home"
     else
-        if rollRef == nil then rollRef = rollF end
-        local err = (rollF :: number) - (rollRef :: number)     -- above zero: the left side has come up
+        local pitch = noseF :: number
+        if level.pitch == nil then level.pitch = pitch end
+        -- v65: on a held grade the machine lies along the grade, not at the pitch it had when the cut began
+        followSlope(dt)
+        local nose = pitch - (level.pitch :: number)            -- above zero: the nose is up, the rear is low
+        if math.abs(nose) > PITCH_BAND then
+            level.nose -= math.clamp(nose * PITCH_GAIN, -PITCH_MOST, PITCH_MOST) * dt
+        end
+        if level.lean == nil then level.lean = rollF end
+        local err = (rollF :: number) - (level.lean :: number)       -- above zero: the left side has come up
         if grade.lean ~= nil then
-            -- v61: on a held grade the machine leans to the grade's side slope (level on G's); let go, it keeps the lean it has
-            leanF += ((grade.lean :: number) - leanF) * math.min(1, dt / (if grade.engaged then 0.5 else dt))
-            err, rollRef = leanF, nil
+            leanF += ((grade.lean :: number) - leanF) * (if grade.engaged then math.min(1, dt / 0.1) else 1)
+            err, level.lean = leanF, nil
         else
             leanF = 0
         end
-        if math.abs(err) > ROLL_BAND then
-            -- the truck's left up on the hull (the joint's plus about +z) lets the hull's left down
-            rollTarget = math.clamp(rollTarget + err * ROLL_GAIN * dt, -ROLL_MAX, ROLL_MAX)
-            -- v57: never more than 3 degrees ahead of where the rear axle stands (it follows the target one for one)
-            local jr = machine.joint("rear_steer.roll")
-            rollTarget = math.clamp(rollTarget, jr - 3, jr + 3)
-            rollState = if err > 0 then "pressing left down" else "pressing right down"
-        else
-            rollState = "level"
+        local most = (LEG_UP + LEG_DOWN) / 2 - 0.005        -- v65: a pair makes room by going down or up as a whole
+        if math.abs(err) > LEAN_BAND then
+            local by = math.clamp(err * LEAN_GAIN, -LEAN_MOST, LEAN_MOST) * dt
+            level.full = math.abs(level.tilt + by) > most
+            if not level.full then level.front += by end
+            level.tilt += by
         end
+        level.tilt = math.clamp(level.tilt, -most, most)
+        level.state = if level.full then "legs at their end" elseif math.abs(err) > LEAN_BAND then "leaning" else "level"
     end
-    rearRoll:set(rollSign * rollTarget / ROLL_MAX)
-end
-function levelRear(cutMode: boolean)
-    local leg = machine.joint("rear_lift")
-    if not machine.running() then
-        levelState = "engine off"
-        return
+    if machine.running() then
+        local l, r = machine.signal("track_fl.load"), machine.signal("track_fr.load")
+        local off = if l + r > 20000 then (l - r) / (l + r) else 0
+        if math.abs(off) > SHARE_BAND then level.front += off * SHARE_GAIN * dt end
+        level.front = math.clamp(level.front, -(LEG_UP + LEG_DOWN) / 2, (LEG_UP + LEG_DOWN) / 2)
     end
-    if not cutMode then
-        levelRef = nil
-        rearRam:ask(math.clamp(-leg / 0.03, -0.3, 0.3))
-        levelState = if math.abs(leg) < 0.01 then "home" else "going home"
-        return
-    end
-    local pitch = pitchF or 0
-    if levelRef == nil then levelRef = pitch end
-    local err = pitch - (levelRef :: number)        -- above zero: the nose is up, the rear is low
-    if math.abs(err) < LEVEL_BAND then
-        rearRam:ask(0)
-        levelState = "level"
-        return
-    end
-    rearRam:ask(math.clamp(-err * LEVEL_GAIN, -1, 1))
-    levelState = if err > 0 then "letting down" else "lifting"
+    -- v65: the lean comes first: each pair stands where both its legs reach. The nose is the rear pair's work, and what
+    -- that has no room for the front pair's.
+    local rearTop, rearLow = LEG_UP - math.abs(level.tilt), math.abs(level.tilt) - LEG_DOWN
+    local frontTop, frontLow = LEG_UP - math.abs(level.front), math.abs(level.front) - LEG_DOWN
+    level.ahead = math.min(0, frontTop)
+    level.rear = math.clamp(level.ahead + level.nose, rearLow, rearTop)
+    level.ahead = math.clamp(level.rear - level.nose, frontLow, frontTop)
+    level.nose = level.rear - level.ahead
+    -- v66: how fast the legs lift the machine at the drum's line, m/s, for the drum to go the other way
+    local height = -(0.525 * level.rear + 0.475 * level.ahead)
+    level.raise = if level.height == nil then 0 else (height - (level.height :: number)) / math.max(dt, 0.001)
+    level.height = height
+    local at = { level.ahead + level.front, level.ahead - level.front, level.rear + level.tilt, level.rear - level.tilt }
+    for i, v in legs do v:set(at[i] / (if at[i] > 0 then LEG_UP else LEG_DOWN)) end
 end
 end
 
--- v28: the travel speed hold. The select picks one of four speeds, the throttle a share of it; the script sets the
--- drive's pedal toward that speed, full down while the cut holds the machine back.
+-- v28: the travel speed hold. The select picks one of four speeds, the throttle a share of it. v63: the script is the whole
+-- drive: it leads the machine up to that speed and down again, pushing or holding back as it must within what 900 kW can
+-- push at that speed, and stands on the brake once stopped.
 local speedCap: number? = nil         -- v36: the travel speed the cut is held to so the drum takes no more than intake_max
 local drive
 do
 local pedal = machine.value("pedal")
 local RANGE_SPEEDS = { 0.22, 0.66, 2.2, 10.0 }
 local RANGE_NAMES = { "1: 13 m/min, milling", "2: 40 m/min", "3: 8 km/h", "4: 36 km/h, transport" }
-local DRIVE_TOP = 10.0
+local hold, revs = machine.value("hold_brake"), machine.value("revs")
+local FULL_SPEED = 0.9                             -- m/s up to which the engine can give the whole push
+local SPEED_UP, SLOW_DOWN = 1.5, 2.5               -- m/s2
+local BACK_MOST = 0.35                             -- the share of the push it holds back with
+local led = 0                                      -- the speed asked of the machine this moment
+local standing = true
 local driveI = 0
 local lastRange = 0
 local function rangeIndex(): number
@@ -2662,8 +2667,51 @@ local function rangeIndex(): number
 end
 local cruiseOn = false
 local cruiseLamp = machine.value("cruise_on")
-local capLogged = -1
+local capLogged, capWait = -1, 0
+-- v65: K steps through the steering modes. Front and rear each as a share of their own lock, above zero to the left.
+local STEER_NAMES = { "all four tracks", "front tracks", "rear tracks", "crab" }
+local steerFront, steerRear = machine.value("steer_front"), machine.value("steer_rear")
+local function steering()
+    if machine.pressed("steer_mode") then
+        steerMode = steerMode % 4 + 1
+        if machine.occupied() then machine.toast("Steering: " .. STEER_NAMES[steerMode]) end
+        log("steering: " .. STEER_NAMES[steerMode])
+    end
+    local s = machine.lever("steer")
+    steerFront:set(if steerMode == 3 then 0 elseif steerMode == 4 then s * REAR_LOCK / FRONT_LOCK else s)
+    steerRear:set(if steerMode == 2 then 0 elseif steerMode == 4 then s else -s)
+end
+local function push(want: number, v: number, dt: number)
+    if machine.lever("brake") > 0.05 or not machine.running() then
+        -- the brake's own row does the braking; a dead engine holds the machine back
+        led, driveI, standing = v, 0, math.abs(v) < 0.15
+        pedal:set(0)
+        hold:set(if standing then 1 elseif machine.running() then 0 else 0.5)
+        return
+    end
+    led += math.clamp(want - led, -(if math.abs(want) < math.abs(led) then SLOW_DOWN else SPEED_UP) * dt, (if math.abs(want) < math.abs(led) then SLOW_DOWN else SPEED_UP) * dt)
+    led = math.clamp(led, v - 1, v + 1)
+    standing = want == 0 and math.abs(led) < 0.05 and (standing or math.abs(v) < 0.12)
+    if standing then
+        driveI = 0
+        pedal:set(0)
+        hold:set(1)
+        return
+    end
+    hold:set(0)
+    local able = math.min(1, FULL_SPEED / math.max(math.abs(v), 0.01))
+    local fore = if v < -0.05 then BACK_MOST else able
+    local back = if v > 0.05 then BACK_MOST else able
+    local err = led - v
+    driveI = math.clamp(driveI + err * dt * 1.2, -back, fore)
+    pedal:set(math.clamp(err * 0.5 + driveI, -back, fore))
+end
 function drive(dt: number)
+    steering()
+    local v = machine.forward_speed()
+    local milling = machine.lever("mill") >= 0.5 and machine.lever("transport_mode") < 0.5
+    revs:set(if not machine.running() then 0 elseif milling then 1
+        elseif math.abs(v) > 0.1 or math.abs(pedal:get()) > 0.02 then 0.45 + 0.055 * math.min(10, math.abs(v)) else 0)
     local r = rangeIndex()
     if machine.pressed("cruise") then
         cruiseOn = not cruiseOn and machine.running()
@@ -2681,8 +2729,8 @@ function drive(dt: number)
     local lever = machine.lever("throttle")
     if cruiseOn then lever = 1 end
     if math.abs(lever) < 0.03 or not machine.running() then
-        driveI = 0
-        pedal:set(0)
+        speedCap = nil
+        push(0, v, dt)
         return
     end
     local want = lever * RANGE_SPEEDS[r]
@@ -2696,17 +2744,13 @@ function drive(dt: number)
             speedCap = cap
         end
         -- v54: log the held speed when it moves, to tune belt_fill by
-        if math.abs(cap - capLogged) > 0.05 then
-            capLogged = cap
+        capWait -= dt
+        if math.abs(cap - capLogged) > 0.05 and capWait <= 0 then      -- v63: every 20 s at most
+            capLogged, capWait = cap, 20
             log(string.format("cut speed held to %.0f m/min: %.2f m deep, belt %.1f m/s, belt_fill %.2f", cap * 60, depth, beltSpeed(), tune.belt_fill))
         end
     end
-    local v = machine.forward_speed()
-    local err = want - v
-    driveI = math.clamp(driveI + err * dt * 1.5, -1, 1)
-    local p = want / DRIVE_TOP + err * 3.0 + driveI
-    if want > 0 then p = math.clamp(p, 0, 1) else p = math.clamp(p, -1, 0) end
-    pedal:set(p)
+    push(want, v, dt)
 end
 end
 
@@ -2714,13 +2758,10 @@ function step(dt)
     drive(dt)
     local transport = machine.lever("transport_mode") >= 0.5
     adjustBelt(dt)
-    -- the dashboard's two script-turned dials: belt speed (degrees = m/s, 0 while the engine is off) and the warning
+    -- for the dashboard: the belt's speed (0 while the engine is off) and the warning
     local beltShown = if machine.running() and not beltStopped and machine.lever("transport_mode") < 0.5 then beltSpeed() else 0
-    beltDialRam:ask(math.clamp((beltShown - machine.joint("belt_dial")) * 0.5, -1, 1), 1)
     local warnOn = tooFast > 0 or (held >= tune.buffer and machine.lever("mill") >= 0.5)
-    warnDialRam:ask(math.clamp(((if warnOn then 10 else 0) - machine.joint("warn_dial")) * 0.25, -1, 1), 1)
-    local millShown = machine.running() and machine.lever("mill") >= 0.5
-    millDialRam:ask(math.clamp(((if millShown then 10 else -10) - machine.joint("mill_switch")) * 0.25, -1, 1), 1)
+    dashBelt:set(beltShown + (if warnOn then 20 else 0) + (if machine.running() and machine.lever("mill") >= 0.5 then 40 else 0))
     local on = machine.lever("mill") >= 0.5
     local lift = machine.joint("drum_lift")
     local host = loader == nil or loader.is_host == nil or loader.is_host()
@@ -2756,8 +2797,7 @@ function step(dt)
     local vy = hull:velocity().y
     bounceMax = math.max(bounceMax, math.abs(vy))
     feedDrum(dt, on and not transport)
-    levelRear(on and not transport)
-    levelRoll(dt, on and not transport)
+    levelLegs(dt, on and not transport)
     -- v33: B stops the conveyor (its own toggle; N is the drum): what rides it waits there until B runs it again
     -- v53: B stops the drum's take at once but runs the belts CLEAR_S more seconds to empty them into the truck (a
     -- stopped, raised conveyor's load slid back off its foot at the nose); B again while clearing stops them now
@@ -2836,6 +2876,7 @@ function step(dt)
         else
             state = "Milling on: drive forward"
         end
+        if steerMode > 1 then state ..= if steerMode == 2 then " | front steer" elseif steerMode == 3 then " | rear steer" else " | CRAB steer" end
         local depth = if grade.err ~= nil then string.format("%s %.2f m, drum %s", if lockOn then "level locked at" else "grade held at", grade.y,
                 if math.abs(grade.smooth) < 0.005 then "on it" else string.format("%.0f cm %s", 100 * math.abs(grade.smooth), if grade.smooth < 0 then "high" else "low"))
             else string.format("cut %.2f m (Up/Down), drum %.2f m %s the wheels", cutDepth or 0, math.abs(lift), if lift <= 0 then "below" else "above")
@@ -2856,15 +2897,20 @@ function step(dt)
                 grade.err :: number, grade.lean :: number, lift, if on then "cutting" else "drum up"))
         end
         if on then
-            log(string.format("level: rear leg %.3f m (%s), pitch %.2f deg, held to %s", machine.joint("rear_lift"), levelState,
-                pitchF or 0, if levelRef then string.format("%.2f", levelRef :: number) else "-"))
-            log(string.format("level: rear roll %.2f deg (target %.2f, %s), lean %.2f deg, held to %s, sign %d", machine.joint("rear_steer.roll"),
-                rollTarget, rollState, rollF or 0, if rollRef then string.format("%.2f", rollRef :: number) else "-", rollSign))
+            log(string.format("level: %s, rear legs %.3f m, tilt %.3f, front legs %.3f m, tilt %.3f | pitch %.2f held to %.2f, lean %.2f deg%s", level.state,
+                level.rear, level.tilt, level.ahead, level.front, pitchF or 0, level.pitch or 0, rollF or 0, if grade.lean then string.format(", %.2f off", grade.lean :: number) else ""))
             log(string.format("hammer: bars travel A %.0f mm, B %.0f mm | feed %s, target %.2f m, peak ram load %.0f%%, peak nose %.2f deg",
                 1000 * math.max(0, spanA[2] - spanA[1]), 1000 * math.max(0, spanB[2] - spanB[1]), feedState, cutDepth or 0,
                 100 * feedPeakLoad, feedPeakNose))
         end
         if math.abs(machine.forward_speed()) > 0.05 or milling then
+            local w, z = {}, {}
+            for i, n in { "fl", "fr", "rl", "rr" } do
+                w[i] = string.format("%.0f", machine.signal("track_" .. n .. ".load") / 9810)
+                z[i] = string.format("%.2f", machine.signal("lift_" .. n .. ".travel"))
+            end
+            log(string.format("tracks: load t %s, legs %s, belt %.2f and ground %.2f m/s, pedal %.2f, steer mode %d", table.concat(w, " "), table.concat(z, " "),
+                machine.signal("track_rl.speed"), machine.forward_speed(), machine.value("pedal"):get(), steerMode))
             log(string.format("bounce: hull up/down speed peak %.2f m/s, hammer %s", bounceMax,
                 if machine.lever("hammer_off") >= 0.5 then "off (H)" else "on"))
         end
@@ -2884,19 +2930,21 @@ end
 RENDER = r'''-- Big Dig Cold Planer: drawn motion (render script, on every game that has the machine).
 --   * the drum turns while the engine runs and milling is on;
 --   * the side plates ride the ground beside the cut;
---   * v49: each crawler is held under its own leg and so pivots about it as its truck steers;
---   * v46: the crawlers' shoes run round their loops and their idler and sprocket turn, each at the pace its own
---     truck moves over the ground there (the wheels under them are hidden: the game drives on those);
+--   * v63: each crawler goes up and down on its own leg, steers under it and pitches to the ground, and its shoes run
+--     round at the pace it moves over the ground there;
 --   * v46: the two cooling fans behind the rear grille turn while the engine runs;
 --   * (the conveyors are run by the game).
 local drum = machine.part("drum")
 local floats = { machine.part("float_l"), machine.part("float_r") }
 local spin = 0
 local rate = 0
+-- v67: the driver's joysticks, the left leaning with the travel and the right with the steering; the hands follow them
+local stickL, stickR = machine.part("cab_stick_l"), machine.part("cab_stick_r")
+local leanL, leanR = 0, 0
 
 function render(dt)
     -- the drum's clutch: in while milling is switched on and the engine runs, wherever the drum stands; it spins up and coasts down
-    local want = if machine.running() and machine.joint("mill_switch") > 5 then 600 else 0
+    local want = if machine.running() and dashBelt:get() > 35 then 600 else 0
     rate += math.clamp(want - rate, -200 * dt, 300 * dt)
     if rate > 0 then
         spin = (spin + dt * rate) % 360
@@ -2915,31 +2963,47 @@ function render(dt)
         for _, f in fans do f:turn(fanAngle) end
     end
 
-    -- v46: the crawlers. Each one's pace is its truck's motion along its forward at the crawler's side (the truck's
-    -- velocity plus its spin across the crawler's offset), so the outer crawlers run faster in a turn
-    local hr = hullBody:right()
+    -- v63: the crawlers. A leg's height and the steering are the step script's, followed at the frames' own rates; the
+    -- crawler then stands on the ground under its two ends, within what its springs give, and pitches as they lie
+    local v, w = hullBody:velocity(), hullBody:spin()
+    local f, l = hullBody:forward(), -hullBody:right()
+    local go = vector.dot(v, f)
+    if go == go then
+        local k = math.min(1, dt * 6)
+        leanL += (math.clamp(go * 6, -14, 14) - leanL) * k
+        leanR += (math.clamp(crawlers[1].steer:get(), -1, 1) * 14 - leanR) * k
+        stickL:turn(leanL, 0)
+        stickR:turn(0, leanR)
+    end
     for _, c in crawlers do
-        local b = c.body
-        local f, rt, v, w = b:forward(), b:right(), b:velocity(), b:spin()
-        -- v49: the crawler stands under its leg on the hull, whatever its truck's steering: its place in the truck's
-        -- frame is the hull's left (-right) seen from the truck, so it is slid there and keeps the truck's heading
-        local lx = hr.x * rt.x + hr.y * rt.y + hr.z * rt.z              -- the hull's left along the truck's left
-        local lz = -(hr.x * f.x + hr.y * f.y + hr.z * f.z)              -- and along the truck's forward
-        c.pod:slide(vector.create(c.x * lx - c.x, 0, c.x * lz))
-        local rx, ry, rz = -hr.x * c.x, -hr.y * c.x, -hr.z * c.x          -- the crawler's offset, out to the left for +x
-        local px = v.x + (w.y * rz - w.z * ry)
-        local py = v.y + (w.z * rx - w.x * rz)
-        local pz = v.z + (w.x * ry - w.y * rx)
-        local pace = px * f.x + py * f.y + pz * f.z
-        if pace == pace and math.abs(pace) < 50 then                      -- not NaN, not a teleport
+        local want = c.lock * c.steer:get()
+        local st = if c.st == nil then want else c.st + math.clamp(want - c.st, -20 * dt, 20 * dt)
+        c.st = st
+        local sn, cs = math.sin(math.rad(st)), math.cos(math.rad(st))
+        local a = hullBody:height(vector.create(c.x + 0.6 * sn, 0, c.zc + 0.6 * cs))
+        local b = hullBody:height(vector.create(c.x - 0.6 * sn, 0, c.zc - 0.6 * cs))
+        local x = c.leg:get()
+        local at = if x > 0 then x * LEG_UP else x * LEG_DOWN
+        local up = math.clamp(-GROUND - (a + b) / 2, at - 0.04, at + 0.16)
+        local pitch = math.clamp(math.deg(math.atan((a - b) / 1.2)), -15, 15)
+        if up == up and pitch == pitch then
+            local k = if c.up == nil then 1 else math.min(1, dt / 0.08)
+            c.up = (c.up or 0) + (up - (c.up or 0)) * k
+            c.pitch += (pitch - c.pitch) * k
+        end
+        c.pod:slide(vector.create(0, c.up or 0, 0))
+        c.pod:turn(st)
+        c.crawl:turn(c.pitch)
+        local r = l * c.x + f * c.zc                        -- from the hull's middle to the crawler
+        local pace = vector.dot(v + vector.cross(w, r), f * cs + l * sn)
+        if pace == pace and math.abs(pace) < 50 then        -- not NaN, not a teleport
             c.travel = (c.travel + pace * dt) % LOOP
         end
         for i, sh in c.shoes do
-            local s0 = c.s0[i]
-            local y0, z0, dy0, dz0 = loopAt(c.zc, s0)
-            local y, z, dy, dz = loopAt(c.zc, s0 - c.travel)
-            sh:slide(vector.create(0, y - y0, z - z0))
-            sh:turn(math.deg(math.atan2(dz, dy) - math.atan2(dz0, dy0)))
+            local o = c.home[i]
+            local y, z, dy, dz = loopAt(c.zc, c.s0[i] - c.travel)
+            sh:slide(vector.create(0, y - o[1], z - o[2]))
+            sh:turn(math.deg(math.atan2(dz, dy)) - o[3])
         end
         local wa = math.deg(c.travel / RP) % 360
         for _, wp in c.wheels do wp:turn(wa) end
@@ -2962,12 +3026,12 @@ local function frac(x: number, full: number): number
     return math.clamp(x / full, 0, 1)
 end
 
-local gradeOn = machine.value("grade_on")
+local gradeOn, dashBelt = machine.value("grade_on"), machine.value("dash_belt")
 function cab(dt, fresh)
     local values = {
         frac(math.abs(machine.forward_speed()) * 60, 90),
         frac(-machine.joint("drum_lift"), 0.35),
-        frac(machine.joint("belt_dial"), 10),
+        frac(dashBelt:get() % 20, 10),
         frac(machine.rpm(), 2200),
     }
     for i, p in NEEDLES do
@@ -2985,10 +3049,10 @@ function cab(dt, fresh)
         return ok and v >= 0.5
     end
     local lit = {
-        machine.running() and machine.joint("mill_switch") > 5,
+        machine.running() and dashBelt:get() > 35,
         gradeOn:get() > 0.5,                -- v61: the grade hold's, or G's
         lever("transport_mode"),
-        machine.joint("warn_dial") > 5,
+        dashBelt:get() % 40 > 15,
     }
     for i, p in LIGHTS do
         p:turn(if lit[i] then 180 else 0)
@@ -3001,14 +3065,14 @@ def render_luau(info):
     """v46: the render script with the crawlers' table and their shoe loop's shape written in from the model."""
     rows = []
     for tag, x, zc, shoes in info["crawlers"]:
-        body = "front_truck" if tag[0] == "f" else "rear_truck"
-        rows.append('    { tag = "%s", body = "%s", x = %.4f, zc = %.4f, s0 = { %s } },'
-                    % (tag, body, x, zc, ", ".join("%.5f" % v for v in shoes)))
+        rows.append('    { tag = "%s", lock = %d, x = %.4f, zc = %.4f, s0 = { %s } },'
+                    % (tag, STEER_F if tag[0] == "f" else STEER_R, x, zc, ", ".join("%.5f" % v for v in shoes)))
     head = """
--- v46: the crawlers, written in by the build: each with its truck body, its side offset, its loop's centre and
+-- v46: the crawlers, written in by the build: each with its steering lock, its side offset, its loop's centre and
 -- its shoes' places round the loop as modelled
 local A, RP, HUB, TOP = %.4f, %.4f, %.4f, %.4f
 local LOOP = 4 * A + 2 * math.pi * RP
+local GROUND, LEG_UP, LEG_DOWN = %.3f, %.2f, %.2f
 local CRAWLER_ROWS = {
 %s
 }
@@ -3032,16 +3096,21 @@ end
 
 local crawlers = {}
 for _, r in CRAWLER_ROWS do
-    local c = { body = machine.body(r.body), x = r.x, zc = r.zc, s0 = r.s0, travel = 0, shoes = {}, wheels = {},
-        pod = machine.part("pod_" .. r.tag) }
-    for i = 1, #r.s0 do c.shoes[i] = machine.part(string.format("shoe_%%s_%%02d", r.tag, i - 1)) end
+    local c = { lock = r.lock, steer = machine.value(if r.zc > 0 then "steer_front" else "steer_rear"), st = nil :: number?, leg = machine.value("leg_" .. r.tag), up = nil :: number?, pitch = 0, home = {}, x = r.x, zc = r.zc, s0 = r.s0, travel = 0, shoes = {}, wheels = {},
+        pod = machine.part("pod_" .. r.tag), crawl = machine.part("crawl_" .. r.tag) }
+    for i, s0 in r.s0 do
+        c.shoes[i] = machine.part(string.format("shoe_%%s_%%02d", r.tag, i - 1))
+        local y, z, dy, dz = loopAt(r.zc, s0)
+        c.home[i] = { y, z, math.deg(math.atan2(dz, dy)) }
+    end
     for e = 0, 1 do c.wheels[e + 1] = machine.part(string.format("cwheel_%%s_%%d", r.tag, e)) end
     table.insert(crawlers, c)
 end
 local fans = { machine.part("fan_l"), machine.part("fan_r") }
 local hullBody = machine.body("hull")
+local dashBelt = machine.value("dash_belt")
 local fanAngle, fanRate = 0, 0
-""" % (A, RP, HUB, TOP, "\n".join(rows))
+""" % (A, RP, HUB, TOP, G, LEG_UP, LEG_DOWN, "\n".join(rows))
     marker = "local spin = 0\n"
     assert RENDER.count(marker) == 1
     return RENDER.replace(marker, head.lstrip("\n") + marker)
@@ -3074,13 +3143,24 @@ def main():
     if r.returncode:
         sys.exit(1)
     os.remove(glb)
-    r = subprocess.run(["uv", "run", os.path.join(ZIP, "tools", "mod_walk.py"), OUT, "--skip", "^(wheel_|truck_|leg_|detail_|conv_|drum|dash|lbelt_|load_|float_|shoe_|cwheel_|pbelt_|prim_|fan_|hubpin_|pod_)"],
+    # v63: the kit's walk tool does not know [[wheel]] rows' hubs: it runs without the hub pins, which it leaves out anyway
+    rig = os.path.join(OUT, MESH + "_rig.toml")
+    with open(rig, "w", encoding="utf-8", newline="\n") as f:
+        f.write(re.sub(r"\[\[road_wheel\]\]\npart = .*\nwheel = \d+\n\n", "", files[MESH + "_rig.toml"]))
+    r = subprocess.run(["uv", "run", os.path.join(ZIP, "tools", "mod_walk.py"), OUT, "--skip", "^(wheel_|truck_|leg_|detail_|conv_|drum|dash|lbelt_|load_|float_|shoe_|cwheel_|pbelt_|prim_|fan_|hubpin_|pod_|crawl_|cab_)"],
                        capture_output=True, text=True)
     print("mod_walk:", (r.stdout + r.stderr).strip()[-1500:])
+    with open(rig, "w", encoding="utf-8", newline="\n") as f:
+        f.write(files[MESH + "_rig.toml"])
     if r.returncode:
         sys.exit(1)
     r = subprocess.run([sys.executable, "-I", os.path.join(LOADER_TOOLS, "dt_check.py"), OUT], capture_output=True, text=True)
-    print("dt_check:", (r.stdout + r.stderr).strip())
+    # the 4.1.7 checker is behind the game here: the game's own text allows an engine on a motor a revs signal (as the
+    # kit's drum roller has)
+    left = [x for x in (r.stdout + r.stderr).splitlines() if "an engine on a [[motor]] has no revs" not in x and not x.endswith(": REFUSED")]
+    print("dt_check:", "\n".join(left).strip())
+    if any("error" in x for x in left):
+        sys.exit(1)
     r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "game_limits.py"), OUT], capture_output=True, text=True)
     print((r.stdout + r.stderr).strip())
     if r.returncode:

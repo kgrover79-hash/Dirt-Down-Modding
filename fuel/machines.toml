@@ -61,8 +61,8 @@ step_before = "The Z bar (tools/coupler_988.py"      # its last step block, whic
 tune = { tank_l = 700, idle_lph = 10, full_lph = 75, refuel_lps = 8, can_l = 35, service_price = 650, wear_h = 120, parts_price = 2400 }
 
 [bigdig_planer_fuel]
-base = "repo/mods/bigdig_planer"
-version = 6
+base = "mods_track1/bigdig_planer"
+version = 10
 name = "Big Dig Cold Planer with fuel"
 author = "Big Dig (model and setup); fuel by Oreo"
 item_suffix = " with fuel"
@@ -74,6 +74,14 @@ key = "O"
 power = true
 brake = true
 tune = { tank_l = 1000, idle_lph = 14, full_lph = 130, refuel_lps = 12, can_l = 60, service_price = 900, wear_h = 50, parts_price = 4500 }
+# v63: the script is the drive, so the engine's work is read off what it does: the push times the speed, and the cut
+work = '''
+    local function work(): number
+        local v = math.abs(machine.forward_speed())
+        local cut = if machine.value("dash_belt"):get() > 35 then 0.15 + 3 * math.max(0, -machine.joint("drum_lift")) * math.min(v, 1) * 3.8 else 0
+        return math.clamp(math.max(machine.pump_load(), cut + math.abs(machine.value("pedal"):get()) * v / 0.9), 0, 1)
+    end
+'''
 locals = '''
     local pedal = machine.value("pedal")
 '''
@@ -103,7 +111,7 @@ brake = true
 tune = { tank_l = 1600, idle_lph = 15, full_lph = 130, refuel_lps = 10, can_l = 80, service_price = 1200, wear_h = 100, parts_price = 6500 }
 
 [concrete_paver_fuel]
-base = "fuel/base/concrete_paver"         # it has no normal version: this is ours with its old fuel code taken out
+base = "fuel_test17/base/concrete_paver"         # it has no normal version: this is ours with its old fuel code taken out
 version = 24
 keep_fuel = "concrete_paver_fuel"
 name = "Concrete Paver with fuel"

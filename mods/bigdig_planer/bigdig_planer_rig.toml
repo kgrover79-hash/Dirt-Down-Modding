@@ -1,4 +1,4 @@
-# v47: the road wheels are tiny pins at the hidden wheels' hubs (so the game draws no tyres); the machine is
+# v47: the road wheels are tiny pins at the stations' hubs (so the game draws no wheels of its own); the machine is
 # drawn on crawler units, run by the render script.
 
 [[road_wheel]]
@@ -16,6 +16,70 @@ wheel = 2
 [[road_wheel]]
 part = "hubpin_3"
 wheel = 3
+
+[[road_wheel]]
+part = "hubpin_4"
+wheel = 4
+
+[[road_wheel]]
+part = "hubpin_5"
+wheel = 5
+
+[[road_wheel]]
+part = "hubpin_6"
+wheel = 6
+
+[[road_wheel]]
+part = "hubpin_7"
+wheel = 7
+
+[[road_wheel]]
+part = "hubpin_8"
+wheel = 8
+
+[[road_wheel]]
+part = "hubpin_9"
+wheel = 9
+
+[[road_wheel]]
+part = "hubpin_10"
+wheel = 10
+
+[[road_wheel]]
+part = "hubpin_11"
+wheel = 11
+
+[[road_wheel]]
+part = "hubpin_12"
+wheel = 12
+
+[[road_wheel]]
+part = "hubpin_13"
+wheel = 13
+
+[[road_wheel]]
+part = "hubpin_14"
+wheel = 14
+
+[[road_wheel]]
+part = "hubpin_15"
+wheel = 15
+
+[[road_wheel]]
+part = "hubpin_16"
+wheel = 16
+
+[[road_wheel]]
+part = "hubpin_17"
+wheel = 17
+
+[[road_wheel]]
+part = "hubpin_18"
+wheel = 18
+
+[[road_wheel]]
+part = "hubpin_19"
+wheel = 19
 
 [loop.load]
 parts = ["conv_boom"]

@@ -12,12 +12,12 @@ local function frac(x: number, full: number): number
     return math.clamp(x / full, 0, 1)
 end
 
-local gradeOn = machine.value("grade_on")
+local gradeOn, dashBelt = machine.value("grade_on"), machine.value("dash_belt")
 function cab(dt, fresh)
     local values = {
         frac(math.abs(machine.forward_speed()) * 60, 90),
         frac(-machine.joint("drum_lift"), 0.35),
-        frac(machine.joint("belt_dial"), 10),
+        frac(dashBelt:get() % 20, 10),
         frac(machine.rpm(), 2200),
     }
     for i, p in NEEDLES do
@@ -35,10 +35,10 @@ function cab(dt, fresh)
         return ok and v >= 0.5
     end
     local lit = {
-        machine.running() and machine.joint("mill_switch") > 5,
+        machine.running() and dashBelt:get() > 35,
         gradeOn:get() > 0.5,                -- v61: the grade hold's, or G's
         lever("transport_mode"),
-        machine.joint("warn_dial") > 5,
+        dashBelt:get() % 40 > 15,
     }
     for i, p in LIGHTS do
         p:turn(if lit[i] then 180 else 0)
@@ -56,7 +56,11 @@ function rgcDiagnostics()   -- its own function: Luau allows 200 locals in one
     local tankValue = {}
     function tankValue.get(_self: any): number return tankRaw:get() * UNIT end
     local POWER = true
-    local function work(): number return machine.load() end
+    local function work(): number
+        local v = math.abs(machine.forward_speed())
+        local cut = if machine.value("dash_belt"):get() > 35 then 0.15 + 3 * math.max(0, -machine.joint("drum_lift")) * math.min(v, 1) * 3.8 else 0
+        return math.clamp(math.max(machine.pump_load(), cut + math.abs(machine.value("pedal"):get()) * v / 0.9), 0, 1)
+    end
     local LABEL, PART = "Cold Planer", "Drum teeth"
     local tank, up = tankValue, machine.value("upkeep")
     -- litres in the tank, hours since the service, percent of wear, and maintenances done (0 to 3)

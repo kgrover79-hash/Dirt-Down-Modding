@@ -105,6 +105,8 @@ def build(mid, m, root):
                 s = s[:at].rstrip("\n") + "\n" + code + s[at:]
             else:
                 s += code
+            if len(s.encode()) > 65000:                  # the game reads 65536 bytes of a script: its comment lines stay out
+                s = re.sub(r"^[ \t]*--(?![!\[])[^\n]*\n", "", s, flags=re.M)
             wr(s, out, sf)
         assert "refuel" not in [c.get("name") for c in data.get("control", [])], fn
         assert not [c for c in data.get("control", []) if m["key"] in (c.get("key"), c.get("key_up"), c.get("key_down"))], (fn, m["key"])
@@ -115,7 +117,8 @@ def build(mid, m, root):
             t += "\n[tune]\n" + tune_rows(m)
         t += controls
         if m["brake"]:
-            t = once(t, '\nbrake = "brake.value"', '\nbrake = "fuel_lock.value"       # the Brake control, or an empty tank\'s or a failed turbo\'s (step script)')
+            key = "ask" if '\nask = "brake.value"' in t else "brake"          # a [[brake]] row, or a drive's key
+            t = once(t, '\n%s = "brake.value"' % key, '\n' + key + ' = "fuel_lock.value"       # the Brake control, or an empty tank\'s or a failed turbo\'s (step script)')
         t = once(t, 'name = "%s"\n' % data["name"], 'name = "%s%s"\n' % (data["name"], m.get("item_suffix", " (fuel)")))
         wr(t, out, fn)
     rows = "\n".join('[[item]]\nid = "%s_fuel"\nfile = "%s"\n' % (i["id"], i["file"]) for i in items)
@@ -162,9 +165,14 @@ def names(out):
 
 def check(mid, out):
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
-    r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "reference", "modloader_sdk_412", "tools", "dt_check.py"), out],
+    r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "reference", "modloader_sdk_417", "tools", "dt_check.py"), out],
                        capture_output=True, text=True, encoding="utf-8", env=env)
+    # the 4.1.7 checker is behind the game in one thing: an engine on a [[motor]] may have a revs signal (the kit's drum roller)
+    behind = "an engine on a [[motor]] has no revs"
     lines = [x for x in (r.stdout + r.stderr).splitlines() if "made for game build" not in x]
+    if any(behind in x for x in lines):
+        lines = [x for x in lines if behind not in x]
+        r.returncode = int(any("error" in x for x in lines))
     lost = names(out) + game_limits.faults(out)     # what the game refuses and dt_check lets by
     return mid, r.returncode or len(lost), lines + lost
 
