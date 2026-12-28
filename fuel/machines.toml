@@ -111,8 +111,8 @@ brake = true
 tune = { tank_l = 1600, idle_lph = 15, full_lph = 130, refuel_lps = 10, can_l = 80, service_price = 1200, wear_h = 100, parts_price = 6500 }
 
 [concrete_paver_fuel]
-base = "fuel_test18/base/concrete_paver"         # it has no normal version: this is ours with its old fuel code taken out
-version = 24
+base = "fuel_test19/base/concrete_paver"         # tools/paver_tracks.py on the version before it
+version = 26
 keep_fuel = "concrete_paver_fuel"
 name = "Concrete Paver with fuel"
 author = "Realistic Gaming Crew; fuel by Oreo"
@@ -124,6 +124,21 @@ key = "O"
 power = true
 brake = true
 tune = { tank_l = 680, idle_lph = 6, full_lph = 50, refuel_lps = 8, can_l = 34, service_price = 600, wear_h = 100, parts_price = 3500 }
+# v36: the script is the drive, so the engine's work is read off the push times the speed; the kit's own work while it paves
+work = '''
+    local function work(): number
+        local drive = math.abs(machine.value("pedal"):get() * machine.forward_speed()) / 1.25
+        return math.clamp(math.max(machine.pump_load(), drive) + (if machine.value("kit_work"):get() > 0.5 and math.abs(machine.forward_speed()) > 0.02 then 0.25 else 0), 0, 1)
+    end
+'''
+locals = '''
+    local pedal = machine.value("pedal")
+'''
+empty = '''
+        if locked then              -- no drive on an empty tank
+            pedal:set(0)
+        end
+'''
 
 [bigdig_paver_fuel]
 base = "repo/mods/bigdig_paver"

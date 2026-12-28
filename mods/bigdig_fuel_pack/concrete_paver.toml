@@ -108,14 +108,14 @@ hull = true
 shape = [
   { box = [0.30, 0.225, 3.000], at = [4.300, 0.275, 0.0] },
   { box = [0.31, 0.62, 0.28], at = [4.300, -0.25, 2.700] },
-  { box = [0.45, 0.20, 0.930], at = [4.300, -0.950, 2.700] },
+  { box = [0.60, 0.20, 0.930], at = [4.450, -0.950, 2.700] },
   { box = [0.31, 0.62, 0.28], at = [4.300, -0.25, -2.700] },
-  { box = [0.45, 0.20, 0.930], at = [4.300, -0.950, -2.700] },
+  { box = [0.60, 0.20, 0.930], at = [4.450, -0.950, -2.700] },
   { box = [0.30, 0.225, 3.000], at = [-4.300, 0.275, 0.0] },
   { box = [0.31, 0.62, 0.28], at = [-4.300, -0.25, 2.700] },
-  { box = [0.45, 0.20, 0.930], at = [-4.300, -0.950, 2.700] },
+  { box = [0.60, 0.20, 0.930], at = [-4.450, -0.950, 2.700] },
   { box = [0.31, 0.62, 0.28], at = [-4.300, -0.25, -2.700] },
-  { box = [0.45, 0.20, 0.930], at = [-4.300, -0.950, -2.700] },
+  { box = [0.60, 0.20, 0.930], at = [-4.450, -0.950, -2.700] },
   { box = [4.000, 0.275, 0.25], at = [0.0, 0.325, 2.25] },
   { box = [4.000, 0.275, 0.25], at = [0.0, 0.325, -2.25] },
   { box = [1.40, 0.30, 2.00], at = [0.0, 0.30, 0.0] },
@@ -164,7 +164,7 @@ rate = 0.08
 relief = 600000
 
 # A hidden dial the render script reads, as the game saves and sends every hinge: the steering mode (0 all-steer,
-# 30 front, 60 rear). A tiny box inside the frame; the step script drives it.
+# 30 front, 60 rear, 90 crab). A tiny box inside the frame; the step script drives it.
 [[body]]
 name = "steer_dial"
 mass = 5
@@ -179,7 +179,7 @@ child = "steer_dial"
 at = [0.0, 0.30, -0.6]
 axis = [0.0, 1.0, 0.0]
 min_deg = -5
-max_deg = 65
+max_deg = 95
 
 [[ram]]
 name = "steer_mode_ram"
@@ -330,24 +330,175 @@ joint = "guide_r"
 pump = "pump"
 rate_deg = 45
 
-[[track_pair]]
-name = "tracks"
-x = 4.30
-axle_y = -1.200
-stations = 8
-spacing = 0.94
+# v36: four crawlers, each on its own: a steering pivot, a pitch pin and a track on three wheels. What each pair makes of the
+# Steer control is the step script's, by the steering mode (all, front, rear, crab). Made by tools/paver_tracks.py.
+
+[[frame]]
+name = "steer_fl"
+parent = "hull"
+at = [4.300, -0.900, 2.700]
+turn = { axis = [0, 1, 0], min_deg = -60, max_deg = 60 }
+ask = "crawler_fl.value"
+rate = 60
+
+[[frame]]
+name = "pitch_fl"
+parent = "steer_fl"
+at = [4.300, -1.200, 2.700]
+turn = { axis = [1, 0, 0], min_deg = -12, max_deg = 12 }
+free = { rate = 1.0, friction = 0.03 }
+
+[[frame]]
+name = "steer_fr"
+parent = "hull"
+at = [-4.300, -0.900, 2.700]
+turn = { axis = [0, 1, 0], min_deg = -60, max_deg = 60 }
+ask = "crawler_fr.value"
+rate = 60
+
+[[frame]]
+name = "pitch_fr"
+parent = "steer_fr"
+at = [-4.300, -1.200, 2.700]
+turn = { axis = [1, 0, 0], min_deg = -12, max_deg = 12 }
+free = { rate = 1.0, friction = 0.03 }
+
+[[frame]]
+name = "steer_rl"
+parent = "hull"
+at = [4.300, -0.900, -2.700]
+turn = { axis = [0, 1, 0], min_deg = -60, max_deg = 60 }
+ask = "crawler_rl.value"
+rate = 60
+
+[[frame]]
+name = "pitch_rl"
+parent = "steer_rl"
+at = [4.300, -1.200, -2.700]
+turn = { axis = [1, 0, 0], min_deg = -12, max_deg = 12 }
+free = { rate = 1.0, friction = 0.03 }
+
+[[frame]]
+name = "steer_rr"
+parent = "hull"
+at = [-4.300, -0.900, -2.700]
+turn = { axis = [0, 1, 0], min_deg = -60, max_deg = 60 }
+ask = "crawler_rr.value"
+rate = 60
+
+[[frame]]
+name = "pitch_rr"
+parent = "steer_rr"
+at = [-4.300, -1.200, -2.700]
+turn = { axis = [1, 0, 0], min_deg = -12, max_deg = 12 }
+free = { rate = 1.0, friction = 0.03 }
+
+[[wheel]]
+name = "fl_a"
+on = "pitch_fl"
+at = [4.450, -0.9898, 3.320]
+strut = { travel = [0.05, 0.25], freq = 2.5, damping = 0.8 }
 radius = 0.40
-width = 0.90
-seat = 0.002
-friction = 1.0
-keyed = 0.6
+width = 1.20
+mass = 300
+friction = 3.0
+keyed = 1.0
+tyre_pressure = 900
 shear_gain = 0.5
-wear = 2
-flat_length = 0.94
-longitudinal_friction = 2.0
-lateral_friction = 0.55
-rolling_resistance = 0.05
+ride_damping = 0.8
+rolling_resistance = 0.03
 compact_depth = 0.4
+wear = 2
+flat_length = 0.62
+
+[[wheel]]
+name = "fl_b"
+like = "fl_a"
+on = "pitch_fl"
+at = [4.450, -0.9898, 2.700]
+
+[[wheel]]
+name = "fl_c"
+like = "fl_a"
+on = "pitch_fl"
+at = [4.450, -0.9898, 2.080]
+
+[[wheel]]
+name = "fr_a"
+like = "fl_a"
+on = "pitch_fr"
+at = [-4.450, -0.9898, 3.320]
+
+[[wheel]]
+name = "fr_b"
+like = "fl_a"
+on = "pitch_fr"
+at = [-4.450, -0.9898, 2.700]
+
+[[wheel]]
+name = "fr_c"
+like = "fl_a"
+on = "pitch_fr"
+at = [-4.450, -0.9898, 2.080]
+
+[[wheel]]
+name = "rl_a"
+like = "fl_a"
+on = "pitch_rl"
+at = [4.450, -0.9898, -2.080]
+
+[[wheel]]
+name = "rl_b"
+like = "fl_a"
+on = "pitch_rl"
+at = [4.450, -0.9898, -2.700]
+
+[[wheel]]
+name = "rl_c"
+like = "fl_a"
+on = "pitch_rl"
+at = [4.450, -0.9898, -3.320]
+
+[[wheel]]
+name = "rr_a"
+like = "fl_a"
+on = "pitch_rr"
+at = [-4.450, -0.9898, -2.080]
+
+[[wheel]]
+name = "rr_b"
+like = "fl_a"
+on = "pitch_rr"
+at = [-4.450, -0.9898, -2.700]
+
+[[wheel]]
+name = "rr_c"
+like = "fl_a"
+on = "pitch_rr"
+at = [-4.450, -0.9898, -3.320]
+
+[[track]]
+name = "track_fl"
+path = ["fl_a", "fl_b", "fl_c"]
+inertia = 300
+damping = 0.5
+longitudinal_friction = 5.0
+lateral_friction = 1.3
+
+[[track]]
+name = "track_fr"
+like = "track_fl"
+path = ["fr_a", "fr_b", "fr_c"]
+
+[[track]]
+name = "track_rl"
+like = "track_fl"
+path = ["rl_a", "rl_b", "rl_c"]
+
+[[track]]
+name = "track_rr"
+like = "track_fl"
+path = ["rr_a", "rr_b", "rr_c"]
 
 [[engine]]
 name = "engine"
@@ -355,28 +506,55 @@ seat = "cab"
 start_s = 1.0
 idle_rpm = 800
 rated_rpm = 2100
-power = 220000
-governor = { range = "range.position", range_rpm = [1600, 1900, 2100, 2100], load_rpm = 300, demand = "drive.push", demand_free = 0.3, demand_full = 0.75 }
+revs = "revs.value"                  # v36: set by the step script (the 600 kW is its law too, see kit.go)
+revs_s = 0.5
 
 [[pump]]
 name = "pump"
 engine = "engine"
 
-[[hydrostatic_drive]]
-name = "drive"
+# v36: one motor for all four tracks. The pedal is the step script's (see kit.go): it holds the speed the range and the
+# throttle ask for, within what 600 kW can push. 480 kN at the ground, geared for 10 m/s at rated revs.
+[[motor]]
+name = "hydrostat"
 engine = "engine"
-tracks = "tracks"
-left = "travel.left"
-right = "travel.right"
-brake = "fuel_lock.value"       # the Brake control, or an empty tank's or a failed turbo's (step script)
-range = { share = "range.value" }
-rimpull = 480000
-top_speed = 5.6              # 20 km/h; the ranges below keep the paving creep and speed as they were
-stroke_s = 0.8
-brake_rise_s = 0.15
-pivot_speed = 0.80
-turn_speed = 0.75
-load_sense = 1.0
+out = "main"
+throttle = "pedal.value"
+torque = 21827
+torque_curve = [1.0, 1.0, 1.0]
+inertia = 0.1
+
+[[diff]]
+name = "front_rear"
+in = "main"
+out = ["front_line", "rear_line"]
+ratio = 8.796
+limited_slip = 2.0
+
+[[diff]]
+name = "front_tracks"
+in = "front_line"
+out = ["track_fl", "track_fr"]
+limited_slip = 6.0
+
+[[diff]]
+name = "rear_tracks"
+in = "rear_line"
+out = ["track_rl", "track_rr"]
+limited_slip = 6.0
+
+[[brake]]
+name = "service"
+on = ["track_fl", "track_fr", "track_rl", "track_rr"]
+torque = 40000
+ask = "fuel_lock.value"       # the Brake control, or an empty tank's or a failed turbo's (step script)
+
+[[brake]]
+name = "standing"
+on = ["track_fl", "track_fr", "track_rl", "track_rr"]
+torque = 40000
+ask = "hold_brake.value"
+unseated = 0
 
 [[seat]]
 name = "cab"
@@ -452,7 +630,7 @@ stick = "right hat up"
 
 [[control]]
 name = "steer_mode_next"
-label = "Steering mode (all / front / rear)"
+label = "Steering mode (all / front / rear / crab)"
 kind = "press"
 key = "Z"
 pad = "d-pad right"
@@ -558,12 +736,25 @@ name = "kit_work"      # 0 not paving, 1 finishing (no more cutting, the hole be
 name = "cruise_on"     # 1 while cruise drives, for its line on the seat card
 
 [[value]]
-name = "drive_ask"     # the throttle as the step script passes it on: the stick's, or full ahead on cruise
+name = "pedal"         # v36: the drive's push, -1 to 1 (step script)
 
-[[filter]]
-name = "travel"
-throttle = "drive_ask.value"
-steer = "steer.value"
+[[value]]
+name = "hold_brake"    # how hard the brake holds the standing machine
+
+[[value]]
+name = "revs"          # the engine's revs, 0 idle to 1 rated
+
+[[value]]
+name = "crawler_fl"    # where each crawler is steered, a share of its 60 degrees, + to the left
+
+[[value]]
+name = "crawler_fr"
+
+[[value]]
+name = "crawler_rl"
+
+[[value]]
+name = "crawler_rr"
 
 [[recovery]]
 body = "hull"
@@ -709,7 +900,7 @@ pitch = 0.0
 rattle_s = 0.0
 
 [[track_voice]]
-speeds = { left = "drive.left_speed", right = "drive.right_speed" }
+speeds = { left = "track_fl.speed", right = "track_fr.speed" }
 hits = ["track_hit_1.wav", "track_hit_2.wav", "track_hit_3.wav", "track_hit_4.wav", "track_hit_5.wav", "track_hit_6.wav", "track_hit_7.wav", "track_hit_8.wav", "track_hit_9.wav", "track_hit_10.wav", "track_hit_11.wav", "track_hit_12.wav", "track_hit_13.wav", "track_hit_14.wav", "track_hit_15.wav", "track_hit_16.wav", "track_hit_17.wav", "track_hit_18.wav", "track_hit_19.wav", "track_hit_20.wav", "track_hit_21.wav", "track_hit_22.wav", "track_hit_23.wav", "track_hit_24.wav"]
 beds = [{ file = "track_bed_1.wav", speed = 0.5 }, { file = "track_bed_2.wav", speed = 1.0 }, { file = "track_bed_3.wav", speed = 1.6 }, { file = "track_bed_4.wav", speed = 2.4 }]
 hit_gain = 0.8

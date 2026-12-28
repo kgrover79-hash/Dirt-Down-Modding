@@ -5,8 +5,8 @@ local SHOES = {}
 for _, pod in {
     { "fl", 1, { 30.1882, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 13.9651, 30.1882, 30.1882, 30.1882, 30.1882, 30.1882, 15.0941, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 29.0591, 30.1882, 30.1882, 30.1882, 30.1882 } },
     { "fr", 2, { 30.1882, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 13.9651, 30.1882, 30.1882, 30.1882, 30.1882, 30.1882, 15.0941, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 29.0591, 30.1882, 30.1882, 30.1882, 30.1882 } },
-    { "rl", 1, { 30.1882, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 13.9651, 30.1882, 30.1882, 30.1882, 30.1882, 30.1882, 15.0941, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 29.0591, 30.1882, 30.1882, 30.1882, 30.1882 } },
-    { "rr", 2, { 30.1882, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 13.9651, 30.1882, 30.1882, 30.1882, 30.1882, 30.1882, 15.0941, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 29.0591, 30.1882, 30.1882, 30.1882, 30.1882 } },
+    { "rl", 3, { 30.1882, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 13.9651, 30.1882, 30.1882, 30.1882, 30.1882, 30.1882, 15.0941, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 29.0591, 30.1882, 30.1882, 30.1882, 30.1882 } },
+    { "rr", 4, { 30.1882, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 13.9651, 30.1882, 30.1882, 30.1882, 30.1882, 30.1882, 15.0941, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 0.7245, 29.0591, 30.1882, 30.1882, 30.1882, 30.1882 } },
 } do
     for i, turn in pod[3] do
         table.insert(SHOES, { name = string.format("ps_%s_%02d", pod[1], i - 1), side = pod[2], turn = turn })
@@ -17,29 +17,27 @@ local IDLERS = {
     { name = "pi_fl_1", side = 1 },
     { name = "pi_fr_0", side = 2 },
     { name = "pi_fr_1", side = 2 },
-    { name = "pi_rl_0", side = 1 },
-    { name = "pi_rl_1", side = 1 },
-    { name = "pi_rr_0", side = 2 },
-    { name = "pi_rr_1", side = 2 },
+    { name = "pi_rl_0", side = 3 },
+    { name = "pi_rl_1", side = 3 },
+    { name = "pi_rr_0", side = 4 },
+    { name = "pi_rr_1", side = 4 },
 }
 
 local left = machine.part("auger_l")
 local right = machine.part("auger_r")
 local pods = {
-    { part = machine.part("pod_fl"), front = true },
-    { part = machine.part("pod_fr"), front = true },
-    { part = machine.part("pod_rl"), front = false },
-    { part = machine.part("pod_rr"), front = false },
+    { part = machine.part("pod_fl"), steer = machine.value("crawler_fl"), x = 4.30, z = 2.70, lie = 0, pitch = 0, at = 0, was = 0, pace = 0 },
+    { part = machine.part("pod_fr"), steer = machine.value("crawler_fr"), x = -4.30, z = 2.70, lie = 0, pitch = 0, at = 0, was = 0, pace = 0 },
+    { part = machine.part("pod_rl"), steer = machine.value("crawler_rl"), x = 4.30, z = -2.70, lie = 0, pitch = 0, at = 0, was = 0, pace = 0 },
+    { part = machine.part("pod_rr"), steer = machine.value("crawler_rr"), x = -4.30, z = -2.70, lie = 0, pitch = 0, at = 0, was = 0, pace = 0 },
 }
-local GAUGE = 8.6            -- metres between the belts
-local ARM = 2.7              -- each pod's distance from the machine's middle, along it
-local MAX_DEG = 40
+local crawl = { hull = machine.body("hull"), next = 0, pedal = machine.value("pedal") }
 local angle = 0
 local cur = { 0, 0, 0, 0 }
 
 for _, s in SHOES do s.part = machine.part(s.name) end
 for _, s in IDLERS do s.part = machine.part(s.name) end
-local travel = { 0, 0 }
+local travel = { 0, 0, 0, 0 }
 local small = { n = 0, dt = 0, held = 0, wait = 0, busy = false, on = 0 }      -- the frames, and the time since the small things were last moved
 
 local dials = { rpm = machine.part("gauge_rpm"), load = machine.part("gauge_load") }
@@ -149,11 +147,9 @@ local function needle(name: string, share: number, dt: number, shake: number)
     put(dials[name], -270 * math.clamp(s, 0, 1.02))
 end
 
-local function steerAngle(w: number, v: number, arm: number): number
-    if math.abs(w) < 0.004 or arm == 0 then return 0 end
-    local a = math.deg(math.atan2(w * arm, math.abs(v)))
-    if v < -0.02 then a = -a end
-    return math.clamp(a, -MAX_DEG, MAX_DEG)
+-- the engine's load, 0-1: the rams' draw, or the drive's push times the speed over what 600 kW gives
+local function engineLoad(): number
+    return math.clamp(math.max(machine.pump_load(), math.abs(crawl.pedal:get() * machine.forward_speed()) / 1.25), 0, 1)
 end
 
 
@@ -1057,24 +1053,32 @@ function render(dt)
         right:turn(-angle)
     end
 
-    local mode = math.clamp(math.floor((machine.joint("steer_mode") + 15) / 30), 0, 2)
-    local l, r = machine.track_speed()
-    local v = (l + r) / 2
-    local w = (r - l) / GAUGE          -- positive turning left
-    local frontArm, rearArm = ARM, -ARM
-    if mode == 1 then frontArm, rearArm = 2 * ARM, 0
-    elseif mode == 2 then frontArm, rearArm = 0, -2 * ARM end
-    local fa = steerAngle(w, v, frontArm)
-    local ra = steerAngle(w, v, rearArm)
+    local mode = math.clamp(math.floor((machine.joint("steer_mode") + 15) / 30), 0, 3)
+    -- v36: each crawler steers at its frame's rate, lies on the ground under its two ends (one is measured a frame) and
+    -- runs its shoes at the pace it moves over the ground there
+    local vel, spin = crawl.hull:velocity(), crawl.hull:spin()
+    local ahead, across = crawl.hull:forward(), -crawl.hull:right()
+    crawl.next = crawl.next % 4 + 1
     for i, pod in pods do
-        local target = pod.front and fa or ra
-        local step = 70 * dt
-        cur[i] += math.clamp(target - cur[i], -step, step)
-        put(pod.part, cur[i])
+        cur[i] += math.clamp(60 * pod.steer:get() - cur[i], -60 * dt, 60 * dt)
+        local sn, cs = math.sin(math.rad(cur[i])), math.cos(math.rad(cur[i]))
+        if i == crawl.next then
+            local a = crawl.hull:height(vector.create(pod.x + 0.62 * sn, 0, pod.z + 0.62 * cs))
+            local b = crawl.hull:height(vector.create(pod.x - 0.62 * sn, 0, pod.z - 0.62 * cs))
+            local lie = math.deg(math.atan((a - b) / 1.24))
+            if lie == lie then pod.lie = math.clamp(lie, -12, 12) end
+        end
+        pod.pitch += (pod.lie - pod.pitch) * math.min(1, dt * 8)
+        if math.abs(cur[i] - pod.at) + math.abs(pod.pitch - pod.was) > 0.03 then
+            pod.at, pod.was = cur[i], pod.pitch
+            pod.part:turn(cur[i], pod.pitch)
+        end
+        local pace = vector.dot(vel + vector.cross(spin, across * pod.x + ahead * pod.z), ahead * cs + across * sn)
+        pod.pace = if pace == pace and math.abs(pace) < 50 then pace else 0
+        travel[i] += pod.pace * dt
     end
+    local l, r = (pods[1].pace + pods[3].pace) / 2, (pods[2].pace + pods[4].pace) / 2
 
-    travel[1] += l * dt
-    travel[2] += r * dt
     small.n += 1
     small.dt += dt
     local pace = math.max(math.abs(l), math.abs(r))
@@ -1085,14 +1089,15 @@ function render(dt)
     end
     if turned then
         small.held = 0
-    local share = { (travel[1] % PITCH) / PITCH, (travel[2] % PITCH) / PITCH }
+    local share = {}
+    for i, d in travel do share[i] = (d % PITCH) / PITCH end
     for _, s in SHOES do
         s.part:turn(share[s.side] * s.turn)
     end
     for _, s in IDLERS do
         s.part:turn(math.deg(travel[s.side] / IDLER_R) % 360)
     end
-    local roll = math.deg((travel[1] + travel[2]) / 2 / 0.26) % 360
+    local roll = math.deg((travel[3] + travel[4]) / 2 / 0.26) % 360
     cartWheels[1]:turn(roll)
     cartWheels[2]:turn(roll)
     end
@@ -1103,7 +1108,7 @@ function render(dt)
     dt, small.dt = small.dt, 0
 
     local vib = (running and mouldDown) and 1 or 0
-    local load = machine.load()
+    local load = engineLoad()
     needle("rpm", machine.rpm() / 2500, dt, vib * (0.006 + 0.010 * load))
     needle("load", load, dt, vib * (0.010 + 0.020 * load))
 
@@ -1152,7 +1157,7 @@ function render(dt)
     put(keyTurn, if running then -45 else 0)
     local blinkFast = (t % 0.5) < 0.28
     put(estopLed, if estop and blinkFast then 0 else 180)
-    local warnOn = { temp.coolant > 0.80 and (temp.coolant <= 0.92 or blinkFast), temp.hydoil > 0.85, lugFor > 4,
+    local warnOn = { temp.coolant > 0.80 and (temp.coolant <= 0.92 or blinkFast), temp.hydoil > 0.85, lugFor > 8,
         st0 % 2 == 1 and running and not vibrOn, estop and blinkFast }
     for i, p in warnLeds do put(p, if warnOn[i] then 0 else 180) end
     local off = 0
@@ -1190,7 +1195,7 @@ function render(dt)
     put(rainCap, capOpen + (running and 2.5 * math.sin(t * 31) * (0.4 + load) or 0))
 
     if engineVoice ~= nil then
-        local work = machine.drive_load() + (paving and 0.15 or 0) + (vibrating and 0.10 or 0)
+        local work = engineLoad() + (paving and 0.15 or 0) + (vibrating and 0.10 or 0)
         pcall(function() engineVoice:load(math.clamp(work, 0, 1)) end)
     end
     if reversing then
@@ -1212,7 +1217,7 @@ function render(dt)
     lampOn.travel = math.floor(st / 4) % 2 == 1
     lampOn.warn = math.floor(st / 8) % 2 == 1 and blink
     lampOn.engine = running
-    lampOn.all, lampOn.front, lampOn.rear = mode == 0, mode == 1, mode == 2
+    lampOn.all, lampOn.front, lampOn.rear = mode == 0, mode == 1 or mode == 3, mode == 2 or mode == 3     -- crab lights both
     for _, n in LAMPS do
         put(lamps[n], lampOn[n] and 0 or 180)
     end

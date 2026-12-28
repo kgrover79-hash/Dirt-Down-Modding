@@ -2,7 +2,7 @@ format = 2
 id = "concrete_paver"
 name = "Concrete Paver"
 author = "Realistic Gaming Crew; multiplayer fuel"
-version = 13
+version = 15
 
 [[item]]
 id = "concrete_paver"

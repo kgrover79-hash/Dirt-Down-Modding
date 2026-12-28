@@ -12,7 +12,10 @@ function rgcDiagnostics()   -- its own function: Luau allows 200 locals in one
     local tankValue = {}
     function tankValue.get(_self: any): number return tankRaw:get() * UNIT end
     local POWER = true
-    local function work(): number return machine.load() end
+    local function work(): number
+        local drive = math.abs(machine.value("pedal"):get() * machine.forward_speed()) / 1.25
+        return math.clamp(math.max(machine.pump_load(), drive) + (if machine.value("kit_work"):get() > 0.5 and math.abs(machine.forward_speed()) > 0.02 then 0.25 else 0), 0, 1)
+    end
     local LABEL, PART = "Concrete Paver", "Pan and vibrators"
     local tank, up = tankValue, machine.value("upkeep")
     -- litres in the tank, hours since the service, percent of wear, and maintenances done (0 to 3)

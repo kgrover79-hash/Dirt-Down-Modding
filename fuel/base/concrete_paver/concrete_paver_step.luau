@@ -60,8 +60,8 @@ local mouldRam = machine.ram("mould_ram")
 local switchARam = machine.ram("switch_a_ram")
 local switchBRam = machine.ram("switch_b_ram")
 local stringRam = machine.ram("string_ram")
-local steerMode = 0          -- 0 all-steer, 1 front, 2 rear: kept on the hidden steer_mode dial (0 / 30 / 60 degrees)
-local MODE_NAMES = { "Steering: all pods", "Steering: front pods", "Steering: rear pods" }
+local steerMode = 0          -- 0 all-steer, 1 front, 2 rear, 3 crab: kept on the hidden steer_mode dial (0 / 30 / 60 / 90 degrees)
+local MODE_NAMES = { "Steering: all pods", "Steering: front pods", "Steering: rear pods", "Steering: crab" }
 local hasTerrain = terrain ~= nil and terrain.fill ~= nil and terrain.dig ~= nil and terrain.height ~= nil
 
 local concreteId: number? = nil
@@ -114,7 +114,7 @@ local strOff = 0             -- metres right of the line (+): steer left
 -- the grade hold and widening: one table, the script is near Luau's limit of 200 locals
 local kit = { hold = machine.grade("hold"), mode = machine.value("kit_mode"), slope = machine.value("kit_slope"),
     engaged = false, widen = false, side = 0, new = 0, err = 0, look = 0, logged = 0,
-    drive = machine.value("drive_ask"), cruiseOn = machine.value("cruise_on"), cruise = false, lost = 0, lapLook = 0, lapRow = 0, laps = {}, lapLogged = 0,
+    cruiseOn = machine.value("cruise_on"), cruise = false, lost = 0, lapLook = 0, lapRow = 0, laps = {}, lapLogged = 0,
     work = machine.value("kit_work"), fin = nil :: number?, ended = false, wasOn = false, bare = 0, none = false,
     why = "no concrete going down", arms = {}, armSide = 0, armLost = 0 }
 
@@ -461,6 +461,69 @@ function kit.check(paving: boolean, metres: number)
     end
 end
 
+-- v36: the script is the whole drive, as the cold planer's: it leads the machine up to the speed asked and down again,
+-- pushing or holding back as it must within what 600 kW can push at that speed, and stands on the brake once stopped.
+kit.pedal, kit.parked, kit.revs = machine.value("pedal"), machine.value("hold_brake"), machine.value("revs")
+kit.crawlers = { { 1, 2.7, machine.value("crawler_fl") }, { -1, 2.7, machine.value("crawler_fr") }, { 1, -2.7, machine.value("crawler_rl") }, { -1, -2.7, machine.value("crawler_rr") } }
+kit.bend, kit.crab = 0, 0
+kit.led, kit.push, kit.standing, kit.said = 0, 0, true, 0
+local TOP_SPEED = 5.6                              -- m/s at a range share of 1: 20 km/h
+local FULL_SPEED = 1.25                            -- m/s up to which the engine can give the whole 480 kN
+local BACK_MOST = 0.35                             -- the share of the push it holds back with
+function kit.go(want: number, range: number, busy: boolean, dt: number)
+    local v = machine.forward_speed()
+    local running = machine.running()
+    kit.revs:set(if not running then 0 elseif busy or want ~= 0 or math.abs(v) > 0.1 then ({ 0.62, 0.85, 1, 1 })[range] else 0)
+    if machine.lever("brake") > 0.05 or not running then
+        -- the brake's own row does the braking; a dead engine holds the machine back
+        kit.led, kit.push, kit.standing = v, 0, math.abs(v) < 0.15
+        kit.pedal:set(0)
+        kit.parked:set(if kit.standing then 1 elseif running then 0 else 0.5)
+        return
+    end
+    local quick = if range == 4 then 1.5 else 0.8  -- m/s2, gently while the pan may be down
+    if math.abs(want) < math.abs(kit.led) then quick = if range == 4 or math.abs(v) > 1.2 then 2.5 else 0.8 end
+    kit.led += math.clamp(want - kit.led, -quick * dt, quick * dt)
+    kit.led = math.clamp(kit.led, v - 1, v + 1)
+    kit.standing = want == 0 and math.abs(kit.led) < 0.03 and (kit.standing or math.abs(v) < 0.08)
+    if kit.standing then
+        kit.push = 0
+        kit.pedal:set(0)
+        kit.parked:set(1)
+        return
+    end
+    kit.parked:set(0)
+    local able = math.min(1, FULL_SPEED / math.max(math.abs(v), 0.01))
+    local fore = if v < -0.05 then BACK_MOST else able
+    local back = if v > 0.05 then BACK_MOST else able
+    local err = kit.led - v
+    kit.push = math.clamp(kit.push + err * dt * 1.2, -back, fore)
+    local pedal = math.clamp(err * 0.5 + kit.push, -back, fore)
+    kit.pedal:set(pedal)
+    kit.said -= dt
+    if range == 4 and kit.said <= 0 then
+        kit.said = 5
+        log(string.format("travel: %.1f km/h of %.1f asked, push %.0f of %.0f kN, slope %.0f%%", v * 3.6, want * 3.6, pedal * 480, fore * 480, hull:forward().y * 100))
+    end
+end
+
+-- The steering: every crawler points round one turning centre, so the inner ones turn much farther than the outer ones. The
+-- innermost goes to 60 degrees with the mould up and to 35 with it down; at speed no more than 3.5 m/s2 across.
+function kit.steer(lift: number, dt: number)
+    local s = -machine.lever("steer")              -- the control's right end is its positive one
+    local cap = if lift < 0.25 then 35 else 60
+    local ahead = if steerMode == 1 then 2.7 elseif steerMode == 2 then -2.7 else 0      -- the pair that is not steered: the centre is beside it
+    local most = 1 / (4.3 + (2.7 + math.abs(ahead)) / math.tan(math.rad(cap)))
+    local v = machine.forward_speed()
+    most = math.min(most, 3.5 / math.max(v * v, 0.01))
+    kit.bend += math.clamp((if steerMode == 3 then 0 else s * most) - kit.bend, -0.1 * dt, 0.1 * dt)
+    kit.crab += math.clamp((if steerMode == 3 then s * math.min(cap, 45) else 0) - kit.crab, -30 * dt, 30 * dt)
+    for _, c in kit.crawlers do
+        local deg = math.deg(math.atan((c[2] + ahead) * kit.bend / (1 - c[1] * 4.3 * kit.bend))) + kit.crab
+        c[3]:set(math.clamp(deg / 60, -1, 1))
+    end
+end
+
 -- Cruise: full ahead in the range picked (X), the driver steers. It lets go for the brake, reverse, the emergency stop,
 -- an empty seat, a stopped engine, range 4 with Pave on, and a widening pour that has lost the old slab.
 function kit.travel(dt: number, paveOn: boolean, laying: boolean, estop: boolean)
@@ -493,7 +556,8 @@ function kit.travel(dt: number, paveOn: boolean, laying: boolean, estop: boolean
             log(string.format("cruise on, range %d", range))
         end
     end
-    kit.drive:set(if kit.cruise then 1 else math.clamp(throttle, -1, 1))
+    local ask = if kit.cruise then 1 elseif math.abs(throttle) < 0.03 then 0 else math.clamp(throttle, -1, 1)
+    kit.go(ask * share * TOP_SPEED, range, laying, dt)
     kit.cruiseOn:set(if kit.cruise then 1 else 0)
 end
 
@@ -641,15 +705,11 @@ end
 
 -- The engine's load, 0-1, from what this game gives the script.
 local function engineLoad(): number
-    local ok, v = pcall(machine.load)
-    if ok and type(v) == "number" then return math.clamp(v, 0, 1) end
-    ok, v = pcall(machine.drive_load)
-    if ok and type(v) == "number" then return math.clamp(v, 0, 1) end
-    return 0.4
+    return math.clamp(math.max(machine.pump_load(), math.abs(kit.pedal:get() * machine.forward_speed()) / FULL_SPEED), 0, 1)
 end
 
 function start()
-    steerMode = math.clamp(math.floor((machine.joint("steer_mode") + 15) / 30), 0, 2)
+    steerMode = math.clamp(math.floor((machine.joint("steer_mode") + 15) / 30), 0, 3)
     for _, n in TOGGLES do was[n] = lever(n) end
 end
 
@@ -698,7 +758,7 @@ function step(dt)
     end
     if machine.occupied() then
         if machine.pressed("steer_mode_next") then
-            steerMode = (steerMode + 1) % 3
+            steerMode = (steerMode + 1) % 4
             machine.toast(MODE_NAMES[steerMode + 1])
         end
         dial(steerRam, "steer_mode", steerMode * 30)
@@ -766,6 +826,7 @@ function step(dt)
     local laying = kit.finish(dt, paveOn, transport, estop, lift)      -- paving, or finishing the slab's end
     local rise = kit.follow(dt, transport)
     kit.travel(dt, paveOn, laying, estop)
+    kit.steer(lift, dt)
     kit.pins(dt, paveOn)
     kit.guides(dt, transport)
     if machine.occupied() and not transport and machine.running() and not estop and (laying or (rise ~= nil and not kit.widen)) then
@@ -868,7 +929,7 @@ function step(dt)
         if hydOil > 0.85 then
             warnEvery("hydoil", 20, "Hydraulic oil hot: ease off")
         end
-        if lugFor > 4 then
+        if lugFor > 8 then
             warnEvery("lug", 15, "Engine lugging: drop a range or slow down")
         end
     end
