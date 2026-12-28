@@ -1,6 +1,4 @@
 -- Concrete Paver: drawn motion (render script, on every game that has the machine).
---   * the spreader augers turn while the engine runs and the mould is down;
---   * v36: the four crawlers steer, lie on the ground and run their shoes each on its own;
 local PITCH = 0.189678
 local IDLER_R = 0.3600
 local SHOES = {}
@@ -37,22 +35,14 @@ local crawl = { hull = machine.body("hull"), next = 0, pedal = machine.value("pe
 local angle = 0
 local cur = { 0, 0, 0, 0 }
 
--- the belts: each shoe turns from its place toward the next one's as its side's belt runs a pitch, then starts
--- again (SHOES and IDLERS are made by the build: name, side 1 left 2 right, and the shoe's turn over a pitch)
 for _, s in SHOES do s.part = machine.part(s.name) end
 for _, s in IDLERS do s.part = machine.part(s.name) end
 local travel = { 0, 0, 0, 0 }
 local small = { n = 0, dt = 0, held = 0, wait = 0, busy = false, on = 0 }      -- the frames, and the time since the small things were last moved
 
--- each reading has one place in the cab. The console: tach 0-2500 rpm, engine load 0-100 %, the tracks' speeds, and
--- the screen's coolant and hydraulic oil temperatures. The tablet: paving speed, the mould's height (and fuel).
 local dials = { rpm = machine.part("gauge_rpm"), load = machine.part("gauge_load") }
 local shown = { rpm = 0, load = 0, tab_speed = 0, tab_mould = 0, trk_l = 0, trk_r = 0 }
 
--- the two tracks' speeds (0-1.5 m/s), and the screen's bar graphs, ten lit segments each, a segment face-out (lit)
--- once the reading passes its middle. The temperatures are the engine's and the hydraulics' warm-up: cold at the
--- start, they climb while the engine runs (the coolant in about a minute and a half, the oil slower), sit mid-scale
--- and creep up under load, and fall back once it's off.
 dials.trk_l = machine.part("gauge_trk_l")
 dials.trk_r = machine.part("gauge_trk_r")
 local BAR_N = 10
@@ -63,8 +53,6 @@ for k = 1, BAR_N do
 end
 local temp = { coolant = 0.08, hydoil = 0.06 }
 
--- v19: what the console's switches and the step script's dials drive. Lamps and LEDs are tiles lit on their face,
--- turned face-out (0) or back-out (180); the beacons' eight lens tiles chase round; the rest turn about their axes.
 local function parts(prefix: string, names)
     local out = {}
     for _, n in names do table.insert(out, machine.part(prefix .. n)) end
@@ -107,8 +95,6 @@ local lugFor = 0
 local capOpen = 0            -- the rain cap's opening, degrees, smoothed
 local tineDown = 0           -- 0 raised, 1 on the slab
 local fansOn = { mist = false, cure = false }
--- A part stays as it was turned until it is turned again, so it is turned only when it has somewhere else to go. The
--- game stops a render script that takes 150 ms in a second, and turning 220 parts every frame was most of this one's.
 local put, show
 do
     local at = {}
@@ -135,8 +121,6 @@ local function bar(list, share: number)
     for k = 1, BAR_N do put(list[k], if k <= lit then 0 else 180) end
 end
 
--- the cab tablet, right of the seat: two needles (travel speed 0-60 m/min, the mould's height) and lamps. Each lamp
--- is a thin tile lit on its face and dark on its back, turned face-out (on) or back-out (off) about its own axis.
 dials.tab_speed = machine.part("gauge_tab_speed")
 dials.tab_mould = machine.part("gauge_tab_mould")
 local LAMPS = { "pave", "lock", "travel", "warn", "engine", "all", "front", "rear" }
@@ -144,9 +128,6 @@ local lamps = {}
 for _, n in LAMPS do lamps[n] = machine.part("gauge_tab_l_" .. n) end
 local lampOn = {}
 
--- v15: the feel. The augers spin up and down with weight instead of snapping on, faster with the revs and the
--- creep; the dash shakes while the vibrators run (engine on, mould down); and at engine start the needles sweep
--- full scale and back, a gauge self-test.
 local augerSpeed = 0         -- degrees a second, smoothed
 local t = 0
 local wasRunning = false
@@ -158,7 +139,6 @@ local function needle(name: string, share: number, dt: number, shake: number)
     shown[name] += (share - shown[name]) * math.min(1, dt * 6)
     local s = shown[name]
     if sweep >= 0 then
-        -- up to full scale over the first half, back down over the second
         s = math.max(s, math.sin(math.clamp(sweep / SWEEP_S, 0, 1) * math.pi))
     end
     if shake > 0 then
@@ -167,13 +147,11 @@ local function needle(name: string, share: number, dt: number, shake: number)
     put(dials[name], -270 * math.clamp(s, 0, 1.02))
 end
 
--- the engine's load, 0-1: the rams' draw, or the drive's push times the speed over what 600 kW gives
 local function engineLoad(): number
     return math.clamp(math.max(machine.pump_load(), math.abs(crawl.pedal:get() * machine.forward_speed()) / 1.25), 0, 1)
 end
 
 
--- ======================================================================
 -- v21: the ground work (multiplayer). The step script runs on the game of whoever drives the machine, and only the
 -- host's game may edit the site, so the digging, the concrete and the grooves are done here, in the render script
 -- every game runs, and only on the host's: it follows the machine as every game sees it (the frame's pose, the mould
@@ -754,7 +732,7 @@ do
                     end
                 end
                 if need <= 1.0 and again.tail - again.head < RING - 4 then
-                    q[6], q[7] = clock + 45, 0
+                    q[6], q[7] = clock + 45, if need > 0.005 then 0 else 0.5       -- v42: 0.5: stood too high, not filled
                     again.tail += 1
                     again.q[again.tail % RING + 1] = q
                 end
@@ -858,6 +836,10 @@ do
             elseif h ~= nil then
                 local name = materialAt(q[1], h - 0.02, q[2])
                 if name ~= "concrete" and materialAt(q[1], h - 0.05, q[2]) == "concrete" then name = "concrete" end
+                if q[7] == 0.5 then
+                    q[7] = 0
+                    if name == "concrete" and h - q[3] > 0.02 then name = "a skin of concrete" end       -- its neighbours'
+                end
                 if name == "concrete" then
                     if q[7] > 0 and q[7] < 8 and q[3] - h > 0.015 then
                         q[7] += 1

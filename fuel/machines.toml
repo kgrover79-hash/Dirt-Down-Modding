@@ -112,7 +112,7 @@ tune = { tank_l = 1600, idle_lph = 15, full_lph = 130, refuel_lps = 10, can_l = 
 
 [concrete_paver_fuel]
 base = "repo/fuel/base/concrete_paver"         # tools/paver_tracks.py on the version before it
-version = 30
+version = 31
 keep_fuel = "concrete_paver_fuel"
 name = "Concrete Paver with fuel"
 author = "Realistic Gaming Crew; fuel by Oreo"

@@ -698,7 +698,7 @@ do
                     end
                 end
                 if need <= 1.0 and again.tail - again.head < RING - 4 then
-                    q[6], q[7] = clock + 45, 0
+                    q[6], q[7] = clock + 45, if need > 0.005 then 0 else 0.5       -- v42: 0.5: stood too high, not filled
                     again.tail += 1
                     again.q[again.tail % RING + 1] = q
                 end
@@ -794,6 +794,10 @@ do
             elseif h ~= nil then
                 local name = materialAt(q[1], h - 0.02, q[2])
                 if name ~= "concrete" and materialAt(q[1], h - 0.05, q[2]) == "concrete" then name = "concrete" end
+                if q[7] == 0.5 then
+                    q[7] = 0
+                    if name == "concrete" and h - q[3] > 0.02 then name = "a skin of concrete" end       -- its neighbours'
+                end
                 if name == "concrete" then
                     if q[7] > 0 and q[7] < 8 and q[3] - h > 0.015 then
                         q[7] += 1
