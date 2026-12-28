@@ -2,7 +2,7 @@ format = 2
 id = "bigdig_fuel_pack"
 name = "Big Dig Fuel Pack"
 author = "Big Dig; Roughneck Modding Crew; RGC; fuel by Oreo"
-version = 13
+version = 16
 
 [[item]]
 id = "bigdig395_fuel"

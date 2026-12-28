@@ -14,6 +14,8 @@ Oreo's next change: python tools/fuel_build.py --import <his bigdig_planer folde
 import difflib, glob, os, re, shutil, subprocess, sys, tomllib
 from concurrent.futures import ThreadPoolExecutor
 
+import game_limits
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FUEL = os.path.join(ROOT, "fuel")
 RULE = "-- " + "=" * 70
@@ -163,7 +165,7 @@ def check(mid, out):
     r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "reference", "modloader_sdk_412", "tools", "dt_check.py"), out],
                        capture_output=True, text=True, encoding="utf-8", env=env)
     lines = [x for x in (r.stdout + r.stderr).splitlines() if "made for game build" not in x]
-    lost = names(out)
+    lost = names(out) + game_limits.faults(out)     # what the game refuses and dt_check lets by
     return mid, r.returncode or len(lost), lines + lost
 
 

@@ -1,0 +1,136 @@
+# RGC skip hoist hopper v11, built by tools/build_storage_bin.py. The item frame: +x left, +y up, +z forward, the origin on
+# the ground under the gate. Dump in the block bay on the left: the step script sells it, and the skip runs up the rails
+# meanwhile. A truck parked under the gate has its load bought and poured. Nothing is stored.
+
+name = "RGC Skip Hoist Hopper"
+
+[scripts]
+step = "bigdig_storage_bin_step.luau"
+render = "bigdig_storage_bin_render.luau"
+
+[model]
+file = "bigdig_storage_bin.mesh"
+walk = "bigdig_storage_bin.walk.toml"
+axes = ["left", "up", "forward"]
+color = [0.62, 0.05, 0.06]
+trim = [0.15, 0.155, 0.17]
+lit = ["glow", "ro_"]                # v7: the lettering of the plate boards and the bay; v10: the readout
+
+# What makes it no vehicle: the station lists it among the attachments. The hooks are in the head frame, out of any reach.
+[hooks]
+bar = [0.0, 0.0, 0.0]
+offset = [0.0, -14.0, 0.0]
+ear_x = 0.5
+seat_radius = 0.05
+
+[[body]]
+name = "frame"
+part = "frame"
+mass = 15000
+center_of_mass = [0.0, 0.8, 0.0]
+inertia_box = [{ box = [5.5, 4.0, 3.2], at = [0.0, 2.0, 0.0] }]
+friction = 0.6
+damping = { linear = 0.3, angular = 1.0 }
+gripped = false
+shape = [
+  { box = [0.250, 0.080, 3.100], at = [3.850, 0.080, 0.000] },
+  { box = [0.170, 3.370, 0.170], at = [3.790, 3.530, -2.200] },
+  { box = [0.170, 3.370, 0.170], at = [3.790, 3.530, 0.000] },
+  { box = [0.170, 3.370, 0.170], at = [3.790, 3.530, 2.200] },
+  { box = [0.170, 0.150, 2.200], at = [3.790, 5.650, 0.000] },
+  { box = [2.025, 0.805, 0.225], at = [8.975, 0.825, 3.225], grains = true },
+  { box = [0.225, 0.740, 1.050], at = [7.175, 0.760, 1.950], grains = true },
+  { box = [1.250, 0.445, 0.050], at = [5.700, 0.475, 0.950], grains = true },
+  { box = [1.425, 0.080, 0.100], at = [5.525, 0.100, 2.950] },
+  { box = [3.620, 0.150, 0.150], at = [0.000, 5.650, 2.200] },
+  { box = [0.250, 0.080, 3.100], at = [-3.850, 0.080, 0.000] },
+  { box = [0.170, 3.370, 0.170], at = [-3.790, 3.530, -2.200] },
+  { box = [0.170, 3.370, 0.170], at = [-3.790, 3.530, 0.000] },
+  { box = [0.170, 3.370, 0.170], at = [-3.790, 3.530, 2.200] },
+  { box = [0.170, 0.150, 2.200], at = [-3.790, 5.650, 0.000] },
+  { box = [2.025, 0.805, 0.225], at = [8.975, 0.825, -3.225], grains = true },
+  { box = [0.225, 0.740, 1.050], at = [7.175, 0.760, -1.950], grains = true },
+  { box = [1.250, 0.445, 0.050], at = [5.700, 0.475, -0.950], grains = true },
+  { box = [1.425, 0.080, 0.100], at = [5.525, 0.100, -2.950] },
+  { box = [3.620, 0.150, 0.150], at = [0.000, 5.650, -2.200] },
+  { box = [0.225, 0.375, 0.900], at = [7.175, 1.125, 0.000], grains = true },
+  { box = [0.225, 0.815, 3.450], at = [7.175, 2.315, 0.000], grains = true },
+  { box = [1.475, 0.040, 0.950], at = [5.925, 0.040, 0.000], grains = true },
+  { box = [1.775, 0.040, 3.000], at = [9.125, 0.040, 0.000], grains = true, walk = true },
+  { box = [1.250, 0.040, 0.900], at = [5.700, 0.900, 0.000], grains = true },
+  { box = [0.050, 0.445, 0.900], at = [4.440, 0.475, 0.000], grains = true },
+  { box = [4.000, 1.800, 2.450], at = [0.000, 8.600, 0.000] },
+  { box = [3.600, 0.590, 0.800], at = [0.000, 6.210, 0.000] },
+  { box = [1.300, 2.400, 1.500], at = [2.500, 12.800, 0.000] },
+  { box = [0.180, 5.450, 1.050], at = [4.817, 7.087, 0.000], rot_deg = [0.00, 0, 11.37] },
+  { box = [1.150, 0.540, 0.750], at = [5.600, 0.560, 2.000] },
+  { box = [0.150, 1.535, 2.510], at = [-4.110, 1.585, 0.010] },
+  { box = [0.500, 0.025, 0.500], at = [-5.000, 0.025, 1.750], walk = true },
+  { box = [0.500, 0.025, 0.500], at = [-5.000, 0.025, 0.000], walk = true },
+  { box = [0.500, 0.025, 0.500], at = [-5.000, 0.025, -1.750], walk = true }
+]
+
+[[recovery]]
+body = "frame"
+side = "front"
+at = [3.85, 0.30, 3.22]
+through = [1.0, 0.0, 0.0]
+name = "drag eye"
+drawn = false
+
+[[recovery]]
+body = "frame"
+side = "rear"
+at = [3.85, 0.30, -3.22]
+through = [1.0, 0.0, 0.0]
+name = "drag eye"
+drawn = false
+
+[[recovery]]
+body = "frame"
+side = "front"
+at = [-3.85, 0.30, 3.22]
+through = [1.0, 0.0, 0.0]
+name = "drag eye"
+drawn = false
+
+[[recovery]]
+body = "frame"
+side = "rear"
+at = [-3.85, 0.30, -3.22]
+through = [1.0, 0.0, 0.0]
+name = "drag eye"
+drawn = false
+
+# size_pick, mat_pick, manual: what the plates chose. skip: 0 the foot, 1 the top, 1.2 tipped. The rest is what the
+# render script tells the players near by: a note, the load so far, and the last sale (its count, m3 and thousands).
+
+[[value]]
+name = "size_pick"
+
+[[value]]
+name = "mat_pick"
+
+[[value]]
+name = "manual"
+
+[[value]]
+name = "skip"
+
+[[value]]
+name = "note"
+
+[[value]]
+name = "bought"
+
+[[value]]
+name = "sales"
+
+[[value]]
+name = "sold_m3"
+
+[[value]]
+name = "sold_k"
+
+[[value]]
+name = "pad"

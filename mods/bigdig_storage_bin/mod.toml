@@ -1,0 +1,9 @@
+format = 2
+id = "bigdig_storage_bin"
+name = "RGC Skip Hoist Hopper"
+author = "Big Dig"
+version = 11
+
+[[item]]
+id = "bigdig_storage_bin"
+file = "bigdig_storage_bin.toml"

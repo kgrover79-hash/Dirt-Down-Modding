@@ -62,7 +62,7 @@ tune = { tank_l = 700, idle_lph = 10, full_lph = 75, refuel_lps = 8, can_l = 35,
 
 [bigdig_planer_fuel]
 base = "repo/mods/bigdig_planer"
-version = 4
+version = 6
 name = "Big Dig Cold Planer with fuel"
 author = "Big Dig (model and setup); fuel by Oreo"
 item_suffix = " with fuel"
@@ -104,7 +104,7 @@ tune = { tank_l = 1600, idle_lph = 15, full_lph = 130, refuel_lps = 10, can_l = 
 
 [concrete_paver_fuel]
 base = "fuel/base/concrete_paver"         # it has no normal version: this is ours with its old fuel code taken out
-version = 22
+version = 24
 keep_fuel = "concrete_paver_fuel"
 name = "Concrete Paver with fuel"
 author = "Realistic Gaming Crew; fuel by Oreo"

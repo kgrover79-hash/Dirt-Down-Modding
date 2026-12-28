@@ -8,7 +8,7 @@
 #
 # Milling is the step script's, through the mod loader's extended Luau (terrain.dig, the exact amount, one 0.25 m ground
 # cell at a time): with Milling on and the machine creeping forward, every cell under the drum is cut down to the drum's
-# bottom (or, with the grade lock, to the level it held when locked). What it takes goes up the front discharge conveyor:
+# bottom (v61: which follows the game's grade hold, or the level the grade lock took, when either is on). What it takes goes up the front discharge conveyor:
 # with the crusher_rocks code mod it rides the belt as gravel and pours off the tip (into a truck under it); without it,
 # it is heaped on the ground under the tip. The conveyor is drawn only, its swing and raise kept on two hidden dials.
 
@@ -128,6 +128,7 @@ inertia = "shapes"
 cut = { sharpness = 0.005, face = { width = 3.80, height = 0.45, thickness = 0.10, at = [0.0, -1.080, 0.300] } }
 shape = [
   { box = [1.900, 0.185, 0.250], at = [0.0, -0.915, -0.350], grains = true },
+  { box = [0.050, 0.020, 0.050], at = [0.0, -1.280, -0.150], ground = false },   # v61: the grade hold's edge, at the teeth's tips (meets no ground, cuts nothing)
 ]
 
 # v14: the milled ground lying loose in front of the teeth, taken up onto the loading conveyor (hard ground as its fines).
@@ -521,6 +522,20 @@ axes = [
 [[value]]
 name = "rear_roll"
 
+# v61: the game's grade hold on the drum's teeth: its grade keys, seat rows (hold, lock, offset, area) and AUTO line. The
+# step script moves the drum to the held surface, and leans the machine to its side slope with the rear axle.
+[[grade_hold]]
+name = "hold"
+body = "hull"
+edge = { body = "drum_unit", across = [1.0, 0.0, 0.0], width = 3.8 }
+engine = "engine"
+step = 0.02
+offset_max = 1.0
+
+# v61: 1 while the drum follows a held grade or level, for the dashboard's blue lamp
+[[value]]
+name = "grade_on"
+
 [[steer]]
 name = "rear_rolling"
 joint = "rear_steer.roll"
@@ -588,6 +603,10 @@ engine = "engine"
 # wheel drive cuts its push in a low range, so the select's positions all stand near the full range and the script
 # asks the drive for the throttle's share of its own range speeds, 0.22, 0.66, 2.2 and 10 m/s (13 and 40 m/min for
 # milling, 8 and 36 km/h to travel), pressing the pedal right down while the cut holds the machine back.
+# v62: 1 while cruise drives, for its line on the seat card
+[[value]]
+name = "cruise_on"
+
 [[value]]
 name = "pedal"
 
@@ -668,7 +687,8 @@ stick = "right button 4"
 
 [[control]]
 name = "grade_lock"
-label = "Grade lock (hold this level)"
+label = "Grade lock"
+shows = "grade_lock.value"
 kind = "toggle"
 key = "G"
 pad = "d-pad up"
@@ -713,7 +733,8 @@ key = "B"
 
 [[control]]
 name = "cruise"
-label = "Cruise (drive forward at the range's speed)"
+label = "Cruise"
+shows = "cruise_on.value"
 kind = "press"
 key = "J"
 

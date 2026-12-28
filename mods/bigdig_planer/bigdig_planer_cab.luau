@@ -12,6 +12,7 @@ local function frac(x: number, full: number): number
     return math.clamp(x / full, 0, 1)
 end
 
+local gradeOn = machine.value("grade_on")
 function cab(dt, fresh)
     local values = {
         frac(math.abs(machine.forward_speed()) * 60, 90),
@@ -35,7 +36,7 @@ function cab(dt, fresh)
     end
     local lit = {
         machine.running() and machine.joint("mill_switch") > 5,
-        lever("grade_lock"),
+        gradeOn:get() > 0.5,                -- v61: the grade hold's, or G's
         lever("transport_mode"),
         machine.joint("warn_dial") > 5,
     }

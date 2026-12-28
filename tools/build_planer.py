@@ -35,7 +35,7 @@ LOADER_TOOLS = os.path.join(ROOT, "reference", "DirtTownModLoader", "tools")
 
 MOD_ID = "bigdig_planer"
 ITEM = "bigdig_cold_planer"
-VERSION = 60
+VERSION = 62
 MESH = "bigdig_planer"
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -1168,7 +1168,7 @@ yields = false
 #
 # Milling is the step script's, through the mod loader's extended Luau (terrain.dig, the exact amount, one 0.25 m ground
 # cell at a time): with Milling on and the machine creeping forward, every cell under the drum is cut down to the drum's
-# bottom (or, with the grade lock, to the level it held when locked). What it takes goes up the front discharge conveyor:
+# bottom (v61: which follows the game's grade hold, or the level the grade lock took, when either is on). What it takes goes up the front discharge conveyor:
 # with the crusher_rocks code mod it rides the belt as gravel and pours off the tip (into a truck under it); without it,
 # it is heaped on the ground under the tip. The conveyor is drawn only, its swing and raise kept on two hidden dials.
 
@@ -1249,6 +1249,7 @@ inertia = "shapes"
 cut = {{ sharpness = {TOOTH_SHARP:.3f}, face = {{ width = {2 * HALF_CUT:.2f}, height = 0.45, thickness = 0.10, at = [0.0, {G + 0.22:.3f}, {DO[2] + 0.45:.3f}] }} }}
 shape = [
   {(",\n  ").join(teeth)},
+  {{ box = [0.050, 0.020, 0.050], at = [0.0, {G + 0.020:.3f}, {DO[2]:.3f}], ground = false }},   # v61: the grade hold's edge, at the teeth's tips (meets no ground, cuts nothing)
 ]
 
 # v14: the milled ground lying loose in front of the teeth, taken up onto the loading conveyor (hard ground as its fines).
@@ -1528,6 +1529,20 @@ axes = [
 [[value]]
 name = "rear_roll"
 
+# v61: the game's grade hold on the drum's teeth: its grade keys, seat rows (hold, lock, offset, area) and AUTO line. The
+# step script moves the drum to the held surface, and leans the machine to its side slope with the rear axle.
+[[grade_hold]]
+name = "hold"
+body = "hull"
+edge = {{ body = "drum_unit", across = [1.0, 0.0, 0.0], width = 3.8 }}
+engine = "engine"
+step = 0.02
+offset_max = 1.0
+
+# v61: 1 while the drum follows a held grade or level, for the dashboard's blue lamp
+[[value]]
+name = "grade_on"
+
 [[steer]]
 name = "rear_rolling"
 joint = "rear_steer.roll"
@@ -1595,6 +1610,10 @@ engine = "engine"
 # wheel drive cuts its push in a low range, so the select's positions all stand near the full range and the script
 # asks the drive for the throttle's share of its own range speeds, 0.22, 0.66, 2.2 and 10 m/s (13 and 40 m/min for
 # milling, 8 and 36 km/h to travel), pressing the pedal right down while the cut holds the machine back.
+# v62: 1 while cruise drives, for its line on the seat card
+[[value]]
+name = "cruise_on"
+
 [[value]]
 name = "pedal"
 
@@ -1675,7 +1694,8 @@ stick = "right button 4"
 
 [[control]]
 name = "grade_lock"
-label = "Grade lock (hold this level)"
+label = "Grade lock"
+shows = "grade_lock.value"
 kind = "toggle"
 key = "G"
 pad = "d-pad up"
@@ -1720,7 +1740,8 @@ key = "B"
 
 [[control]]
 name = "cruise"
-label = "Cruise (drive forward at the range's speed)"
+label = "Cruise"
+shows = "cruise_on.value"
 kind = "press"
 key = "J"
 
@@ -1881,8 +1902,8 @@ STEP_HEAD = f'''-- Big Dig Cold Planer: the milling (step script, on the game th
 -- With Milling on, the engine running and the machine creeping forward, every 0.25 m ground cell under the drum's line
 -- is cut down to the drum's bottom through the mod loader's extended Luau: terrain.dig at the cell's middle with a
 -- radius under one cell takes exactly the amount asked off that one cell, whatever it is made of (concrete, asphalt,
--- road mix, dirt). With the grade lock on, the cells are cut to the level the drum's bottom had when it was locked
--- instead, for a flat pad. Each cell is cut once as the drum passes (terrain.height lags its edits by some ticks).
+-- road mix, dirt). v61: on a held grade (the game's grade hold, or the level G took) the drum itself stands at it
+-- and the machine leans to its side slope. Each cell is cut once as the drum passes (terrain.height lags its edits by some ticks).
 --
 -- What it takes goes up the loading conveyor: with the crusher_rocks code mod ("Tracked Crusher-Screener: boulders")
 -- it rides the belt as the game's loose gravel and pours off the tip, into a truck standing under it or onto a pile;
@@ -1913,9 +1934,7 @@ local beltDialRam = machine.ram("belt_dial_ram")
 local warnDialRam = machine.ram("warn_dial_ram")
 local millDialRam = machine.ram("mill_switch_ram")
 local hasTerrain = terrain ~= nil and terrain.dig ~= nil and terrain.fill ~= nil and terrain.height ~= nil
--- v52: the crusher_rocks code mod is not used, even where it is loaded: the kit belts carry the cut, and its slots
--- (one more each time the script started, none ever closed: seven in one session) were the likeliest source of the
--- material that kept pouring at the nose with everything stopped. What the script digs is heaped under the tip.
+-- v52: the crusher_rocks code mod is not used, even where loaded: its slots kept pouring with everything stopped.
 local hasBelt = false
 -- v14: the kit's own conveyor and cutting drum. The teeth cut soft ground loose and the drum intake lays it on the kit
 -- belt. Hard ground (below) the script cuts ahead of and under the drum, all but the last LEAVE of it ahead, which the
@@ -1966,6 +1985,10 @@ local slotWait = 0
 local dropWait = 0
 local wasMilling, wasOn = false, false
 local lockOn, lockY = false, 0
+-- v61: what the drum follows in place of its depth under the wheels: the game's grade hold, or the level G took. err is
+-- how far the drum must rise to stand on it, lean how far its left side stands too high (degrees); nil: neither is on.
+local grade = { hold = machine.grade("hold"), lamp = machine.value("grade_on"), engaged = false, wait = false, err = nil :: number?,
+    lean = nil :: number?, smooth = 0, deep = 0, short = 0, steep = 0, now = 0, said = {} }
 local warned = {}
 local showWait, logWait = 0, 0
 local datum = 0
@@ -2070,7 +2093,7 @@ local function sample()
         for i = 0, n do
             local lx = -HALF_CUT + 0.05 + (2 * HALF_CUT - 0.1) * i / n
             local x, _, z = toWorld(lx, ly, DRUM_Z + band.dz)
-            local y = (if lockOn then lockY else midY) + band.leave
+            local y = midY + band.leave            -- v61: the drum itself stands at the held grade
             local ix, iz = math.floor(x / CELL), math.floor(z / CELL)
             local key = (ix * 1000003 + iz) * 4 + b
             local prev = done[key] or old[key]
@@ -2239,14 +2262,9 @@ local function adjustBelt(dt: number)
     end
 end
 
--- v50: with the kit's belts (v46: primary and discharge), the code mod's three lanes are no conveyor any more but a
--- short hidden chute each, ahead of the drum across its width, that lays what the script milled on the ground in the
--- drum intake's box: the intake takes it up with the rest, so everything rides the kit belts and pours in one stream
--- at the tip, B and the belt speed governing it all (v12-v49 ran them up the conveyor's line and threw them off the
--- tip at the dial's speed, whatever B: a second stream). Points in the hull's frame, +z forward; the chute runs
--- back toward the drum and lets go a little ahead of its front, low in the intake's box at any depth of cut.
--- v60: each section's own variables stand in a do block with it, its functions named ahead: Luau allows a script 200
--- locals at a time, and this one had 186.
+-- v50: with the kit's belts the code mod's lanes are three short hidden chutes ahead of the drum, laying what the script
+-- milled in the drum intake's box, so everything rides the kit belts. Points in the hull's frame, +z forward.
+-- v60: sections stand in do blocks, their functions named ahead: Luau allows a script 200 locals at a time.
 local belt
 do
 local LANE_HALF = 0.14
@@ -2366,20 +2384,110 @@ local feedPeakLoad, feedPeakNose = 0, 0
 local bounceMax = 0             -- v24: the hull's fastest up or down speed since the last log line
 local cutDepth: number? = nil
 local feedDrum
+local rollTarget = 0             -- the rear axle's roll asked for, degrees (levelRoll)
+local rollF: number? = nil        -- the hull's lean averaged over half a second, above zero: the left side is high
 do
 local LIFT_SLOW, LIFT_STOP, LIFT_RAISE = 0.3, 0.6, 1.2       -- degrees of nose-up over the baseline
 local pitchBase: number? = nil
 local depthShowWait = 0
+local DEPTH_MAX, DEPTH_RATE = 0.35, 0.05     -- m, m/s while Up / Down is held
 local function hullPitch(): number
     local f = hull:forward()
     return math.deg(math.asin(math.clamp(f.y, -1, 1)))
 end
+function grade.warn(key: string, text: string)
+    if not machine.occupied() or grade.now - (grade.said[key] or -100) < 10 then return end
+    grade.said[key] = grade.now
+    machine.toast(text)
+    log(text)
+end
+
+-- v61: reads the grade hold and G once a tick. The later of the two picked is the one followed; a hand on Up / Down lets
+-- either go and the drum keeps the depth it stands at.
+function grade.follow(dt: number, cutMode: boolean)
+    grade.now += dt
+    local lift = machine.joint("drum_lift")
+    local lever = machine.lever("grade_lock") >= 0.5
+    local engaged = grade.hold:engaged()
+    local byHand = math.abs(machine.lever("drum_height")) > 0.05
+    if engaged and not grade.engaged then
+        if lever then machine.release("grade_lock"); lever = false end
+        lockOn = false
+        machine.toast(if cutMode then "Grade hold on: the drum follows it" else "Held with the drum up: cut to depth (N) first, then hold")
+        log(string.format("grade hold on: drum %.3f, %s", lift, if cutMode then "cutting" else "up"))
+    end
+    if byHand and (engaged or lockOn) then
+        if engaged then grade.hold:let_go(); engaged = false end
+        if lever then machine.release("grade_lock"); lever = false end
+        lockOn = false
+        machine.toast("Grade off: Up / Down sets the cut depth")
+        log("grade let go by hand")
+    end
+    -- the level is kept without the ground datum, which is measured now and then
+    local _, y, _ = toWorld(0, drumY(), DRUM_Z)
+    y -= datum
+    if lever and not lockOn then
+        -- once the drum stands where it was asked: at its depth, or on the hold it follows
+        if cutMode and math.abs(if engaged then grade.smooth else (cutDepth or tune.cut_depth) + lift) < 0.015 then
+            if engaged then grade.hold:let_go(); engaged = false end
+            lockOn, lockY, grade.wait = true, y, false
+            machine.toast("Grade lock on: the drum holds this level")
+            log(string.format("grade lock at %.3f", lockY + datum))
+        elseif not grade.wait then
+            grade.wait = true
+            machine.toast("Grade lock waits for the drum to reach its depth (N)")
+        end
+    elseif not lever then
+        if lockOn then machine.toast("Grade lock off: the drum keeps this depth") end
+        lockOn, grade.wait = false, false
+    end
+    grade.engaged = engaged
+    if engaged then
+        grade.err = grade.hold:error()
+        grade.lean = math.deg(math.atan(grade.hold:cross_error() / (2 * HALF_CUT)))
+        grade.y = y + datum + (grade.err :: number)
+    elseif lockOn then
+        grade.err = lockY - y
+        grade.lean = rollF or 0
+        grade.y = lockY + datum
+    else
+        if grade.err ~= nil and cutMode then cutDepth = math.clamp(-lift, 0, DEPTH_MAX) end     -- the drum stays where it stands
+        grade.err, grade.lean = nil, nil
+        grade.smooth, grade.deep, grade.steep = 0, 0, 0
+    end
+    grade.lamp:set(if grade.err ~= nil then 1 else 0)
+    if grade.err == nil then return end
+    grade.smooth += ((grade.err :: number) - grade.smooth) * math.min(1, dt / 0.05)
+    grade.short = -DEPTH_MAX - (lift + grade.smooth)          -- above zero: the grade lies this much under the drum's reach
+    grade.deep = if cutMode and grade.short > 0.01 then grade.deep + dt else 0
+    if grade.deep > 1 then
+        grade.warn("deep", string.format("Grade is %.2f m under the drum's reach: take another pass", grade.short))
+    end
+    grade.steep = if cutMode and math.abs(rollTarget) > 9.9 and math.abs(grade.lean :: number) > 0.5 then grade.steep + dt else 0
+    if grade.steep > 2 then
+        grade.warn("steep", string.format("Can't lean to the side slope: %.1f degrees off", math.abs(grade.lean :: number)))
+    end
+end
 -- v30: the drum servo. Up / Down set the cut depth (0 to 0.35 m below the wheels); N on drives the drum to it and holds
 -- it there, pressing back down whenever the ground pushes it up; N off (or transport) takes the drum right up. Into
 -- the ground the feed is slowed to a share of the ram's rate, and slowed or held while the machine's nose lifts.
-local DEPTH_MAX, DEPTH_RATE = 0.35, 0.05     -- m, m/s while Up / Down is held
 local GROUND_LIFT = 0.02                      -- the drum's joint below this is in the ground: feed slowly
 local FEED_SHARE, FEED_SHARE_DEEP = 0.25, 0.15
+-- v61: the pitch the ground under the wheels gives the hull (the rear leg's stand counted in), so that on a held grade a
+-- rise in the ground is not taken for the drum lifting the nose. nil without the loader.
+local function groundPitch(): number?
+    if not hasTerrain then return nil end
+    local function under(lz: number): number?
+        local ax, _, az = toWorld(1.85, 0, lz)
+        local bx, _, bz = toWorld(-1.85, 0, lz)
+        local a, b = terrain.height(ax, az), terrain.height(bx, bz)
+        return if a ~= nil and b ~= nil then (a + b) / 2 else nil
+    end
+    local f, r = under(3.05), under(-3.05)
+    if f == nil or r == nil then return nil end
+    return math.deg(math.atan((f - r + machine.joint("rear_lift")) / 6.1))
+end
+local liftF, liftBase = nil :: number?, 0
 function feedDrum(dt: number, cutMode: boolean)
     local raw = hullPitch()
     if pitchF == nil then pitchF = raw end
@@ -2388,6 +2496,17 @@ function feedDrum(dt: number, cutMode: boolean)
     if pitchBase == nil then pitchBase = pitch end
     local nose = pitch - (pitchBase :: number)
     pitchBase = (pitchBase :: number) + (pitch - (pitchBase :: number)) * math.min(1, dt / (if nose > LIFT_SLOW then 8 else 3))
+
+    local under = if grade.err ~= nil and cutMode then groundPitch() else nil
+    if under ~= nil then
+        local off = raw - (under :: number)
+        if liftF == nil then liftF, liftBase = off, off end
+        liftF = (liftF :: number) + (off - (liftF :: number)) * math.min(1, dt / 0.5)
+        nose = (liftF :: number) - liftBase
+        liftBase += nose * math.min(1, dt / (if nose > LIFT_SLOW then 8 else 3))
+    else
+        liftF = nil
+    end
 
     if cutDepth == nil then cutDepth = math.clamp(tune.cut_depth, 0, DEPTH_MAX) end
     local adj = machine.lever("drum_height")       -- -1 deeper .. 1 shallower
@@ -2415,8 +2534,13 @@ function feedDrum(dt: number, cutMode: boolean)
     feedPeakLoad = math.max(feedPeakLoad, load)
     feedPeakNose = math.max(feedPeakNose, nose)
     local err = -(cutDepth :: number) - lift        -- below zero: the drum is above its depth
+    local band = 0.02
+    if grade.err ~= nil then
+        err = math.clamp(lift + grade.smooth, -DEPTH_MAX, 0.30) - lift
+        band = 0.03                                 -- softer: the held grade moves with the machine's bounce
+    end
     if err >= 0 then
-        drumRam:ask(math.clamp(err / 0.02, 0, 1))
+        drumRam:ask(math.clamp(err / band, 0, 1))
         feedState = if err > 0.01 then "up to depth" else "at depth"
         return
     end
@@ -2425,7 +2549,7 @@ function feedDrum(dt: number, cutMode: boolean)
         feedState = "raising (nose up)"
         return
     end
-    local share = math.clamp(-err / 0.02, 0, 1)
+    local share = math.clamp(-err / band, 0, 1)
     local cap = 1
     if lift < GROUND_LIFT then
         cap = if -lift > 0.20 then FEED_SHARE_DEEP else FEED_SHARE
@@ -2447,9 +2571,9 @@ end
 -- drop into the cut (nose up) the leg lets them down, and back up as they climb out. N off brings the leg home slowly.
 local levelRef: number? = nil
 local levelState = "home"
-local rollTarget, rollSign, rollRef = 0, -1, nil :: number?   -- v56: the log of v55 showed an ask of -1 standing the joint at
+rollTarget = 0
+local rollSign, rollRef = -1, nil :: number?   -- v56: the log of v55 showed an ask of -1 standing the joint at
                                                               -- +max: so the ask is minus the target's share
-local rollF: number? = nil
 local rollState = "home"
 local levelRoll, levelRear
 do
@@ -2459,6 +2583,7 @@ local LEVEL_GAIN, LEVEL_BAND = 1.0, 0.05          -- share of the ram's rate a d
 -- as the drum went down. rollSign is which way the steer's ask turns the joint; checked as it runs, flipped if wrong.
 local rearRoll = machine.value("rear_roll")
 local ROLL_MAX, ROLL_GAIN, ROLL_BAND = 10.0, 2.5, 0.08   -- v57: gain 4 bounced
+local leanF = 0
 local function hullRoll(): number
     local r = hull:right()
     return -math.deg(math.asin(math.clamp(r.y, -1, 1)))      -- above zero: the left side is high
@@ -2475,6 +2600,13 @@ function levelRoll(dt: number, cutMode: boolean)
     else
         if rollRef == nil then rollRef = rollF end
         local err = (rollF :: number) - (rollRef :: number)     -- above zero: the left side has come up
+        if grade.lean ~= nil then
+            -- v61: on a held grade the machine leans to the grade's side slope (level on G's); let go, it keeps the lean it has
+            leanF += ((grade.lean :: number) - leanF) * math.min(1, dt / (if grade.engaged then 0.5 else dt))
+            err, rollRef = leanF, nil
+        else
+            leanF = 0
+        end
         if math.abs(err) > ROLL_BAND then
             -- the truck's left up on the hull (the joint's plus about +z) lets the hull's left down
             rollTarget = math.clamp(rollTarget + err * ROLL_GAIN * dt, -ROLL_MAX, ROLL_MAX)
@@ -2529,6 +2661,7 @@ local function rangeIndex(): number
     return math.clamp(math.floor((share - 0.97) / 0.01 + 0.5) + 1, 1, 4)
 end
 local cruiseOn = false
+local cruiseLamp = machine.value("cruise_on")
 local capLogged = -1
 function drive(dt: number)
     local r = rangeIndex()
@@ -2540,6 +2673,7 @@ function drive(dt: number)
         cruiseOn = false
         if machine.occupied() then machine.toast("Cruise off") end
     end
+    cruiseLamp:set(if cruiseOn then 1 else 0)
     if r ~= lastRange then
         if lastRange ~= 0 and machine.occupied() then machine.toast("Range " .. RANGE_NAMES[r]) end
         lastRange = r
@@ -2588,20 +2722,11 @@ function step(dt)
     local millShown = machine.running() and machine.lever("mill") >= 0.5
     millDialRam:ask(math.clamp(((if millShown then 10 else -10) - machine.joint("mill_switch")) * 0.25, -1, 1), 1)
     local on = machine.lever("mill") >= 0.5
-    local lockLever = machine.lever("grade_lock") >= 0.5
     local lift = machine.joint("drum_lift")
     local host = loader == nil or loader.is_host == nil or loader.is_host()
     if hasTerrain then calibrate() end
-
-    if lockLever and not lockOn then
-        local _, y, _ = toWorld(0, drumY(), DRUM_Z)
-        lockOn, lockY = true, y
-        machine.toast(string.format("Grade lock on: milling to %.2f m", lockY))
-        log(string.format("grade lock at %.3f", lockY))
-    elseif not lockLever and lockOn then
-        lockOn = false
-        machine.toast("Grade lock off: milling follows the drum")
-    end
+    grade.follow(dt, on and not transport)
+    local cutTop = if grade.err ~= nil then 0.20 else 0.05      -- v61: on a held grade the drum also shaves humps over the wheels' ground
 
     if on and not wasOn then
         if not hasTerrain then
@@ -2609,18 +2734,19 @@ function step(dt)
         elseif not host then
             warnOnce("guest", "Milling works only on the host's game")
         else
-            machine.toast(string.format("Cutting to %.2f m (Up / Down sets the depth)", cutDepth or tune.cut_depth))
+            machine.toast(if grade.err ~= nil then "Cutting to the held grade"
+                else string.format("Cutting to %.2f m (Up / Down sets the depth)", cutDepth or tune.cut_depth))
             if not hasBelt then warnOnce("nobelt", "The chisels cut all the ground: it all goes up the belts") end
         end
     end
     if not on and wasOn and machine.occupied() then machine.toast("Cut off: drum up") end
     wasOn = on
 
-    local milling = on and not transport and machine.running() and machine.forward_speed() > 0.01 and lift < 0.05
+    local milling = on and not transport and machine.running() and machine.forward_speed() > 0.01 and lift < cutTop
     wasMilling = milling
 
     -- v14: the kit belt runs with the engine (out of transport) at the dashboard's speed; the intake takes while cutting
-    local cutting = on and not transport and machine.running() and lift < 0.05
+    local cutting = on and not transport and machine.running() and lift < cutTop
     -- v26: cutting more than the belt carries (a loose cut, 1.3 times the solid) says SLOW DOWN
     if cutting and -lift > 0.03 then
         local cutRate = 1.3 * 2 * HALF_CUT * (-lift) * math.max(0, machine.forward_speed())
@@ -2660,10 +2786,8 @@ function step(dt)
     loadBelt:run(beltShare)
     primaryBelt:run(beltShare)          -- v46: both belts together, the transfer taking all it can while they run
     transferIntake:run(if beltShare > 0 then 1 else 0)
-    -- v31: the intake takes no faster than the belt pours (speed x area over its 5000 l/s); taking more queued a
-    -- backlog that kept pouring long after the cut stopped
-    -- v39: the intake takes only while the machine moves forward (and a second after): stood with the drum down it
-    -- took the loose pile round the drum for as long as it stood, and the conveyor poured it out
+    -- v31: the intake takes no faster than the belt pours (speed x area over its 5000 l/s), or a backlog pours on after
+    -- v39: and only while the machine moves forward (and a second after), not the loose pile round a standing drum
     if machine.forward_speed() > 0.03 then movingWait = 1.0 else movingWait = math.max(0, movingWait - dt) end
     intakePaused = cutting and movingWait <= 0
     drumIntake:run(if cutting and not intakePaused and not beltStopped then math.clamp(takeRate() / 5.0, 0, 1) else 0)
@@ -2703,8 +2827,8 @@ function step(dt)
             state = "Milling needs the mod loader"
         elseif held >= tune.buffer then
             state = if full then "CONVEYOR FULL: clear the pile" else "Conveyor catching up..."
-        elseif lift >= 0.05 then
-            state = "Drum going down to the cut depth"
+        elseif lift >= cutTop then
+            state = if grade.err ~= nil then "Ground here is under the held grade" else "Drum going down to the cut depth"
         elseif intakePaused then
             state = "Stopped: drum intake paused till you drive on"
         elseif milling then
@@ -2712,7 +2836,8 @@ function step(dt)
         else
             state = "Milling on: drive forward"
         end
-        local depth = if lockOn then string.format("grade locked at %.2f m", lockY)
+        local depth = if grade.err ~= nil then string.format("%s %.2f m, drum %s", if lockOn then "level locked at" else "grade held at", grade.y,
+                if math.abs(grade.smooth) < 0.005 then "on it" else string.format("%.0f cm %s", 100 * math.abs(grade.smooth), if grade.smooth < 0 then "high" else "low"))
             else string.format("cut %.2f m (Up/Down), drum %.2f m %s the wheels", cutDepth or 0, math.abs(lift), if lift <= 0 then "below" else "above")
         local out = if beltStopped then "conveyor STOPPED (B)" elseif hasBelt then (if slot ~= nil then string.format("belt %.1f m/s, Home/End", beltSpeed()) else "belt starting") else "heap"
         pcall(loader.show, "bigdig_planer", string.format("%s | %s | conveyor %+.0f deg, %.0f deg up (%s) | %.1f m3 milled, %.1f m3 out",
@@ -2725,6 +2850,10 @@ function step(dt)
         if milling or held > 0.05 or on then
             log(string.format("milling: drum %.2f m down, speed %.2f m/s, %d cells (%d concrete), %.2f m3 milled, held %.2f, out %.2f, queue %d, belt %s at %.1f m/s, took %.2f m3/s, waiting %d, lots %s",
                 -machine.joint("drum_lift"), machine.forward_speed(), cells, concreteCells, milledM3, held, pouredM3, qTail - qHead + 1, tostring(slot), beltSpeed(), takenM3 / 5, lastWaiting, lotsText()))
+        end
+        if grade.err ~= nil then
+            log(string.format("grade: %s %.3f, drum to rise %.3f m, lean %.2f deg off, drum at %.3f, %s", if lockOn then "level" else "hold", grade.y,
+                grade.err :: number, grade.lean :: number, lift, if on then "cutting" else "drum up"))
         end
         if on then
             log(string.format("level: rear leg %.3f m (%s), pitch %.2f deg, held to %s", machine.joint("rear_lift"), levelState,
@@ -2833,6 +2962,7 @@ local function frac(x: number, full: number): number
     return math.clamp(x / full, 0, 1)
 end
 
+local gradeOn = machine.value("grade_on")
 function cab(dt, fresh)
     local values = {
         frac(math.abs(machine.forward_speed()) * 60, 90),
@@ -2856,7 +2986,7 @@ function cab(dt, fresh)
     end
     local lit = {
         machine.running() and machine.joint("mill_switch") > 5,
-        lever("grade_lock"),
+        gradeOn:get() > 0.5,                -- v61: the grade hold's, or G's
         lever("transport_mode"),
         machine.joint("warn_dial") > 5,
     }
@@ -2951,6 +3081,10 @@ def main():
         sys.exit(1)
     r = subprocess.run([sys.executable, "-I", os.path.join(LOADER_TOOLS, "dt_check.py"), OUT], capture_output=True, text=True)
     print("dt_check:", (r.stdout + r.stderr).strip())
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "game_limits.py"), OUT], capture_output=True, text=True)
+    print((r.stdout + r.stderr).strip())
+    if r.returncode:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

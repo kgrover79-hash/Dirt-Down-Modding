@@ -408,7 +408,8 @@ stick = "right button 4"
 
 [[control]]
 name = "grade_lock"
-label = "Grade lock (hold this level)"
+label = "Grade lock"
+shows = "grade_lock.value"
 kind = "toggle"
 key = "G"
 pad = "d-pad up"
@@ -481,13 +482,15 @@ key = "T"
 
 [[control]]
 name = "widen"
-label = "Widen: match the existing slab on / off"
+label = "Match old slab"
+shows = "widen.value"
 kind = "toggle"
 key = "U"
 
 [[control]]
 name = "cruise"
-label = "Cruise on / off (the range's speed)"
+label = "Cruise"
+shows = "cruise_on.value"
 kind = "press"
 key = "X"
 
@@ -515,6 +518,9 @@ name = "kit_slope"     # the held grade's cross slope, percent, + up to the left
 
 [[value]]
 name = "kit_work"      # 0 not paving, 1 finishing (no more cutting, the hole behind the plow is filled), 2 paving
+
+[[value]]
+name = "cruise_on"     # 1 while cruise drives, for its line on the seat card
 
 [[value]]
 name = "drive_ask"     # the throttle as the step script passes it on: the stick's, or full ahead on cruise
