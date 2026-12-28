@@ -319,11 +319,11 @@ do
 
     local PROBE_Z = 2.40
     local kit = { mode = 0, slope = 0, s = 0, looks = {}, side = 0, m = 0, seed = nil, prime = nil, joint = 0,
-        was = {}, wasOld = {}, wasN = 0, t = { table.create(20), table.create(20), table.create(20), table.create(20) }, say = 0, work = machine.value("kit_work"), cutTo = nil, gap = nil }
+        tried = -1e9, was = {}, wasOld = {}, wasN = 0, t = { table.create(20), table.create(20), table.create(20), table.create(20) }, say = 0, work = machine.value("kit_work"), cutTo = nil, gap = nil }
     local modeValue, slopeValue = machine.value("kit_mode"), machine.value("kit_slope")
 
     function kit.clear()
-        kit.looks, kit.s, kit.side, kit.seed, kit.prime = {}, 0, 0, 0, 0.5
+        kit.looks, kit.s, kit.side, kit.seed, kit.prime, kit.tried = {}, 0, 0, 0, 0.5, -1e9
         kit.was, kit.wasOld, kit.wasN = {}, {}, 0
     end
 
@@ -904,7 +904,8 @@ do
                     kit.look(kit.seed)
                     kit.seed += 0.25
                     if kit.seed > PROBE_Z then kit.seed = nil end
-                elseif #looks == 0 or kit.s + PROBE_Z >= looks[#looks].s + 0.25 then
+                elseif (#looks == 0 or kit.s + PROBE_Z >= looks[#looks].s + 0.25) and math.abs(kit.s - kit.tried) >= 0.25 then
+                    kit.tried = kit.s                -- v39: found or not, the filling goes on
                     marked = true
                     small.busy = true
                     kit.look(PROBE_Z)

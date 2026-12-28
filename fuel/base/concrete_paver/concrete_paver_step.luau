@@ -336,25 +336,25 @@ function kit.noPour(): string
     local guest = loader ~= nil and loader.is_host ~= nil and not loader.is_host()
     return if guest then "Host's game stopped pouring: stop and order a new paver" else "No concrete going down: stop and order a new paver"
 end
-kit.watch = { rows = table.create(32, false), head = 1, tail = 0, gone = 0, miss = table.create(7, 0), alive = 0, idle = 0, last = "", seen = 0, bad = 0 }
+kit.watch = { rows = table.create(32, false), head = 1, tail = 0, due = 1, dusty = 0, turn = 0, gone = 0, miss = table.create(7, 0), alive = 0, idle = 0, last = "", seen = 0, bad = 0 }
 local WATCH_Z, WATCH_BACK, WATCH_EVERY = 3.4, LAY_Z - 3.0, 0.5
 function kit.pourWatch(laying: boolean, paving: boolean, metres: number)
     local w = kit.watch
     if not laying then
         if w.tail >= w.head or w.seen > 0 then
-            if w.seen > 0 then log(string.format("pour watch: %d spots looked at, %d missed", w.seen, w.bad)) end
+            if w.seen > 0 then log(string.format("pour watch: %d spots looked at, %d missed, %d dusty edges", w.seen, w.bad, w.dusty)) end
             for i = 1, 32 do w.rows[i] = false end
             for i = 1, 7 do w.miss[i] = 0 end
             w.alive = 0
-            w.head, w.tail, w.gone, w.idle, w.seen, w.bad, w.last = 1, 0, 0, 0, 0, 0, ""
+            w.head, w.tail, w.due, w.dusty, w.gone, w.idle, w.seen, w.bad, w.last = 1, 0, 1, 0, 0, 0, 0, 0, ""
         end
         return
     end
     if not paving then return end                    -- stood still for a moment: the rows are kept
     w.gone += math.max(0, metres)
-    if w.gone >= WATCH_EVERY and w.tail - w.head + 1 < 32 then
+    if w.gone >= WATCH_EVERY and not kit.past and w.tail - w.head + 1 < 32 then
         w.gone = 0
-        local row = table.create(21, 0)              -- x, z and the height of each, below zero 1000 where it was concrete
+        local row = table.create(35, 0)              -- x, z and the height of each, below zero 1000 where it was concrete
         for i = 1, 7 do
             local x, _, z = toWorld((i - 4) * 1.1, 0, WATCH_Z)
             local h = terrain.height(x, z)
@@ -366,8 +366,26 @@ function kit.pourWatch(laying: boolean, paving: boolean, metres: number)
         return
     end
     if w.head > w.tail then return end
-    local row = w.rows[(w.head - 1) % 32 + 1]
     local p, fw, r = hull:position(), hull:forward(), hull:right()
+    if w.due <= w.tail then                         -- v39: where each spot lies across the pan as the pan's line passes the row
+        local d = w.rows[(w.due - 1) % 32 + 1]
+        if (d[10] - p.x) * fw.x + (d[11] - p.z) * fw.z <= LAY_Z then
+            for i = 1, 7 do d[21 + i] = -((d[i * 3 - 2] - p.x) * r.x + (d[i * 3 - 1] - p.z) * r.z) end
+            w.due += 1
+        end
+    end
+    if w.due > w.head then                          -- one row a tick: which spots are concrete, before the crawlers throw dirt on them
+        w.turn = if w.turn + 1 < w.due and w.turn >= w.head then w.turn + 1 else w.head
+        local d = w.rows[(w.turn - 1) % 32 + 1]
+        for i = 1, 7 do
+            if d[28 + i] == 0 then
+                local h = terrain.height(d[i * 3 - 2], d[i * 3 - 1])
+                if h ~= nil and materialAt(d[i * 3 - 2], h - 0.05, d[i * 3 - 1]) == "concrete" then d[28 + i] = 1 end
+            end
+        end
+    end
+    if w.due <= w.head then return end
+    local row = w.rows[(w.head - 1) % 32 + 1]
     local dx, dz = row[10] - p.x, row[11] - p.z
     local flat = math.max(0.01, fw.x * fw.x + fw.z * fw.z)
     if (dx * fw.x + dz * fw.z) / flat > WATCH_BACK then return end          -- its middle spot is not past yet
@@ -379,12 +397,16 @@ function kit.pourWatch(laying: boolean, paving: boolean, metres: number)
         local lx, lz = -((x - p.x) * r.x + (z - p.z) * r.z), (x - p.x) * fw.x + (z - p.z) * fw.z
         local h = terrain.height(x, z)
         local miss = false
-        if h ~= nil and was < 1e5 and math.abs(lx) < 3.4 then
+        if h ~= nil and was < 1e5 and math.abs(row[21 + i]) < 3.4 then       -- in a turn or crab the pan misses the outer ones
             local old = was < -5e3
             local h0 = if old then was + 1e4 else was
             local concrete = materialAt(x, h - 0.05, z) == "concrete"
             local _, y, _ = toWorld(lx, panY(), lz)
             w.seen += 1
+            if not concrete and row[28 + i] == 1 then
+                concrete = true                      -- v39: it was, and has dirt on it now
+                w.dusty += 1
+            end
             if math.abs(h - h0) > 0.01 and math.abs(y - h) < 0.15 or concrete and not old then alive += 1 end
             if not concrete or old and math.abs(h - h0) <= 0.01 and y - h > 0.10 then
                 miss = true                          -- bare, or old slab the pan stands well over and nothing laid on it
@@ -428,6 +450,25 @@ function kit.pourWatch(laying: boolean, paving: boolean, metres: number)
         w.last = where
         log(if n > 0 then string.format("pour watch: concrete missing %s (%d of 7 spots)", where, n) else "pour watch: the whole width is poured again")
     end
+end
+
+-- v40: a widening pour past the old slab's end (looked for 1.0 m ahead). Rows on the ground beyond it are let go, no new
+-- ones are noted; those before it are still judged. Returns whether it is past it.
+function kit.pastEnd(laying: boolean, paveOn: boolean): boolean
+    if not laying or not kit.widen or (paveOn and kit.side ~= 0) then
+        kit.past = false
+    elseif paveOn and not kit.past then
+        kit.past = true
+        local w = kit.watch
+        local p, fw = hull:position(), hull:forward()
+        while w.tail >= w.head and w.tail >= w.due do
+            local d = w.rows[(w.tail - 1) % 32 + 1]
+            if (d[10] - p.x) * fw.x + (d[11] - p.z) * fw.z <= 1.0 then break end
+            w.rows[(w.tail - 1) % 32 + 1] = false
+            w.tail -= 1
+        end
+    end
+    return kit.past == true
 end
 
 -- Is there concrete behind the pan? After 3 m of paving and 1.5 m with none, the host's game is not laying any.
@@ -859,8 +900,10 @@ function step(dt)
     end
     wasPaving = laying
     if hasTerrain then
-        kit.check(paving, speed * dt)
-        kit.pourWatch(laying, paving, speed * dt)
+        local past = kit.pastEnd(laying, paveOn)
+        if past then kit.bare = 0 end
+        kit.check(paving and not past, speed * dt)
+        kit.pourWatch(laying, paving or past and speed > 0.01 and lift < 0.25, speed * dt)
     end
 
     -- the job's distance, rate and joints
