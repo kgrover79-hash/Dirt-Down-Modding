@@ -42,5 +42,9 @@ source files that are not in this repo: the original mod packages and the game's
   edit the `.mesh` models. The game takes at most 16 MB per `.mesh`.
 - `render_shop.py` draws the shop pictures.
 - `build_d8_rake.py` makes the D8 root rake from an installed copy of RGC's D8 fuel dozer.
+- `flip_395.py` puts the 352 and 395 on the quick-switch coupler that also flips the bucket; `roof_352.py` gives the 352 its glass roof.
+- `breaker.py`, `dig_page.py`, `cab_backs.py` and `cab_hairs.py` add the hydraulic breakers and the cab's dig display, and close
+  the see-through gaps in the cab. `build_excavators.sh` runs them in order.
+- `forks_988.py` and `highlift_988.py` make the 988's pallet forks and high-lift arms.
 - `fuel_build.py` puts the fuel system in `fuel/` into the machines. `--pack` makes the fuel pack from `fuel/pack.toml`.
   It expects this repo in a folder named `repo`, with `tools/`, `fuel/` and the modding kit beside it.

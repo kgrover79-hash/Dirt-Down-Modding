@@ -4,7 +4,7 @@
 # The item's frame: +x left, +y up, +z forward, the origin in the tractor frame's middle 1.60 m over the ground the
 # tracks stand on. The paving kit (pan, side forms, tamper, vibrators, augers, plow, correcting beam and finishing pan) is
 # its own body hung on a vertical slider, the mould lift: at 0 its pan stands 0.30 m over the track ground, the slab's
-# top; down to -0.35 it paves flush with the ground (digging the base first), up to +0.55 it clears the ground to travel.
+# top; at -0.29 (and down to -0.60) it paves flush with the ground (digging the base first), up to +0.55 it clears the ground to travel.
 #
 # Paving is the step script's, through the mod loader's extended Luau (terrain.dig and terrain.fill with the site's
 # concrete): at the pan's trailing edge the ground is dug down to the slab's base where it stands over it, and
@@ -152,7 +152,7 @@ parent = "hull"
 child = "mould"
 at = [0.000, -0.900, 0.350]
 axis = [0.0, 1.0, 0.0]
-min = -0.35
+min = -0.60          # v43: was -0.35
 max = 0.55
 
 [[ram]]
@@ -928,10 +928,16 @@ pitch = 0.954
 # ---- RGC fuel system (rgc_tanks_patch v2): Refuel, the litres in the tank, and the brake that an empty tank sets ----
 [[control]]
 name = "refuel"
-label = "Refuel / service (hold)"
+label = "Refuel (hold)"
 kind = "hold"
-key = "O"
+key = "F5"
 pad = "Y"
+
+[[control]]
+name = "rgc_service"
+label = "Service (hold)"
+kind = "hold"
+key = "F6"
 
 [[value]]
 name = "fuel_l"

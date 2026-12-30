@@ -1,24 +1,24 @@
 
-local DRUM_B = -1.300                 -- the drum's bottom at drum_lift 0, item frame
-local DRUM_Z = -0.150                  -- the drum's line
+local DRUM_B = -1.300
+local DRUM_Z = -0.150
 local HALF_CUT = 1.900
-local PIVOT = { 0.000, -0.100, 4.350 }   -- the conveyor's slew and raise pivot
+local PIVOT = { 0.000, -0.100, 4.350 }
 local CONV_L = 8.600
 local CONV_P0 = 30.0
-local BEND_S, BEND_R, BEND_DEG = 3.850, 4.000, 16.00   -- v47: the conveyor's curve
-local CHUTE_FROM = { -0.550, 1.400 }   -- v50: the hidden chutes, y and z (see belt)
+local BEND_S, BEND_R, BEND_DEG = 3.850, 4.000, 16.00
+local CHUTE_FROM = { -0.550, 1.400 }
 local CHUTE_TO = { -0.750, 0.700 }
-local BELT_AREA = 0.30                 -- v26: the belt's load cross-section, m2
-local FRONT_X, REAR_X = 1.850, 1.500      -- v63: the crawlers' lines
+local BELT_AREA = 0.30
+local FRONT_X, REAR_X = 1.850, 1.500
 local LEG_UP, LEG_DOWN = 0.25, 0.60
 local FRONT_LOCK, REAR_LOCK = 35, 30
-local steerMode = 1                    -- v65: 1 all four, 2 front, 3 rear, 4 crab
+local steerMode = 1
 
-local CELL = 0.25                      -- the game's ground grid
-local ONE_CELL = 0.13                  -- a dig radius that reaches one cell alone: the exact amount, no soft edge
+local CELL = 0.25
+local ONE_CELL = 0.13
 local DONE_CAP = 3000
-local QUEUE_CAP = 160                  -- cells waiting to be cut at most (about nine drum widths): past it the drum
-local tooFast = 0                      -- seconds left of the SLOW DOWN warning
+local QUEUE_CAP = 160
+local tooFast = 0
 
 local hull = machine.body("hull")
 local drumRam = machine.ram("drum_ram")
@@ -32,7 +32,7 @@ local movingWait = 0
 local intakePaused = false
 local beltStopped = false
 local wasOnBelt = false
-local clearWait = 0          -- v53: seconds the belts still run after B, to empty into the truck
+local clearWait = 0
 local CLEAR_S = 8.0
 local wasTransport = false
 local drumIntake = machine.intake("drum")
@@ -41,26 +41,26 @@ local drumBody = machine.body("drum_unit")
 local banks = { machine.body("bank_a"), machine.body("bank_b") }
 local strikers = { machine.ram("striker_a"), machine.ram("striker_b") }
 local toothBodies = { drumBody, banks[1], banks[2] }
-local spanA, spanB = { 1, -1 }, { 1, -1 }      -- each bar's travel since the last log line, for the log
+local spanA, spanB = { 1, -1 }, { 1, -1 }
 local HARD = { asphalt = true, concrete = true, rock = true, quartz = true, ice = true }
 local LEAVE = 0.03
 local BANDS = {
-    { dz = 0.55, leave = LEAVE, hardOnly = true },    -- ahead of the teeth: hard ground cut to LEAVE over the drum
-    { dz = 0.25, leave = 0, hardOnly = true },        -- under the drum's front and bottom: hard ground cut right down
+    { dz = 0.55, leave = LEAVE, hardOnly = true },
+    { dz = 0.25, leave = 0, hardOnly = true },
     { dz = 0.0, leave = 0, hardOnly = true },
-    { dz = -0.45, leave = 0, hardOnly = true },       -- behind it (v55: left to the teeth too, nothing heaped)
+    { dz = -0.45, leave = 0, hardOnly = true },
 }
-local TRUST_YIELDS = 20     -- yields on a hard material before the script leaves it to the chisels
+local TRUST_YIELDS = 20
 local teethSeen = {}
-local teethCut = { asphalt = true, concrete = true, rock = true, quartz = true, ice = true }  -- v53: the chisels cut it all, so it all goes up the belts
-local teethYields = {}       -- yields seen on each hard material
+local teethCut = { asphalt = true, concrete = true, rock = true, quartz = true, ice = true }
+local teethYields = {}
 local contactWait = 0
-local diagLeft = 6          -- v15: the first cells' ground calls, logged
+local diagLeft = 6
 local datumLogged = false
 
 local done, old, doneCount = {}, {}, 0
 local queue, qHead, qTail = {}, 1, 0
-local held = 0              -- m3 of loose millings waiting for the belt (or the pile)
+local held = 0
 local lastMilledId: number? = nil
 local gravelId: number? = nil
 local milledM3, pouredM3 = 0, 0
@@ -170,13 +170,13 @@ local function sample()
         for i = 0, n do
             local lx = -HALF_CUT + 0.05 + (2 * HALF_CUT - 0.1) * i / n
             local x, _, z = toWorld(lx, ly, DRUM_Z + band.dz)
-            local y = midY + band.leave            -- v61: the drum itself stands at the held grade
+            local y = midY + band.leave
             local ix, iz = math.floor(x / CELL), math.floor(z / CELL)
             local key = (ix * 1000003 + iz) * 4 + b
             local prev = done[key] or old[key]
-            if prev == nil or y < prev - 0.01 then     -- new, or the drum has gone deeper since
+            if prev == nil or y < prev - 0.01 then
                 if qTail - qHead + 1 >= QUEUE_CAP then
-                    tooFast = 1.0      -- left uncut, so the drum still takes it if the machine is held back over it
+                    tooFast = 1.0
                     return
                 end
                 done[key] = y
@@ -316,7 +316,7 @@ local function openSlot(dt: number)
 end
 
 local BELT_MIN, BELT_MAX, BELT_RATE = 0.5, 10.0, 2.0
-local takenM3 = 0           -- m3 the belt took since the last log line, and its waiting count
+local takenM3 = 0
 local lastWaiting = 0
 local beltSet: number? = nil
 local function beltSpeed(): number
@@ -435,19 +435,19 @@ function pulse(dt: number, active: boolean)
 end
 end
 
-local pitchF: number? = nil       -- v23: the pitch averaged over about half a second, so a bounce is not a lift
+local pitchF: number? = nil
 local feedState = "driver"
 local feedPeakLoad, feedPeakNose = 0, 0
-local bounceMax = 0             -- v24: the hull's fastest up or down speed since the last log line
+local bounceMax = 0
 local cutDepth: number? = nil
 local feedDrum
-local rollF: number? = nil        -- the hull's lean, smoothed, above zero: the left side is high
+local rollF: number? = nil
 local level = { raise = 0, height = nil :: number?, rear = 0, tilt = 0, front = 0, ahead = 0, nose = 0, slope = nil :: number?, run = 0, lastY = nil :: number?, full = false, pitch = nil :: number?, lean = nil :: number?, state = "home" }
 do
-local LIFT_SLOW, LIFT_STOP, LIFT_RAISE = 0.3, 0.6, 1.2       -- degrees of nose-up over the baseline
+local LIFT_SLOW, LIFT_STOP, LIFT_RAISE = 0.3, 0.6, 1.2
 local pitchBase: number? = nil
 local depthShowWait = 0
-local DEPTH_MAX, DEPTH_RATE = 0.35, 0.05     -- m, m/s while Up / Down is held
+local DEPTH_MAX, DEPTH_RATE = 0.35, 0.05
 local function hullPitch(): number
     local f = hull:forward()
     return math.deg(math.asin(math.clamp(f.y, -1, 1)))
@@ -504,14 +504,14 @@ function grade.follow(dt: number, cutMode: boolean)
         grade.lean = rollF or 0
         grade.y = lockY + datum
     else
-        if grade.err ~= nil and cutMode then cutDepth = math.clamp(-lift, 0, DEPTH_MAX) end     -- the drum stays where it stands
+        if grade.err ~= nil and cutMode then cutDepth = math.clamp(-lift, 0, DEPTH_MAX) end
         grade.err, grade.lean = nil, nil
         grade.smooth, grade.deep, grade.steep = 0, 0, 0
     end
     grade.lamp:set(if grade.err ~= nil then 1 else 0)
     if grade.err == nil then return end
     grade.smooth += ((grade.err :: number) - grade.smooth) * math.min(1, dt / 0.05)
-    grade.short = -DEPTH_MAX - (lift + grade.smooth)          -- above zero: the grade lies this much under the drum's reach
+    grade.short = -DEPTH_MAX - (lift + grade.smooth)
     grade.deep = if cutMode and grade.short > 0.01 then grade.deep + dt else 0
     if grade.deep > 1 then
         grade.warn("deep", string.format("Grade is %.2f m under the drum's reach: take another pass", grade.short))
@@ -521,8 +521,8 @@ function grade.follow(dt: number, cutMode: boolean)
         grade.warn("steep", string.format("Can't lean to the side slope: %.1f degrees off", math.abs(grade.lean :: number)))
     end
 end
-local DRUM_RATE = 0.20                          -- m/s, the drum ram's
-local GROUND_LIFT = 0.02                      -- the drum's joint below this is in the ground: feed slowly
+local DRUM_RATE = 0.20
+local GROUND_LIFT = 0.02
 local FEED_SHARE, FEED_SHARE_DEEP = 0.25, 0.15
 local function groundPitch(): number?
     if not hasTerrain then return nil end
@@ -582,11 +582,11 @@ function feedDrum(dt: number, cutMode: boolean)
     local load = machine.joint_load("drum_lift")
     feedPeakLoad = math.max(feedPeakLoad, load)
     feedPeakNose = math.max(feedPeakNose, nose)
-    local err = -(cutDepth :: number) - lift        -- below zero: the drum is above its depth
+    local err = -(cutDepth :: number) - lift
     local band = 0.02
     if grade.err ~= nil then
         err = math.clamp(lift + grade.smooth, -DEPTH_MAX, 0.30) - lift
-        band = 0.03                                 -- softer: the held grade moves with the machine's bounce
+        band = 0.03
     end
     local along = if grade.err ~= nil then level.raise / DRUM_RATE else 0
     if err / band - along >= 0 then
@@ -620,10 +620,10 @@ end
 local levelLegs
 do
 local legs = { machine.value("leg_fl"), machine.value("leg_fr"), machine.value("leg_rl"), machine.value("leg_rr") }
-local PITCH_GAIN, PITCH_BAND, PITCH_MOST = 0.12, 0.05, 0.20       -- m/s a degree, degrees left alone, m/s (v66: twice v63's)
-local noseF: number? = nil       -- v66: the pitch smoothed over 0.2 s, for the legs alone (pitchF takes 0.5)
-local LEAN_GAIN, LEAN_BAND, LEAN_MOST = 0.078, 0.05, 0.15         -- (2.5 a second: 0.031 m of half difference a degree)
-local SHARE_GAIN, SHARE_BAND = 0.16, 0.04          -- v65: 0.08 fell behind on the user's ground
+local PITCH_GAIN, PITCH_BAND, PITCH_MOST = 0.12, 0.05, 0.20
+local noseF: number? = nil
+local LEAN_GAIN, LEAN_BAND, LEAN_MOST = 0.078, 0.05, 0.15
+local SHARE_GAIN, SHARE_BAND = 0.16, 0.04
 local HOME = 0.05
 local leanF = 0
 local known = false
@@ -644,7 +644,7 @@ local function followSlope(dt: number)
     end
 end
 function levelLegs(dt: number, cutMode: boolean)
-    if not known then       -- a loaded machine's legs stand where they stood
+    if not known then
         known = true
         local at = {}
         for i, v in legs do
@@ -670,19 +670,19 @@ function levelLegs(dt: number, cutMode: boolean)
         local pitch = noseF :: number
         if level.pitch == nil then level.pitch = pitch end
         followSlope(dt)
-        local nose = pitch - (level.pitch :: number)            -- above zero: the nose is up, the rear is low
+        local nose = pitch - (level.pitch :: number)
         if math.abs(nose) > PITCH_BAND then
             level.nose -= math.clamp(nose * PITCH_GAIN, -PITCH_MOST, PITCH_MOST) * dt
         end
         if level.lean == nil then level.lean = rollF end
-        local err = (rollF :: number) - (level.lean :: number)       -- above zero: the left side has come up
+        local err = (rollF :: number) - (level.lean :: number)
         if grade.lean ~= nil then
             leanF += ((grade.lean :: number) - leanF) * (if grade.engaged then math.min(1, dt / 0.1) else 1)
             err, level.lean = leanF, nil
         else
             leanF = 0
         end
-        local most = (LEG_UP + LEG_DOWN) / 2 - 0.005        -- v65: a pair makes room by going down or up as a whole
+        local most = (LEG_UP + LEG_DOWN) / 2 - 0.005
         if math.abs(err) > LEAN_BAND then
             local by = math.clamp(err * LEAN_GAIN, -LEAN_MOST, LEAN_MOST) * dt
             level.full = math.abs(level.tilt + by) > most
@@ -712,17 +712,17 @@ function levelLegs(dt: number, cutMode: boolean)
 end
 end
 
-local speedCap: number? = nil         -- v36: the travel speed the cut is held to so the drum takes no more than intake_max
+local speedCap: number? = nil
 local drive
 do
 local pedal = machine.value("pedal")
 local RANGE_SPEEDS = { 0.22, 0.66, 2.2, 10.0 }
 local RANGE_NAMES = { "1: 13 m/min, milling", "2: 40 m/min", "3: 8 km/h", "4: 36 km/h, transport" }
 local hold, revs = machine.value("hold_brake"), machine.value("revs")
-local FULL_SPEED = 0.9                             -- m/s up to which the engine can give the whole push
-local SPEED_UP, SLOW_DOWN = 1.5, 2.5               -- m/s2
-local BACK_MOST = 0.35                             -- the share of the push it holds back with
-local led = 0                                      -- the speed asked of the machine this moment
+local FULL_SPEED = 0.9
+local SPEED_UP, SLOW_DOWN = 1.5, 2.5
+local BACK_MOST = 0.35
+local led = 0
 local standing = true
 local driveI = 0
 local lastRange = 0
@@ -806,7 +806,7 @@ function drive(dt: number)
             speedCap = cap
         end
         capWait -= dt
-        if math.abs(cap - capLogged) > 0.05 and capWait <= 0 then      -- v63: every 20 s at most
+        if math.abs(cap - capLogged) > 0.05 and capWait <= 0 then
             capLogged, capWait = cap, 20
             log(string.format("cut speed held to %.0f m/min: %.2f m deep, belt %.1f m/s, belt_fill %.2f", cap * 60, depth, beltSpeed(), tune.belt_fill))
         end
@@ -827,7 +827,7 @@ function step(dt)
     local host = loader == nil or loader.is_host == nil or loader.is_host()
     if hasTerrain then calibrate() end
     grade.follow(dt, on and not transport)
-    local cutTop = if grade.err ~= nil then 0.20 else 0.05      -- v61: on a held grade the drum also shaves humps over the wheels' ground
+    local cutTop = if grade.err ~= nil then 0.20 else 0.05
 
     if on and not wasOn then
         if not hasTerrain then
@@ -862,9 +862,9 @@ function step(dt)
         elseif beltStopped then beltStopped = false
         else beltStopped = true; clearWait = CLEAR_S end
     end
-    if on and not wasOnBelt then beltStopped = false; clearWait = 0 end      -- the drum going down starts the conveyor
+    if on and not wasOnBelt then beltStopped = false; clearWait = 0 end
     wasOnBelt = on
-    if transport and not wasTransport then clearWait = CLEAR_S end          -- into transport: empty the belts first
+    if transport and not wasTransport then clearWait = CLEAR_S end
     wasTransport = transport
     clearWait = math.max(0, clearWait - dt)
     local clearing = clearWait > 0
@@ -879,7 +879,7 @@ function step(dt)
     local beltRuns = machine.running() and ((not transport and not beltStopped) or clearing)
     local beltShare = if beltRuns then math.clamp(beltSpeed() / 10, 0, 1) else 0
     loadBelt:run(beltShare)
-    primaryBelt:run(beltShare)          -- v46: both belts together, the transfer taking all it can while they run
+    primaryBelt:run(beltShare)
     transferIntake:run(if beltShare > 0 then 1 else 0)
     if machine.forward_speed() > 0.03 then movingWait = 1.0 else movingWait = math.max(0, movingWait - dt) end
     intakePaused = cutting and movingWait <= 0
@@ -976,7 +976,101 @@ function step(dt)
     end
 end
 
-function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
+function rgc_shared()
+    local wait, mine, ask, quiet, last, tell = 0, false, 0, 0, 0, 0
+    local seen: any = {}
+    local function try(f, ...): (any, any)
+        local ok, a, b = pcall(f, ...)
+        if ok then return a, b end
+        return nil, nil
+    end
+    local function num(n: string): number
+        return tonumber((try(function() return (machine :: any)[n]() end))) or 0
+    end
+    local asks = 0
+    function rgc_held(dt, b, held, svc, fuel, read): (any, any)
+        local w: any, r: any = world, rgc_diagnostics
+        if loader == nil or w == nil or w.nearest == nil then return held, svc end
+        local taken = machine.occupied()
+        wait -= dt
+        if wait <= 0 then
+            wait = 0.25
+            local c = try(loader.controlled)
+            mine = false
+            if taken and type(c) == "string" then
+                local t, d = try(w.nearest, b:position(), c)
+                mine = t ~= nil and d ~= nil and d <= 10 and t.name == c
+            end
+            for _, part in { "rgc_fuel_truck", "asp_rgc_fuel" } do
+                local t, d = try(w.nearest, b:position(), part)
+                local name = if t ~= nil and d ~= nil and d <= 18 then t.name else nil
+                local said = if name ~= nil and store ~= nil then tostring((try(store.get, "rgc_fuel", "ask/" .. name))) else ""
+                local was = seen[part]
+                seen[part] = if name ~= nil then { name, said } else nil
+                if name ~= nil and was ~= nil and was[1] == name and was[2] ~= said then
+                    local kind, who = string.match(said, "|([fs])|(.+)$")
+                    if who ~= nil then
+                        local t2, d2 = try(w.nearest, b:position(), who)
+                        if t2 ~= nil and t2.name == who and d2 <= 10 then
+                            if kind == "f" then ask, quiet = 300, 0 else asks = (tune.service_s or 8) + 5 end
+                        end
+                    end
+                end
+            end
+        end
+        quiet = if fuel > last + 0.0001 then 0 else quiet + dt
+        if ask > 0 then
+            ask -= dt
+            if quiet > 4 then ask = 0 end
+        end
+        if asks > 0 and quiet > 0.2 then asks -= dt end
+        if math.abs(machine.speed()) > 0.5 then ask, asks = 0, 0 end
+        last = fuel
+        if mine then
+            if not held and (try(loader.key_held, "rgc_diagnostics", "fuel key") == true or r ~= nil and r.held ~= nil and try(r.held) == true) then held = true end
+            if not svc and (try(loader.key_held, "rgc_diagnostics", "service key") == true or r ~= nil and r.held_service ~= nil and try(r.held_service) == true) then svc = true end
+            tell -= dt
+            if tell <= 0 and read ~= nil and r ~= nil and r.machine ~= nil then
+                tell = 0.1
+                local f = read()
+                pcall(r.machine, string.format("%s|%s|%d|%.1f|%.0f|%.2f|%.0f|%.1f|%d|%d|%.1f|%.1f|%.1f|%.0f|%.0f|%d|%.3f|%.0f|%.3f", f[1], f[2], f[3], fuel, tune.tank_l,
+                    f[4], f[7], f[5], f[6] % 10, if f[6] >= 10 then 1 else 0, f[8], f[9], f[10], f[11], f[12], if machine.running() then 1 else 0, num("load"), num("rpm"), num("pump_load")))
+            end
+        end
+        return held or ask > 0, svc or asks > 0
+    end
+    local kt, kn, kf, ku = 0.4, nil, nil, nil
+    function rgc_back(dt, b, f, u): (any, any)
+        kt -= dt
+        if kt > 0 or world == nil or store == nil or store.get == nil then return nil, nil end
+        kt = if f == nil or kn == nil then 0.2 else 2
+        if kn == nil then
+            local t, d = try((world :: any).nearest, b:position())
+            if t == nil or d == nil or d > 6 or string.find(t.name, "walker", 1, true) then return nil, nil end
+            kn = t.name
+        end
+        if f == nil then
+            local x, y = string.match(tostring((try(store.get, "rgc_fuel", "back/" .. kn))), "^(%S+) (%S+)$")
+            return tonumber(x), tonumber(y)
+        end
+        if u ~= 0 and (kf == nil or math.abs(f - kf) >= 0.1 or u ~= ku) then
+            kf, ku = f, u
+            pcall(store.set, "rgc_fuel", "back/" .. kn, string.format("%.1f %.3f", f, u))
+        end
+        return nil, nil
+    end
+    function rgc_read()
+        local v = machine.value("upkeep"):get()
+        local size = math.abs(v)
+        local a = math.floor(size / 10 + 0.0005)
+        local at, rest = if v < 0 then a + 100 else a, size - a * 10 - 0.25
+        local h, w, k = (at % 50) / 49 * tune.service_h * 2, math.clamp(rest / 0.09, 0, 100), at // 50 + (if rest >= 9.1 then 10 else 0)
+        return { "Cold Planer", "Drum teeth", if true then 1 else 0, h, w, k, tune.service_h, tune.idle_lph, tune.full_lph, tune.burn_x, tune.service_price, tune.parts_price }
+    end
+end
+rgc_shared()
+
+function rgcFuelSystem()
     local UNIT = 1
     local tankRaw = machine.value("fuel_l")
     local tankValue = {}
@@ -1008,7 +1102,8 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
     function start(how)
         if start_before ~= nil then start_before(how) end
         if how ~= "load" and how ~= "taken" then
-            l = if how == "stood" then tune.tank_l * 0.1 else tune.tank_l
+            l = tune.tank_l
+            rgc_stood = if how == "stood" then 3 else nil
             value:set(l :: number)
         end
     end
@@ -1026,7 +1121,7 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
         end
         near = false
         if TRUCKS then
-            local _, beside, name = within("rgc_fuel_truck", 10)
+            local _, beside, name = within("rgc_fuel_truck", 12)
             if beside then
                 local ok, has = pcall(function() return store.get("rgc_fuel", "truck/" .. tostring(name) .. "/l") end)
                 local has_l = if ok then tonumber(has) else nil
@@ -1034,7 +1129,7 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
             end
         end
         if not near then
-            local any, beside = within("asp_rgc_fuel", 12)
+            local any, beside = within("asp_rgc_fuel", 16)
             near = beside
         end
         return near
@@ -1060,7 +1155,7 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
         if loader ~= nil and loader.rgc_note ~= nil then pcall(loader.rgc_note, text, grade, 7, "RGC SERVICE") else machine.toast(string.sub(text, 1, 60)) end
     end
     local pm, heat, hot, speed_was = 0, 60, false, 0
-    local POWER = true      -- a failed turbo drags the drive's brake; false: only hoses blow
+    local POWER = true
     local broken, drag, roll = false, 0, 0
     local PM = { [0] = "PM1", "PM2", "PM1", "PM4" }
     local PM_X = { [0] = 1, 1.6, 1, 2.5 }
@@ -1120,7 +1215,7 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
             if station then return "workshop" end
         end
         for _, t in { "rgc_fuel_truck", "service_truck" } do
-            local _, beside = by(t, 10)
+            local _, beside = by(t, 12)
             if beside then return "truck" end
         end
         return ""
@@ -1173,13 +1268,13 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
         local offer = if want_h and want_w then "both" elseif want_h then "service" elseif want_w then "parts" else ""
         if offer ~= offered and offer ~= "" and still and seated then
             local cost = (if want_h then math.floor(tune.service_price * PM_X[pm] + 0.5) else 0) + (if want_w then math.floor(tune.parts_price * w / 100 + 0.5) else 0)
-            note(string.format("%shold Refuel: %s, $%d", if native then "Engine off, " else "Stop and ", if broken then "repair it" elseif offer == "both" then PM[pm] .. " service and new " .. string.lower(PART) elseif offer == "parts" then "new " .. string.lower(PART) else PM[pm] .. " service", cost), 1)
+            note(string.format("%shold F6: %s, $%d", "Stop and ", if broken then "repair it" elseif offer == "both" then PM[pm] .. " service and new " .. string.lower(PART) elseif offer == "parts" then "new " .. string.lower(PART) else PM[pm] .. " service", cost), 1)
             offered = offer
         elseif offer == "" then
             offered = ""
         end
-        if offer ~= "" and still and held and not filling and (not engine or not native) then
-            if shold == 0 then note(string.format("Servicing... keep holding Refuel (%.0f s)", tune.service_s), 0) end
+        if offer ~= "" and still and held and not filling then
+            if shold == 0 then note(string.format("Servicing... keep holding F6 (%.0f s)", tune.service_s), 0) end
             shold += dt
             if shold >= tune.service_s then
                 shold = 0
@@ -1199,6 +1294,19 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
     local before = step
     function step(dt)
         before(dt)
+        local back = rgc_stood ~= nil
+        if back then
+            rgc_stood -= dt
+            local f, u = rgc_back(dt, body)
+            if f ~= nil then
+                l, hours, rgc_stood = math.clamp(f, tune.tank_l * 0.05, tune.tank_l), nil, nil
+                up:set(u)
+            elseif rgc_stood <= 0 then
+                l, rgc_stood = tune.tank_l * 0.1, nil
+            end
+        elseif l ~= nil then
+            rgc_back(dt, body, l, up:get())
+        end
         if l == nil then
             local kept = value:get()
             l = if kept < 0.25 then tune.tank_l elseif kept <= 0.51 then 0 else kept
@@ -1209,22 +1317,22 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
             fuel = math.max(0, fuel - (tune.idle_lph + (tune.full_lph - tune.idle_lph) * work() + extra) * tune.burn_x * dt / 3600)
         end
 
-        local held = refuel_held(engine)
+        local held, svc_held = rgc_held(dt, body, refuel_held(engine), machine.occupied() and machine.lever("rgc_service") > 0.5, fuel, rgc_read)
         local pumps = at_pumps(dt)
         local still = math.abs(machine.speed()) < 0.5
-        if held and not held_was then
-            if fuel >= tank then machine.toast("Tank full")
+        if held and not held_was and machine.occupied() then
+            if fuel >= tank - 1 then machine.toast("Tank full")
             elseif not still then machine.toast("Stop to refuel")
             elseif not pumps and not stalled then machine.toast("Drive to the RGC fuel tanks or pumps to refuel") end
         end
         held_was = held
-        local filling = held and pumps and still and fuel < tank
+        local filling = held and pumps and still and fuel < (if filling_was then tank else tank - 1)
         if filling then
             fuel = math.min(tank, fuel + tune.refuel_lps * dt)
             if fuel >= tank then machine.toast("Tank full") end
         end
-        if filling_was and not filling then log(string.format("refuelled to %.1f L", fuel)) end
-        filling_was = filling
+        if filling_was and not filling or filling and fuel >= tank then log(string.format("refuelled to %.1f L", fuel)) end
+        filling_was = filling and fuel < tank
 
         if stalled and held and not pumps and not can_done then
             can_s += dt
@@ -1255,14 +1363,14 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
         end
 
         lock:set(math.max(if locked then 1 else drag, machine.lever("brake")))
-        if locked then              -- no drive and no milling on an empty tank
+        if locked then
             pedal:set(0)
             if machine.lever("mill") > 0.5 then machine.release("mill") end
         end
         local p = 100 * fuel / tank
         if fuel <= 0 and warned > 0 then
             warned = 0
-            machine.toast(if native then "Out of fuel: stalled. Hold Refuel for the jerry can" else "Out of fuel: fill it at the RGC fuel tanks")
+            machine.toast(if native then "Out of fuel: stalled. Hold F5 for the jerry can" else "Out of fuel: fill it at the RGC fuel tanks")
         elseif p > 0 and p <= 10 and warned > 10 then
             warned = 10
             machine.toast("Fuel 10%: refuel soon")
@@ -1277,7 +1385,7 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
             log_wait = 30
             log(string.format("%.1f of %d L, engine %s", fuel, tank, if engine then "on" else "off"))
         end
-        upkeep(dt, engine, held, still, filling)
+        if not back then upkeep(dt, engine, svc_held, still, filling) end
         if broken and not (POWER and pm % 2 == 1) then for _, r in rams do r:ask(0, 1) end end
         l = fuel
         value:set(math.max(fuel, 0.5))

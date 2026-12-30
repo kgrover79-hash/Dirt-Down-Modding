@@ -1,0 +1,21 @@
+format = 2
+id = "bigdig395"
+name = "Big Dig 395"
+author = "Model by Roughneck Modding Crew, with permission; Big Dig rig"
+version = 51
+
+[[item]]
+id = "bigdig395"
+file = "bigdig395.toml"
+
+[[item]]
+id = "bigdig395_mass"
+file = "bigdig395_mass.toml"
+
+[[item]]
+id = "bigdig395_gp_bucket"
+file = "bd395_gp_bucket.toml"
+
+[[item]]
+id = "bigdig395_mass_bucket"
+file = "bd395_mass_bucket.toml"

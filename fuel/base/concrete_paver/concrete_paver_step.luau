@@ -47,7 +47,7 @@
 local PAN_Y = -1.30                                  -- the pan's underside at rest, item frame
 local LAY_Z = -0.25                                  -- the pan's trailing edge
 local CUT_Z = 2.05                                   -- the spreader plow
-local LIFT_MIN = -0.35                               -- the mould lift's lowest (concrete_paver.toml)
+local LIFT_MIN = -0.60                               -- the mould lift's lowest (concrete_paver.toml)
 local PAVE_LIFT = 0.24                               -- the highest the mould paves from (paving stops at 0.25)
 local MILESTONE_M = 25                               -- a toast every this many metres of slab
 local JOINT_DELAY = 180                              -- ticks after the pan passes before a joint is cut (~3 s)
@@ -249,20 +249,49 @@ function kit.findSlab(dt: number)
         side = -side
         found, h = edge(side)
     end
+    -- v43: all of it on old slab: there is nothing to widen here. A patch crossed while paving is let pass for 4 s
+    local all = found
+    if all then
+        for k = -3, 3 do
+            if not kit.slabAt(k * 1.13, 1.0) then all = false break end
+        end
+    end
+    kit.fullFor = if all then (kit.fullFor or 0) + 0.2 else 0
+    if all and (kit.full or kit.fullFor > (if kit.side ~= 0 and kit.wasOn then 4 else 0.5)) then
+        kit.side = 0
+        kit.fullTurn = if kit.fullTurn == 1 then -1 else 1
+        local ends = kit.fullEnds or {}
+        kit.fullEnds = ends
+        local s, off = kit.fullTurn, false
+        for k = 0, 20 do
+            if not kit.slabAt(s * (3.9 + k * 0.5), 1.0) then
+                ends[s], off = k * 0.5 + 5.3, true
+                break
+            end
+        end
+        if not off then ends[s] = 99 end
+        local l, r = ends[1] or 99, ends[-1] or 99
+        kit.full = if ends[1] == nil or ends[-1] == nil then "Pan all on old slab"
+            elseif math.min(l, r) > 90 then "Pan all on old slab: drive to its edge to widen"
+            else string.format("Pan all on old slab: steer %s %.1f m to widen", if l <= r then "left" else "right", math.min(l, r))
+        if machine.occupied() and ends[1] ~= nil and ends[-1] ~= nil then warnEvery("full", 12, kit.full) end
+        return
+    end
+    if not all then kit.full, kit.fullEnds = nil, nil end
     if not found then
         kit.side = 0
         return
     end
     local _, y, _ = toWorld(side * 3.2, panY(), 1.0)
     kit.err = h - y
-    if side ~= kit.side then
+    local old = 0.8
+    while old < 7 do
+        if not kit.slabAt(side * (3.6 - old), 1.0) then break end
+        old += 0.4
+    end
+    kit.new = math.max(0, 7.3 - old)
+    if side ~= kit.side and not all then
         kit.side = side
-        local old = 0.8
-        while old < 7 do
-            if not kit.slabAt(side * (3.6 - old), 1.0) then break end
-            old += 0.4
-        end
-        kit.new = math.max(0, 7.3 - old)
         machine.toast(string.format("Widening: old slab on the %s, about %.1f m new", side > 0 and "left" or "right", kit.new))
         log(string.format("widening: old slab %s, height %.3f, about %.2f m new", side > 0 and "left" or "right", h, kit.new))
     end
@@ -278,7 +307,7 @@ function kit.follow(dt: number, transport: boolean): number?
         kit.hold:let_go()
         kit.engaged = false
     end
-    if kit.widen and hasTerrain then kit.findSlab(dt) else kit.side = 0 end
+    if kit.widen and hasTerrain then kit.findSlab(dt) else kit.side, kit.full, kit.fullEnds, kit.fullFor = 0, nil, nil, 0 end
     local mode, slope = 0, 0
     if kit.widen then
         mode = 2
@@ -581,7 +610,7 @@ function kit.travel(dt: number, paveOn: boolean, laying: boolean, estop: boolean
     elseif laying and range == 4 then stop = "range 4 is too fast to pave"
     elseif kit.ended then stop = "slab finished"
     elseif kit.none then stop = kit.why
-    elseif kit.lost > 0.6 then stop = "no old slab under the pan" end
+    elseif kit.lost > 0.6 then stop = if kit.full then "pan all on old slab" else "no old slab under the pan" end
     local pressed = machine.occupied() and machine.pressed("cruise")
     if kit.cruise and (pressed or stop ~= nil) then
         kit.cruise = false
@@ -670,7 +699,7 @@ function kit.pins(dt: number, paveOn: boolean)
             pcall(loader.marker, id, nil)
         else
             local x, y, z = toWorld(s * 1.65, panY(), 5.3)
-            local text = "Old slab's edge here"
+            local text = kit.full or "Old slab's edge here"
             if side == s then
                 local v = lap[s]
                 if v == nil then
@@ -700,8 +729,8 @@ end
 local function autoGrade(lift: number, rise: number?)
     if rise ~= nil then
         local want = lift + rise
-        if want < LIFT_MIN - 0.02 or want > PAVE_LIFT then
-            warnEvery("reach", 8, string.format("%s out of the mould's reach (%+.2f m)", if kit.widen then "Old slab" else "Grade", rise))
+        if not kit.widen and (want < LIFT_MIN - 0.02 or want > PAVE_LIFT) then      -- widening, the slab is level with the old one anyway
+            warnEvery("reach", 8, string.format("Grade out of the mould's reach (%+.2f m)", rise))
         end
         local go = math.clamp(rise, LIFT_MIN - lift, PAVE_LIFT - lift)
         if math.abs(go) > 0.005 then mouldRam:ask(math.clamp(go / 0.06, -1, 1), 1) end
@@ -878,7 +907,7 @@ function step(dt)
     local paving = laying and not transport and machine.running() and speed > 0.01 and lift < 0.25
     if paving and paveOn and kit.widen and kit.side == 0 then
         paving = false          -- the host's game pours nothing without the old slab to go by
-        warnEvery("noslab", 6, "Widen: no old slab under either side, not pouring")
+        if not kit.full then warnEvery("noslab", 6, "Widen: no old slab under either side, not pouring") end
     end
     if laying and not wasPaving then
         kit.bare, kit.none = 0, false

@@ -1,7 +1,7 @@
 -- Experimental visual Z-bar linkage. No physics bodies or joint limits changed.
-local SZ,SY=3.47000000,0.76000000
-local KZ,KY=4.45000000,-0.17000000
-local BZ,BY=4.57000000,-0.56000000
+local SZ,SY=4.01425292,0.68374649
+local KZ,KY=5.07978853,-0.17000000
+local BZ,BY=5.19978853,-0.56000000
 local L,M=1.12294256,1.26019840
 local REST=-1.81361517
 local BRANCH=-1

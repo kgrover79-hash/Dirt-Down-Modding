@@ -150,6 +150,82 @@ local function pumps(dt: number, boom: number, stick: number, bucket: number, sw
     pumpF.swing = 1.0   -- its own pump
 end
 
+-- ======================================================================
+-- Grade hold on hook-on tools (tools/flip_395.py). The game's excavator servo works only on an S70 coupler, so this is
+-- ours: while Hold grade is on, the boom keeps the tool's lip on the held surface and the bucket ram keeps the tool's
+-- angle, the operator working the stick and the swing. The boom cancels what the stick really does, not what its lever
+-- asks, and the stick is slowed to what the boom can follow. The bucket lever trims the angle, the boom lever lets go.
+-- ======================================================================
+local curlMost = 180.0     -- deg the bucket may curl in to: less while the flip turns or faces a tool forward, so it clears the stick
+local gradeStep: any = nil
+do
+    local GAIN = 4.0          -- m/s the lip is brought back at for each metre off the surface
+    local MOST = 0.6          -- m/s, the most of it
+    local RELEASE = 0.2       -- boom lever past this lets the hold go; the bucket lever past it trims
+    local KEEP = 4.0          -- deg/s for each degree the tool's angle is off
+    local SOFT = 0.6          -- s the stick eases in over: slower than without the hold, so the boom keeps up with it
+    local ROOM = 0.7          -- the share of the boom's speed the stick may use up
+    local LB, LS = 8.384285, 3.81459     -- boom pin to stick pin, stick pin to bucket pin
+    local house = machine.body("house")
+    local on, armed, angle, press, stuck = false, false, 0.0, 1.0, 0.0
+
+    gradeStep = function(dt: number): boolean
+        if not hold or not hold:engaged() then on = false return false end
+        local boom, stick, bucket = arm[1].ram, arm[2].ram, arm[3].ram
+        local b, s, k = machine.joint("boom_joint"), machine.joint("stick_joint"), machine.joint("bucket_joint")
+        if not on then on, armed, angle, press, stuck = true, false, b - s - k, 1.0, 0.0 end
+        local lift, tilt = machine.lever("lift"), machine.lever("tilt")
+        if math.abs(lift) <= RELEASE then armed = true
+        elseif armed then hold:let_go() on = false return false end
+
+        -- how far ahead of the boom's and the stick's pins the bucket pin stands, level whatever the machine leans
+        local lean = math.atan2(house:forward().y, house:up().y)
+        local zs = LS * math.cos(math.rad(b - s) + lean)
+        local zb = math.max(2.0, LB * math.cos(math.rad(b) + lean) + zs)
+
+        -- the stick: the lever's, slowed to what the boom can cancel, and stopped at its out-stop as without the hold
+        local want = math.clamp(machine.lever("reach"), -1, 1)
+        arm[2].v += (want - arm[2].v) * math.min(1, dt / SOFT)
+        if want == 0 and math.abs(arm[2].v) < 0.01 then arm[2].v = 0 end
+        arm[2].v = math.max(arm[2].v, -math.clamp((s - STICK_OUT) / 6, 0, 1))
+        local most = ROOM * boom:rate() * zb / math.max(0.5, math.abs(zs)) / stick:rate()
+        local sAsk = math.clamp(arm[2].v * pumpF.stick, -most, most)
+
+        -- the boom: back to the surface, plus what cancels the stick's own rise or fall
+        local err = hold:error()
+        local up = math.clamp(GAIN * err, -MOST, MOST) + math.rad(machine.joint_speed("stick_joint")) * zs
+        local bAsk = math.clamp(math.deg(up / zb) / boom:rate(), -1, 1)
+        -- pressing on ground it cannot cut: ease off rather than lift the machine
+        if err < -0.01 and bAsk < -0.02 and machine.cut_force() > 0
+            and machine.joint_speed("boom_joint") > 0.25 * bAsk * boom:rate() then
+            stuck += dt
+            if stuck > 0.15 then press = math.max(0, press - 4 * dt) end
+        else
+            stuck = 0
+            press = math.min(1, press + 1.5 * dt)
+        end
+        if bAsk < 0 then bAsk *= press end
+
+        -- the bucket: the tool's angle kept, or trimmed by its lever
+        local kAsk
+        if math.abs(tilt) > RELEASE then
+            kAsk = tilt
+            angle = b - s - k
+        else
+            local turn = machine.joint_speed("boom_joint") - machine.joint_speed("stick_joint")
+            kAsk = math.clamp((turn + KEEP * (b - s - k - angle)) / bucket:rate(), -1, 1)
+        end
+        if curlMost < 120 then kAsk = math.min(kAsk, math.clamp((curlMost - k) / 6, 0, 1)) end
+        arm[1].v, arm[3].v = 0, 0
+        pumps(dt, bAsk, sAsk, kAsk, slewAsk)
+        boom:ask(bAsk, 1)
+        stick:ask(sAsk)
+        bucket:ask(kAsk, 1)
+        if slewRam then slewRam:ask(slewAsk) end
+        return true
+    end
+end
+
 local function arm_step(dt: number)
     if arm == nil then
         arm = {}
@@ -162,15 +238,7 @@ local function arm_step(dt: number)
         hold = if ok then h else false
     end
     if not arm then return end
-    -- v42: the grade hold is the game's excavator servo now ([[grade_hold]] servo, keeps): while it holds, the
-    -- script asks none of the boom, stick and bucket rams (an ask of one takes the servo's place), and the servo
-    -- itself lets go when the Boom lever passes its release
-    if hold and hold:engaged() then
-        lastErr = nil
-        for _, c in arm do c.v = 0 end
-        if slewRam then slewRam:ask(slewAsk) end
-        return
-    end
+    if gradeStep(dt) then return end
     local grading = false
     if not grading then lastErr = nil end
     local k = math.min(1, dt / EASE_S)
@@ -193,6 +261,7 @@ local function arm_step(dt: number)
         end
     end
     -- the two pumps share their flow out (above), then every ram is asked its share
+    if curlMost < 120 then arm[3].v = math.min(arm[3].v, math.clamp((curlMost - machine.joint("bucket_joint")) / 6, 0, 1)) end
     pumps(dt, arm[1].v, arm[2].v, arm[3].v, slewAsk)
     if grading then arm[1].ram:ask(arm[1].v * pumpF.boom, 1) else arm[1].ram:ask(arm[1].v * pumpF.boom) end
     arm[2].ram:ask(arm[2].v * pumpF.stick)
@@ -245,6 +314,7 @@ local FP_PUSH = 1.6       -- or once it pushes over this share of it (the load r
 local FP_SINK = 1.5       -- touching and floating, meter again only if it sinks this much faster than asked
 local fpAir: number? = nil -- the cylinder's load while lowering in the air: the arm's own weight
 local fpMeterT = 0.0
+local fpOff, fpDown = 0.0, false   -- how long the load has been off its air load; the ground has the arm
 local fpCHold, fpCT, fpCRef: number? = true, 0.0, nil   -- float, lever centred: held, its time, its load
 local fpStep = step
 function step(dt)
@@ -277,15 +347,16 @@ function step(dt)
         if fpMeter then
             fpMeterT += dt
             -- the load reads the last tick's, so skip the metering's first moments, which still read the float
-            if not touching and fpMeterT > 0.1 then
+            local off = fpAir ~= nil and fpAir > 0.001 and (load < FP_GROUND * fpAir or load > FP_PUSH * fpAir)
+            if not touching and fpMeterT > 0.1 and not off then
                 fpAir = if fpAir then fpAir + (load - fpAir) * math.min(1, dt * 5) else load
             end
-            local carried = touching and fpAir ~= nil and fpAir > 0.001
-                and (load < FP_GROUND * fpAir or load > FP_PUSH * fpAir)
-            if carried or speed > FP_METER_OUT * target then fpMeter = false end   -- the ground has it: float
-        elseif speed < (if touching then FP_SINK else 1) * target then
-            fpMeter = true                                    -- falling faster than asked: meter it
-            fpMeterT = 0
+            -- a tool with no cutting edge, the rock claw, never reads as touching: a load that stays off its air load tells it
+            fpOff = if off and fpMeterT > 0.3 then fpOff + (if load > FP_PUSH * fpAir then 2 * dt else dt) else 0
+            if off and touching or fpOff > 0.1 or speed > FP_METER_OUT * target then fpMeter, fpDown = false, true end   -- the ground has it: float
+        elseif speed < (if touching or fpDown then FP_SINK else 1) * target then
+            fpMeter, fpDown = true, false                     -- falling faster than asked: meter it
+            fpMeterT, fpOff = 0, 0
         end
         if fpMeter then fpBoom:ask(lift, 1) else fpBoom:float() end
     elseif floating and fpBoom and math.abs(lift) <= FP_DEAD then
@@ -294,6 +365,7 @@ function step(dt)
         -- if it starts falling on its own weight. The grade hold, when on, is left alone.
         fpMeter = false
         fpAir = nil
+        if fpDown then fpCHold, fpDown = false, false end     -- let go of while the ground has the arm: it stays afloat
         if fpHold and fpHold:engaged() then
             -- the grade servo has the boom
             fpCHold, fpCT, fpCRef = true, 0, nil
@@ -311,7 +383,7 @@ function step(dt)
             if fpCHold then fpBoom:ask(0, 1) else fpBoom:float() end
         end
     else
-        fpMeter = false
+        fpMeter, fpDown = false, false
         fpAir = nil
         fpCHold, fpCT, fpCRef = true, 0, nil                      -- centred next, it starts held
     end
@@ -328,11 +400,322 @@ function step(dt)
 end
 
 -- ======================================================================
+-- Bucket flip (tools/flip_395.py): a press of Flip bucket turns what hangs on the coupler half round, to face forward or back.
+-- It starts only with the arm's and the tracks' levers let go and grade hold off; it holds either way as a shut column of oil.
+-- ======================================================================
+local fStep = step
+local fRam: any = nil
+local fGoal: number? = nil      -- 180 the usual way, 0 facing forward
+local fBusy = false
+local FLIP_CURL, FACE_CURL = 60, 85     -- deg: every tool clears the stick through the turn, and facing forward (check_flip_395.py)
+local FLIP_REST = { "lift", "reach", "tilt", "slew", "track_l", "track_r" }
+function step(dt)
+    fStep(dt)
+    if fRam == nil then
+        local ok, r = pcall(machine.ram, "flip_ram")
+        fRam = if ok then r else false
+        if not ok then print("395: no flip_ram: " .. tostring(r)) end
+    end
+    if not fRam then return end
+    local a = machine.joint("flip_joint")
+    -- new, loaded, respawned: the way it stands is the way it is wanted
+    if fGoal == nil or (not fBusy and math.abs(a - fGoal) > 90) then fGoal = if a > 90 then 180 else 0 end
+    if machine.pressed("flip") then
+        local moving = hold and hold:engaged()
+        for _, n in FLIP_REST do if math.abs(machine.lever(n)) > 0.05 then moving = true end end
+        if machine.joint("bucket_joint") > FLIP_CURL then
+            machine.toast("Flip: dump the bucket out further first")
+        elseif moving then
+            machine.toast("Flip: let go of the levers, grade hold off")
+        else
+            fGoal = 180 - (fGoal :: number)
+            machine.toast(if fGoal == 0 then "Bucket turning to face forward" else "Bucket turning back to normal")
+            print(string.format("395 flip to %.0f from %.1f, bucket %.1f", fGoal :: number, a, machine.joint("bucket_joint")))
+        end
+    end
+    local e = (fGoal :: number) - a
+    local busy = math.abs(e) > 1
+    if fBusy and not busy then print(string.format("395 flip done at %.2f", a)) end
+    fBusy = busy
+    curlMost = if busy then FLIP_CURL else if fGoal == 0 then FACE_CURL else 180
+    fRam:ask(math.clamp(e / 15, -1, 1), 1)
+end
+
+-- ======================================================================
+-- The hydraulic breaker (tools/breaker.py): the breaker keeps its switch and passes it through the loader's store, since a pinned tool
+-- cannot be found by its place in the loader's list of machines. While it is on: the sound's value, and the hidden jaw at the
+-- chisel's point that splits boulders, with the belt it lays small ones on.
+-- ======================================================================
+do
+    local bStep = step
+    local bValue, bRot = machine.value("breaking"), machine.body("rotator")
+    local bJaw, bBelt = machine.jaw("splitter"), machine.belt("rubble")
+    local bOn, bAsk, bTail = false, 0, 0
+    local bBeat, bStill = 0, 9
+    local bSplit, bSmall, bSince = 0, 0, 0
+    local REACH = 3.95       -- m from the pins to the chisel's point
+    local RADIUS, DEEP = 0.75, 0.2
+    local BITE_S, SETTLE_S = 2.0, 0.15      -- s of hammering on one spot before it breaks
+    local STAY = 0.35       -- m the point may wander on it
+    local DEEPEST, FACE = 1.2, 1.5      -- m: rubble left standing over a spot, and the most a bite takes off a face
+    local HARD: { [string]: string } = { rock = "gravel", concrete = "gravel", asphalt = "gravel", quartz = "quartz_gravel", ice = "snow", walk = "gravel", space_rock = "quartz_gravel" }
+    local able = terrain ~= nil and terrain.dig ~= nil and terrain.fill ~= nil and terrain.height ~= nil and terrain.material ~= nil
+    local time = 0
+    local gap, on, bites = 99, "nothing", 0      -- for the log: the point over the ground, what lies there, and the bites taken
+    local spots: { any } = {}           -- where hard ground lies under rubble of ours: { x, z, its height, its name }
+    local open: any = nil               -- a patch dug off, to be filled in a moment
+    local noted: { [string]: boolean } = {}
+
+    local function say(text: string)
+        if noted[text] then return end
+        noted[text] = true
+        print("breaker: " .. text)
+    end
+    local function top(x: number, z: number): (number?, string?)
+        local h = terrain.height(x, z)
+        if h == nil then say("no ground height here") return nil, nil end
+        local ok, name = pcall(terrain.material, x, h - 0.03, z)
+        if not ok or name == nil then say("the ground's material cannot be read: " .. tostring(name)) return h, nil end
+        return h, tostring(name)
+    end
+    local function rubble(name: string): number?
+        if crusher_rocks ~= nil and crusher_rocks.material ~= nil then
+            local ok, id = pcall(crusher_rocks.material, HARD[name])
+            if ok and type(id) == "number" and id >= 0 then return id end
+        end
+        return nil
+    end
+    local function under(x: number, z: number): any
+        for i, s in spots do
+            if (s[1] - x) ^ 2 + (s[2] - z) ^ 2 < (0.5 * RADIUS) ^ 2 then return i end
+        end
+        return nil
+    end
+
+    local function fill(o: any)
+        local h, name = top(o.x, o.z)
+        if h == nil then return end
+        local i = under(o.x, o.z)
+        if i ~= nil then table.remove(spots, i) end
+        if name ~= nil and HARD[name] ~= nil then
+            if #spots >= 40 then table.remove(spots, 1) end
+            table.insert(spots, { o.x, o.z, h, name })
+        end
+        local id = rubble(o.name)
+        if id == nil then say("no rubble without crusher_rocks: the broken ground is taken away") return end
+        local v = terrain.fill(o.x, o.z, RADIUS, o.cut, id)
+        say(string.format("broke %s %.2f m deep, %.2f m3 out, %.2f m3 of %s back, on %s", o.name, o.cut, o.v, v, HARD[o.name], tostring(name)))
+    end
+
+    -- the hard ground the point stands on or in: its place, how far a bite goes, and what it is
+    local function hard(): any
+        -- Body:position() is the machine's zero carried along with the body, not the body's own origin, which stands breaker_y and _z from it
+        local up, fwd = bRot:up(), bRot:forward()
+        local tip = bRot:position() + up * tune.breaker_y + fwd * tune.breaker_z + (fwd * 0.98482 - up * 0.1736) * REACH
+        local h, name = top(tip.x, tip.z)
+        if h ~= nil then gap, on = tip.y - h, tostring(name) end
+        if h == nil or name == nil or tip.y > h + 0.25 then return nil end
+        say("the point is in " .. name)
+        if HARD[name] ~= nil then
+            return { x = tip.x, z = tip.z, cut = math.clamp(h - tip.y + DEEP, DEEP, FACE), name = name }
+        end
+        local i = under(tip.x, tip.z)
+        if i == nil then return nil end                     -- soft ground: the chisel cuts that itself
+        local s = spots[i]
+        local over = h - s[3]
+        if tip.y > s[3] + 0.25 or over > DEEPEST then return nil end
+        return { x = tip.x, z = tip.z, cut = math.max(over, 0) + DEEP, name = s[4] or "rock" }
+    end
+    local look, sx, sz = 0, 0, 0
+
+    local function ground(dt: number, go: boolean)
+        if not able then
+            if go then say("no ground edits in this game") end
+            return
+        end
+        if open ~= nil then
+            open.at -= dt
+            if open.at <= 0 then
+                local o = open
+                open = nil
+                fill(o)
+            end
+            return
+        end
+        if not go then time, look = 0, 0 return end
+        look += dt
+        if look < 0.1 then return end
+        local spent = look
+        look = 0
+        local o = hard()
+        if o == nil then time = math.max(0, time - spent) return end
+        if time <= 0 or (o.x - sx) ^ 2 + (o.z - sz) ^ 2 > STAY ^ 2 then time, sx, sz = 0, o.x, o.z end
+        time += spent
+        if time < BITE_S then return end
+        time = 0
+        o.v = terrain.dig(o.x, o.z, RADIUS, o.cut)
+        if o.v > 0 then
+            bites += 1
+            o.at = SETTLE_S
+            open = o
+        else
+            say("the ground would not be dug: " .. o.name)
+        end
+    end
+
+    if store ~= nil and store.set ~= nil then pcall(store.set, "bigdig_breaker", "on", 0) end      -- one left on by an earlier game
+    function step(dt)
+        bStep(dt)
+        bAsk -= dt
+        if not machine.running() or not machine.occupied() then
+            bOn = false
+        elseif bAsk <= 0 then
+            -- its count goes up while it is on; one that stands still was let go
+            bAsk = 0.1
+            local was, v = bOn, 0
+            if store ~= nil and store.get ~= nil then
+                local ok, x = pcall(store.get, "bigdig_breaker", "on")
+                v = ok and tonumber(x) or 0
+            end
+            bStill = if v ~= bBeat then 0 else bStill + 0.1
+            bBeat = v
+            bOn = v > 0 and bStill < 0.55
+            if bOn and not was then print("breaker: on, splitter running") end
+        end
+        local host = loader ~= nil and loader.is_host ~= nil and loader.is_host()
+        bValue:set(if not bOn then 0 elseif host then 1 else 2)
+        if host then ground(dt, bOn) end
+        -- the belt runs on for a moment so what the jaw holds still falls out
+        bTail = if bOn then 2 else math.max(0, bTail - dt)
+        bJaw:run(if bOn or bTail > 0 and bJaw:chewing() then 1 else 0)
+        bBelt:run(if bTail > 0 then 1 else 0)
+        if bJaw:broke() then bSplit += 1 end
+        if bJaw:took() then bSmall += 1 end
+        bSince = if bTail > 0 then bSince + dt else 0
+        if bSince > 5 then
+            print(string.format("breaker: %d boulders split, %d small ones to gravel, %d bites of hard ground, point %.2f m over %s", bSplit, bSmall, bites, gap, on))
+            bSince, bSplit, bSmall, bites = 0, 0, 0, 0
+        end
+    end
+end
+
+-- ======================================================================
+-- The dig page's cut or fill (tools/dig_page.py): the hold can be asked only here, the cab reads it off the value.
+-- ======================================================================
+do
+    local dStep = step
+    local dHold = machine.grade("hold")
+    local dErr = machine.value("dig_err")
+    function step(dt)
+        dStep(dt)
+        dErr:set(if dHold:engaged() then math.clamp(dHold:error(), -99, 99) else 999)
+    end
+end
+
+-- ======================================================================
 -- RGC fuel system, for a machine that had none (rgc_tanks_patch v2). The level is the [[value]] fuel_l, in litres: saved, and
 -- sent to every player. It burns by how hard the engine works. Refuel: stopped, holding the control, at RGC pumps or tanks, beside an RGC fuel truck,
 -- or at a forward station while the site has no RGC pumps. Empty: the fuel_stall code mod stalls the engine and keeps it off
 -- until there is fuel; and with or without it the [[value]] fuel_lock sets the brake and the hydraulics are locked.
 -- ======================================================================
+-- RGC-SHARED (29 Dec): Refuel from the seat with the engine off too, one press of Enter on foot at the RGC tank pump or an RGC
+-- fuel truck's bed, and the readings for the F2 panel in every camera view. It runs on the driver's own game.
+function rgc_shared()
+    local wait, mine, ask, quiet, last, tell = 0, false, 0, 0, 0, 0
+    local seen: any = {}
+    local function try(f, ...): (any, any)
+        local ok, a, b = pcall(f, ...)
+        if ok then return a, b end
+        return nil, nil
+    end
+    local function num(n: string): number
+        return tonumber((try(function() return (machine :: any)[n]() end))) or 0
+    end
+    -- two answers: is fuel asked for (F5), is service asked for (F6)
+    local asks = 0
+    function rgc_held(dt, b, held, svc, fuel, read): (any, any)
+        local w: any, r: any = world, rgc_diagnostics
+        if loader == nil or w == nil or w.nearest == nil then return held, svc end
+        local taken = machine.occupied()
+        wait -= dt
+        if wait <= 0 then
+            wait = 0.25
+            local c = try(loader.controlled)
+            mine = false
+            if taken and type(c) == "string" then
+                local t, d = try(w.nearest, b:position(), c)
+                mine = t ~= nil and d ~= nil and d <= 10 and t.name == c
+            end
+            for _, part in { "rgc_fuel_truck", "asp_rgc_fuel" } do
+                local t, d = try(w.nearest, b:position(), part)
+                local name = if t ~= nil and d ~= nil and d <= 18 then t.name else nil
+                local said = if name ~= nil and store ~= nil then tostring((try(store.get, "rgc_fuel", "ask/" .. name))) else ""
+                local was = seen[part]
+                seen[part] = if name ~= nil then { name, said } else nil
+                if name ~= nil and was ~= nil and was[1] == name and was[2] ~= said then
+                    local kind, who = string.match(said, "|([fs])|(.+)$")
+                    if who ~= nil then
+                        local t2, d2 = try(w.nearest, b:position(), who)
+                        if t2 ~= nil and t2.name == who and d2 <= 10 then
+                            if kind == "f" then ask, quiet = 300, 0 else asks = (tune.service_s or 8) + 5 end
+                        end
+                    end
+                end
+            end
+        end
+        quiet = if fuel > last + 0.0001 then 0 else quiet + dt
+        if ask > 0 then
+            ask -= dt
+            if quiet > 4 then ask = 0 end
+        end
+        if asks > 0 and quiet > 0.2 then asks -= dt end
+        if math.abs(machine.speed()) > 0.5 then ask, asks = 0, 0 end
+        last = fuel
+        if mine then
+            if not held and (try(loader.key_held, "rgc_diagnostics", "fuel key") == true or r ~= nil and r.held ~= nil and try(r.held) == true) then held = true end
+            if not svc and (try(loader.key_held, "rgc_diagnostics", "service key") == true or r ~= nil and r.held_service ~= nil and try(r.held_service) == true) then svc = true end
+            tell -= dt
+            if tell <= 0 and read ~= nil and r ~= nil and r.machine ~= nil then
+                tell = 0.1
+                local f = read()
+                pcall(r.machine, string.format("%s|%s|%d|%.1f|%.0f|%.2f|%.0f|%.1f|%d|%d|%.1f|%.1f|%.1f|%.0f|%.0f|%d|%.3f|%.0f|%.3f", f[1], f[2], f[3], fuel, tune.tank_l,
+                    f[4], f[7], f[5], f[6] % 10, if f[6] >= 10 then 1 else 0, f[8], f[9], f[10], f[11], f[12], if machine.running() then 1 else 0, num("load"), num("rpm"), num("pump_load")))
+            end
+        end
+        return held or ask > 0, svc or asks > 0
+    end
+    -- what it had is noted every two seconds, by its name; a respawn puts every value to nothing, and gets it back from there
+    local kt, kn, kf, ku = 0.4, nil, nil, nil
+    function rgc_back(dt, b, f, u): (any, any)
+        kt -= dt
+        if kt > 0 or world == nil or store == nil or store.get == nil then return nil, nil end
+        kt = if f == nil or kn == nil then 0.2 else 2
+        if kn == nil then
+            local t, d = try((world :: any).nearest, b:position())
+            if t == nil or d == nil or d > 6 or string.find(t.name, "walker", 1, true) then return nil, nil end
+            kn = t.name
+        end
+        if f == nil then
+            local x, y = string.match(tostring((try(store.get, "rgc_fuel", "back/" .. kn))), "^(%S+) (%S+)$")
+            return tonumber(x), tonumber(y)
+        end
+        if u ~= 0 and (kf == nil or math.abs(f - kf) >= 0.1 or u ~= ku) then
+            kf, ku = f, u
+            pcall(store.set, "rgc_fuel", "back/" .. kn, string.format("%.1f %.3f", f, u))
+        end
+        return nil, nil
+    end
+    function rgc_read()
+        local v = machine.value("upkeep"):get()
+        local size = math.abs(v)
+        local a = math.floor(size / 10 + 0.0005)
+        local at, rest = if v < 0 then a + 100 else a, size - a * 10 - 0.25
+        local h, w, k = (at % 50) / 49 * tune.service_h * 2, math.clamp(rest / 0.09, 0, 100), at // 50 + (if rest >= 9.1 then 10 else 0)
+        return { "Big Dig 395", "Bucket teeth", if false then 1 else 0, h, w, k, tune.service_h, tune.idle_lph, tune.full_lph, tune.burn_x, tune.service_price, tune.parts_price }
+    end
+end
+rgc_shared()
+
 function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
     -- the litres in the tank: a [[value]] holds 1000 at most, so fuel_l counts units of UNIT litres
     local UNIT = 2
@@ -360,9 +743,10 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
     local start_before = start
     function start(how)
         if start_before ~= nil then start_before(how) end
-        -- a new machine comes full, a respawned one with just enough to reach the pumps
         if how ~= "load" and how ~= "taken" then
-            l = if how == "stood" then tune.tank_l * 0.1 else tune.tank_l
+            -- a new machine comes full, a respawned one gets back what it had (rgc_back)
+            l = tune.tank_l
+            rgc_stood = if how == "stood" then 3 else nil
             value:set(l :: number)
         end
     end
@@ -380,7 +764,7 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
         end
         near = false
         if TRUCKS then
-            local _, beside, name = within("rgc_fuel_truck", 10)
+            local _, beside, name = within("rgc_fuel_truck", 12)
             if beside then
                 local ok, has = pcall(function() return store.get("rgc_fuel", "truck/" .. tostring(name) .. "/l") end)
                 local has_l = if ok then tonumber(has) else nil
@@ -388,7 +772,7 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
             end
         end
         if not near then
-            local any, beside = within("asp_rgc_fuel", 12)
+            local any, beside = within("asp_rgc_fuel", 16)
             near = beside
         end
         return near
@@ -482,7 +866,7 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
             if station then return "workshop" end
         end
         for _, t in { "rgc_fuel_truck", "service_truck" } do
-            local _, beside = by(t, 10)
+            local _, beside = by(t, 12)
             if beside then return "truck" end
         end
         return ""
@@ -535,13 +919,13 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
         local offer = if want_h and want_w then "both" elseif want_h then "service" elseif want_w then "parts" else ""
         if offer ~= offered and offer ~= "" and still and seated then
             local cost = (if want_h then math.floor(tune.service_price * PM_X[pm] + 0.5) else 0) + (if want_w then math.floor(tune.parts_price * w / 100 + 0.5) else 0)
-            note(string.format("%shold Refuel: %s, $%d", if native then "Engine off, " else "Stop and ", if broken then "repair it" elseif offer == "both" then PM[pm] .. " service and new " .. string.lower(PART) elseif offer == "parts" then "new " .. string.lower(PART) else PM[pm] .. " service", cost), 1)
+            note(string.format("%shold F6: %s, $%d", "Stop and ", if broken then "repair it" elseif offer == "both" then PM[pm] .. " service and new " .. string.lower(PART) elseif offer == "parts" then "new " .. string.lower(PART) else PM[pm] .. " service", cost), 1)
             offered = offer
         elseif offer == "" then
             offered = ""
         end
-        if offer ~= "" and still and held and not filling and (not engine or not native) then
-            if shold == 0 then note(string.format("Servicing... keep holding Refuel (%.0f s)", tune.service_s), 0) end
+        if offer ~= "" and still and held and not filling then
+            if shold == 0 then note(string.format("Servicing... keep holding F6 (%.0f s)", tune.service_s), 0) end
             shold += dt
             if shold >= tune.service_s then
                 shold = 0
@@ -561,6 +945,19 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
     local before = step
     function step(dt)
         before(dt)
+        local back = rgc_stood ~= nil
+        if back then
+            rgc_stood -= dt
+            local f, u = rgc_back(dt, body)
+            if f ~= nil then
+                l, hours, rgc_stood = math.clamp(f, tune.tank_l * 0.05, tune.tank_l), nil, nil       -- enough to reach the pumps
+                up:set(u)
+            elseif rgc_stood <= 0 then
+                l, rgc_stood = tune.tank_l * 0.1, nil
+            end
+        elseif l ~= nil then
+            rgc_back(dt, body, l, up:get())
+        end
         if l == nil then
             -- 0 is a machine saved before it had fuel: it starts full. An empty tank is kept as half a litre
             local kept = value:get()
@@ -572,22 +969,22 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
             fuel = math.max(0, fuel - (tune.idle_lph + (tune.full_lph - tune.idle_lph) * work() + extra) * tune.burn_x * dt / 3600)
         end
 
-        local held = refuel_held(engine)
+        local held, svc_held = rgc_held(dt, body, refuel_held(engine), machine.occupied() and machine.lever("rgc_service") > 0.5, fuel, rgc_read)
         local pumps = at_pumps(dt)
         local still = math.abs(machine.speed()) < 0.5
-        if held and not held_was then
-            if fuel >= tank then machine.toast("Tank full")
+        if held and not held_was and machine.occupied() then
+            if fuel >= tank - 1 then machine.toast("Tank full")
             elseif not still then machine.toast("Stop to refuel")
             elseif not pumps and not stalled then machine.toast("Drive to the RGC fuel tanks or pumps to refuel") end
         end
         held_was = held
-        local filling = held and pumps and still and fuel < tank
+        local filling = held and pumps and still and fuel < (if filling_was then tank else tank - 1)
         if filling then
             fuel = math.min(tank, fuel + tune.refuel_lps * dt)
             if fuel >= tank then machine.toast("Tank full") end
         end
-        if filling_was and not filling then log(string.format("refuelled to %.1f L", fuel)) end
-        filling_was = filling
+        if filling_was and not filling or filling and fuel >= tank then log(string.format("refuelled to %.1f L", fuel)) end
+        filling_was = filling and fuel < tank      -- full: said once, and no topping up of a burnt drop
 
         -- stalled away from the pumps: hold Refuel to pour a jerry can
         if stalled and held and not pumps and not can_done then
@@ -623,7 +1020,7 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
         local p = 100 * fuel / tank
         if fuel <= 0 and warned > 0 then
             warned = 0
-            machine.toast(if native then "Out of fuel: stalled. Hold Refuel for the jerry can" else "Out of fuel: fill it at the RGC fuel tanks")
+            machine.toast(if native then "Out of fuel: stalled. Hold F5 for the jerry can" else "Out of fuel: fill it at the RGC fuel tanks")
         elseif p > 0 and p <= 10 and warned > 10 then
             warned = 10
             machine.toast("Fuel 10%: refuel soon")
@@ -638,7 +1035,7 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
             log_wait = 30
             log(string.format("%.1f of %d L, engine %s", fuel, tank, if engine then "on" else "off"))
         end
-        upkeep(dt, engine, held, still, filling)
+        if not back then upkeep(dt, engine, svc_held, still, filling) end
         if broken and not (POWER and pm % 2 == 1) then for _, r in rams do r:ask(0, 1) end end
         l = fuel
         value:set(math.max(fuel, 0.5))

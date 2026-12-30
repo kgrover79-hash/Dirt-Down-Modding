@@ -1,4 +1,22 @@
 --!strict
+-- RGC (29 Dec): fuel, hours and wear come from values, once they have settled on this game; till then from the hinges
+local rgcLevels: any = {}
+local function rgcJr(n)
+    local v, now, s = machine.value(n .. "_v"):get(), machine.time(), rgcLevels[n]
+    if s == nil then s = { v = v, t = now } rgcLevels[n] = s end
+    if s.ok and v <= 0.5 then
+        if s.v > 0.5 then s.had, s.gone = s.v, now end
+        s.v = v
+        if now - s.gone < 3 then return s.had - 100 end
+    end
+    if math.abs(v - s.v) > 1.5 then s.t = now end
+    s.v = v
+    if v > 0.5 and (s.ok or now - s.t > 0.5) then
+        if not s.ok then s.ok, s.new = true, true end
+        return v - 100
+    end
+    return machine.joint(n)
+end
 -- The crawler dozer's cab script, the item's [scripts] cab: what is seen from the driver's seat and nowhere else.
 -- cab(dt, fresh) runs once a tick, after render(dt), only on a game whose eye is in this dozer's cab: its driver's in
 -- the cab view, a take played back from a cab key. Nowhere else is the inside drawn, so nothing else moves it. It runs in
@@ -115,7 +133,7 @@ local fuelCheck = 0
 local fuelNear = false
 
 local function fuelCLitres(): number
-    local s = (machine.joint("fuel_level") - FUEL_C_EMPTY_DEG) / (FUEL_C_FULL_DEG - FUEL_C_EMPTY_DEG)
+    local s = (rgcJr("fuel_level") - FUEL_C_EMPTY_DEG) / (FUEL_C_FULL_DEG - FUEL_C_EMPTY_DEG)
     return math.clamp(s, 0, 1) * tune.tank_l
 end
 
@@ -172,7 +190,7 @@ local function fuelGauge(dt: number, fresh: boolean)
     end
     if fuelNear and l < tune.tank_l - 0.5 then
         local cost = if fuelFromTruck then 0 else (tune.tank_l - l) * tune.price_per_l
-        pcall(rgc_diagnostics and rgc_diagnostics.hint or loader.show, "d8_dozer_fuel", string.format("Hold Refuel: $%.2f to fill", cost), 0.5)
+        pcall(rgc_diagnostics and rgc_diagnostics.hint or loader.show, "d8_dozer_fuel", string.format("Hold F5: $%.2f to fill", cost), 0.5)
     end
 end
 
@@ -338,7 +356,7 @@ local svcC: any = {
 }
 
 function svcC.read(j: string, full: number): number?
-    local ok, d = pcall(machine.joint, j)
+    local ok, d = pcall(rgcJr, j)
     if not ok or type(d) ~= "number" then return nil end
     return math.clamp((d - svcC.MIN) / (svcC.MAX - svcC.MIN), 0, 1) * full
 end
@@ -386,7 +404,7 @@ function svcC.show(dt: number, fresh: boolean)
     if canH or canW then
         local cost = (if canH then (tune.service_price or 0) else 0)
             + (if canW then math.floor((tune.parts_price or 0) * (w :: number) / 100 + 0.5) else 0)
-        text ..= string.format("  |  Engine off, hold Refuel: %s $%d",
+        text ..= string.format("  |  Hold F6: %s $%d",
             if canH and canW then "service + parts" elseif canW then "new parts" else "service", cost)
     end
     local want = svcC.intro > 0 or h >= due * 0.9 or (w ~= nil and w >= 75) or canH or canW
@@ -431,7 +449,7 @@ do
     local LABEL, PART = "D8 Dozer", "Edge and ripper tip"
     -- litres in the tank, hours since the service, percent of wear, and maintenances done (0 to 3)
     local done = machine.value("pm")
-    local function share(joint: string): number return math.clamp((machine.joint(joint) + 88) / 176, 0, 1) end
+    local function share(joint: string): number return math.clamp((rgcJr(joint) + 88) / 176, 0, 1) end
     local function readings(): (number, number, number, number, number)
         return share("fuel_level") * tune.tank_l, share("service_level") * tune.service_h * 2, share("wear_level") * 100, math.clamp(math.floor(done:get() + 0.5) % 10, 0, 3), if done:get() > 6 then 1 else 0
     end
@@ -516,6 +534,7 @@ do
     function cab(dt, fresh)
         before(dt, fresh)
         if loader == nil or loader.show == nil then return end
+        if rgc_diagnostics ~= nil and rgc_diagnostics.busy ~= nil and rgc_diagnostics.busy() then return end
         local now = machine.time()
         local on, pull = machine.running(), machine.load()
         local gone = if fresh then math.clamp(now - last, 0, 600) else dt

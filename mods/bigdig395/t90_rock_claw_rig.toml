@@ -1,0 +1,15 @@
+# The rock claw's rig: its two jaw rams, each barrel on its pin on the rotor and each rod on its pin on its jaw, drawn
+# whole between them, their up the rotor's x as the game aims them (ExcavatorBucket::clawPoses). The model hangs both
+# rods from the rotor, so each names the jaw its pin rides.
+
+[[pinned_ram]]
+barrel = "claw_ram_a_barrel"
+rod = "claw_ram_a_rod"
+rod_on = "claw_jaw_a"
+along = "x"
+
+[[pinned_ram]]
+barrel = "claw_ram_b_barrel"
+rod = "claw_ram_b_rod"
+rod_on = "claw_jaw_b"
+along = "x"

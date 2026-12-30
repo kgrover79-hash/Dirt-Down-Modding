@@ -3,7 +3,10 @@ import glob, os, struct, sys, tomllib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import mesh_io
 
-CUT_HALF = 0.02     # m: a cutting body's box, in every half extent
+CUT_HALF = 0.02     # m: a cutting or bearing body's box, in every half extent
+
+# what a soil tool's body may not state: one that cuts, or bears by a table { edge }; bears = true alone may (the game's refusal of the 988 forks, v35)
+SOIL_FIXED = ("friction", "damping", "linear_damping", "angular_damping", "velocity_steps", "position_steps")
 
 UNITS = ('ram', 'steer', 'roll_spring', 'track_pair', 'wheel', 'frame', 'track', 'motor', 'gear', 'diff', 'clutch', 'brake', 'exciter', 'seat', 'control', 'filter', 'engine', 'pump', 'hydrostatic_drive', 'wheel_drive', 'road_drive', 'grade_hold', 'hitch', 'container', 'tailgate', 'intake', 'shaker', 'jaw', 'value')     # the rows that share one list of names (the kit's guide)
 
@@ -58,14 +61,32 @@ def faults(mod):
                     if r["name"] in seen:
                         out.append("%s: [[%s]] %r has the name of a [[%s]]" % (os.path.basename(fn), kind, r["name"], seen[r["name"]]))
                     seen[r["name"]] = kind
+        # every joint between a plane's child and its parent is a hinge along its normal (the game's refusal of the hook-on 395 v1)
+        hung = {j["child"]: j for j in t.get("joint", []) if isinstance(j, dict) and "child" in j}
+        for q in t.get("plane", []):
+            b, n = q["child"], q["normal"]
+            while b != q["parent"]:
+                j = hung.get(b)
+                if j is None:
+                    out.append("%s: [[plane]] %r: %r does not hang from %r" % (os.path.basename(fn), q["name"], q["child"], q["parent"]))
+                    break
+                x = j.get("axis") or [0, 0, 0]
+                dot = abs(sum(u * v for u, v in zip(x, n))) if j.get("kind") == "hinge" else 0
+                size = (sum(u * u for u in x) * sum(v * v for v in n)) ** 0.5
+                if not size or dot / size < 0.9999985:     # cos 0.1 degree
+                    out.append("%s: [[plane]] %r crosses [[joint]] %r, which is no hinge along its normal" % (os.path.basename(fn), q["name"], j["name"]))
+                b = j["parent"]
         bodies = t.get("body", [])
         for b in bodies if isinstance(bodies, list) else []:
-            if not isinstance(b, dict) or "cut" not in b:
+            if not isinstance(b, dict) or not ("cut" in b or isinstance(b.get("bears"), dict)):
                 continue
+            for k in SOIL_FIXED:
+                if k in b:
+                    out.append("%s: cutting or bearing body %r states %s, which the game fixes for a soil tool" % (os.path.basename(fn), b.get("name"), k))
             for v in b.values():
                 for s in v if isinstance(v, list) else []:
                     if isinstance(s, dict) and "box" in s and min(s["box"]) < CUT_HALF - 1e-9:
-                        out.append("%s: cutting body %r has a box of half extents %s, under %.2f m" % (os.path.basename(fn), b.get("name"), s["box"], CUT_HALF))
+                        out.append("%s: cutting or bearing body %r has a box of half extents %s, under %.2f m" % (os.path.basename(fn), b.get("name"), s["box"], CUT_HALF))
     author = ""
     p = os.path.join(mod, "mod.toml")
     if os.path.exists(p):

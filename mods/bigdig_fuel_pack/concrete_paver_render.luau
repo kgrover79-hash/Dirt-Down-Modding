@@ -1,4 +1,3 @@
--- Concrete Paver: drawn motion (render script, on every game that has the machine).
 local PITCH = 0.189678
 local IDLER_R = 0.3600
 local SHOES = {}
@@ -147,7 +146,6 @@ local function needle(name: string, share: number, dt: number, shake: number)
     put(dials[name], -270 * math.clamp(s, 0, 1.02))
 end
 
--- the engine's load, 0-1: the rams' draw, or the drive's push times the speed over what 600 kW gives
 local function engineLoad(): number
     return math.clamp(math.max(machine.pump_load(), math.abs(crawl.pedal:get() * machine.forward_speed()) / 1.25), 0, 1)
 end
@@ -319,7 +317,7 @@ do
 
     local PROBE_Z = 2.40
     local kit = { mode = 0, slope = 0, s = 0, looks = {}, side = 0, m = 0, seed = nil, prime = nil, joint = 0,
-        tried = -1e9, odd = 0, ref = nil, ref2 = nil, was = {}, wasOld = {}, wasN = 0, t = { table.create(20), table.create(20), table.create(20), table.create(20) }, say = 0, work = machine.value("kit_work"), cutTo = nil, gap = nil }
+        tried = -1e9, was = {}, wasOld = {}, wasN = 0, t = { table.create(20), table.create(20), table.create(20), table.create(20) }, say = 0, work = machine.value("kit_work"), cutTo = nil, gap = nil }
     local modeValue, slopeValue = machine.value("kit_mode"), machine.value("kit_slope")
 
     function kit.clear()
@@ -363,23 +361,21 @@ do
             sl += lx sh += y sll += lx * lx slh += lx * y c += 1
         end
         local m = if c >= 3 then math.clamp((c * slh - sl * sh) / (c * sll - sl * sl), -0.12, 0.12) else kit.m
-        local mid, count = sh / c - m * sl / c, #kit.looks
-        if count >= 16 then      -- v41: off the road of 2 m back: the old slab's ragged end, that road goes on
-            local b = if kit.odd > 0 then kit.ref else kit.looks[count - 7]
-            local a = if kit.odd > 0 then kit.ref2 else kit.looks[count - 15]
-            local l, o, at_ = kit.looks[count], sl / c, kit.s + lz
-            local g = math.clamp((b.y - a.y + (b.m - a.m) * o) / math.max(0.25, b.s - a.s), -0.12, 0.12)
-            if kit.odd < 8 and (math.abs(m - b.m) > 0.04 or math.abs(sh / c - l.y - l.m * o - g * (at_ - l.s)) > 0.08) then
-                kit.odd += 1
-                kit.ref, kit.ref2 = b, a
-                m, mid = b.m, b.y + g * (at_ - b.s)
-            else
-                kit.odd = 0
-            end
+        local raw, last_ = m, kit.looks[#kit.looks]
+        local ms = kit.t[4]          -- v44: the middle cross slope of the last 4 m, the height always the old slab's own
+        table.clear(ms)
+        ms[1] = m
+        for k = math.max(1, #kit.looks - 15), #kit.looks do ms[#ms + 1] = kit.looks[k].raw end
+        table.sort(ms)
+        m = ms[(#ms + 1) // 2]
+        local mid = sh / c - m * sl / c
+        if last_ ~= nil then
+            local most = 0.16 * math.max(0.25, kit.s + lz - last_.s)
+            mid = math.clamp(mid, last_.y - most, last_.y + most)
         end
         kit.m = m
         kit.joint = side * (3.4 - 0.4 * (run - 0.5))
-        table.insert(kit.looks, { s = kit.s + lz, x = (x0 + x1) / 2, z = (z0 + z1) / 2, y = mid, m = m,
+        table.insert(kit.looks, { s = kit.s + lz, x = (x0 + x1) / 2, z = (z0 + z1) / 2, y = mid, m = m, raw = raw,
             ux = ux, uz = uz })
         if #kit.looks > 28 then table.remove(kit.looks, 1) end
         if kit.wasN > 480 then kit.was, kit.wasOld, kit.wasN = {}, kit.was, 0 end
@@ -777,7 +773,6 @@ do
             local h = if more then nil else terrain.height(q[1], q[2])
             if h ~= nil then visits -= 1 end
             if h ~= nil and q[9] then
-                -- dug: if the same layer is still on top, deeper, down to 0.9 m under the slab's top; else poured again
                 local name = materialAt(q[1], h - 0.03, q[2])
                 if q[10] ~= nil and name == q[10] and q[3] - h < 0.88 then
                     terrain.dig(q[1], q[2], 0.12, math.min(0.35, 0.9 - (q[3] - h)))
@@ -860,7 +855,6 @@ do
         local lift = machine.joint("mould_lift")
         local speed = machine.forward_speed()
         local paving = (paveOn or kit.fin) and machine.running() and speed > 0.01 and lift < (if wasPaving then 0.25 else 0.22)
-        -- a bounce is not a stop: it goes on for a third of a second, unless the pan is really up
         if paving then small.on = clock
         elseif wasPaving and clock - small.on < 20 and lift < 0.32 then paving = (paveOn or kit.fin) and machine.running() end
         local at = hull:position()
@@ -1074,8 +1068,6 @@ function render(dt)
     end
 
     local mode = math.clamp(math.floor((machine.joint("steer_mode") + 15) / 30), 0, 3)
-    -- v36: each crawler steers at its frame's rate, lies on the ground under its two ends (one is measured a frame) and
-    -- runs its shoes at the pace it moves over the ground there
     local vel, spin = crawl.hull:velocity(), crawl.hull:spin()
     local ahead, across = crawl.hull:forward(), -crawl.hull:right()
     crawl.next = crawl.next % 4 + 1
@@ -1229,7 +1221,7 @@ function render(dt)
     end
 
     needle("tab_speed", math.abs(machine.speed()), dt, 0)          -- full scale 1 m/s, i.e. 60 m/min
-    needle("tab_mould", (machine.joint("mould_lift") + 0.35) / 0.90, dt, 0)
+    needle("tab_mould", (machine.joint("mould_lift") + 0.60) / 1.15, dt, 0)
     local st = math.clamp(math.floor((machine.joint("status") + 2) / 4), 0, 15)
     local blink = (t % 0.8) < 0.45
     lampOn.pave = st % 2 == 1
@@ -1261,11 +1253,7 @@ function render(dt)
     put(tabFuelLamp, if share < 0.15 and (tabFuelT % 1.0) < 0.55 then 0 else 180)
 end
 
--- ======================================================================
--- RGC fuel system (rgc_tanks_patch v2): the host's bill for fuel bought, the RGC fuel log, and the driver's gauge.
--- ======================================================================
 function rgcFuelScreen()   -- its own function: Luau allows 200 locals in one
-    -- the litres in the tank: a [[value]] holds 1000 at most, so fuel_l counts units of UNIT litres
     local UNIT = 1
     local tankRaw = machine.value("fuel_l")
     local tankValue = {}
@@ -1277,12 +1265,25 @@ function rgcFuelScreen()   -- its own function: Luau allows 200 locals in one
     local low, quiet, name_wait = 0, 0, 0
     local me: string? = nil
 
-    local function book(litres: number)
+    local function truck_here(): string?
         local truck: string? = nil
         if TRUCKS and world ~= nil and world.nearest ~= nil then
             local ok, t, d = pcall(world.nearest, body:position(), "rgc_fuel_truck")
             if ok and type(t) == "table" and type(d) == "number" and d <= 12 then truck = t.name end
         end
+        if truck == nil or store == nil or store.get == nil then return truck end
+        local ok, has = pcall(store.get, "rgc_fuel", "truck/" .. truck .. "/l")
+        if ok and (tonumber(has) or 99) <= 5 then return nil end          -- an empty truck: it came from the tanks
+        return truck
+    end
+    local src: any, src_t, given = nil, 0, 0        -- the truck this fill comes from, false: the tanks; and what of it is off the truck already
+    local function give(truck: string, n: number)
+        if n <= 0 or store == nil or store.get == nil or store.set == nil then return end
+        local ok, v = pcall(store.get, "rgc_fuel", "truck/" .. truck .. "/given")
+        pcall(store.set, "rgc_fuel", "truck/" .. truck .. "/given", ((if ok then tonumber(v) else nil) or 0) + n)
+    end
+    local function book(litres: number)
+        local truck: string? = if src then src else nil
         local cost = if truck ~= nil then 0 else math.floor(litres * tune.fuel_price * 100 + 0.5) / 100
         if cost > 0 and loader ~= nil and loader.is_host ~= nil and loader.is_host() and world ~= nil and world.add_money ~= nil then
             pcall(world.add_money, -cost)
@@ -1295,7 +1296,7 @@ function rgcFuelScreen()   -- its own function: Luau allows 200 locals in one
             add(LABEL .. "/l", litres)
             add(LABEL .. "/$", cost)
             if truck ~= nil then
-                add("truck/" .. truck .. "/given", litres)
+                give(truck, litres - given)
             else
                 add("site/l", litres)
                 add("site/$", cost)
@@ -1338,8 +1339,6 @@ function rgcFuelScreen()   -- its own function: Luau allows 200 locals in one
         up_a, up_w, up_k = a, w, k
     end
 
-    -- running low: a cab beep for the driver under a tenth of a tank, faster under a twentieth; and for everyone near, the
-    -- engine coughing through its last half minute of fuel
     local beep, cough = machine.voice("fuel_beep"), machine.voice("fuel_cough")
     local beep_t = 0
     local function low_sounds(dt: number, litres: number, mine: boolean)
@@ -1369,21 +1368,37 @@ function rgcFuelScreen()   -- its own function: Luau allows 200 locals in one
         local rise = now - (last :: number)
         last = now
         if rise > tune.refuel_lps * 0.5 + 5 then
-            low, quiet = now, 0          -- a new or respawned machine, or the jerry can: not bought at a pump
+            low, quiet, src, given = now, 0, nil, 0          -- a new or respawned machine, or the jerry can: not bought at a pump
         else
-            if rise > 0.001 then quiet = 0 else quiet += dt end
+            if rise > 0.001 then
+                quiet = 0
+                src_t -= dt
+                if src == nil or src_t <= 0 then
+                    src_t = 0.5
+                    local s: any = truck_here() or false
+                    if src ~= nil and s ~= src then
+                        local part = now - rise - low
+                        if part >= 0.5 then book(part) end
+                        low, given = now - rise, 0
+                    end
+                    src = s
+                end
+                if src and now - low - given >= 5 then give(src, now - low - given) given = now - low end
+            else
+                quiet += dt
+            end
             low = math.min(low, now)
             if now - low >= 2 and quiet >= 1 then
                 book(now - low)
-                low = now
+                low, src, given = now, nil, 0
+            elseif quiet >= 3 then
+                src, given = nil, 0
             end
         end
-        -- on screen, only for its own driver
         if loader == nil or loader.controlled == nil or loader.gauge == nil or world == nil or world.nearest == nil then return end
         name_wait -= dt
         if name_wait <= 0 then
             name_wait = 0.25
-            -- is the machine this player drives the one standing where this one stands?
             me = nil
             local okc, driving = pcall(loader.controlled)
             if okc and type(driving) == "string" and not string.find(driving, "walker", 1, true) then

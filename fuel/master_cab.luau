@@ -111,12 +111,12 @@ function rgcDiagnostics()   -- its own function: Luau allows 200 locals in one
                 local ok, t, d = pcall(world.nearest, pos, part)
                 return ok and t ~= nil and type(d) == "number" and d <= m
             end
-            hint_truck = within("rgc_fuel_truck", 10)
-            hint_near = hint_truck or within("asp_rgc_fuel", 12)
+            hint_truck = within("rgc_fuel_truck", 12)
+            hint_near = hint_truck or within("asp_rgc_fuel", 16)
         end
         local room = tune.tank_l - tank:get()
         if hint_near and room > 0.5 then
-            pcall(rgc_diagnostics and rgc_diagnostics.hint or loader.show, "rgc_fuel_hint", string.format("Hold Refuel: $%.2f to fill", if hint_truck then 0 else room * tune.fuel_price), 0.5)
+            pcall(rgc_diagnostics and rgc_diagnostics.hint or loader.show, "rgc_fuel_hint", string.format("Hold F5: $%.2f to fill", if hint_truck then 0 else room * tune.fuel_price), 0.5)
         end
     end
 
@@ -125,6 +125,7 @@ function rgcDiagnostics()   -- its own function: Luau allows 200 locals in one
 @DASH@        before(dt, fresh)
         if loader == nil or loader.show == nil then return end
         hint(dt, fresh)
+        if rgc_diagnostics ~= nil and rgc_diagnostics.busy ~= nil and rgc_diagnostics.busy() then return end      -- the step script feeds the panel, in any view
         local now = machine.time()
         local on, pull = machine.running(), work()
         local gone = if fresh then math.clamp(now - last, 0, 600) else dt

@@ -2,7 +2,7 @@ format = 2
 id = "bigdig395"
 name = "Big Dig 395"
 author = "Model by Roughneck Modding Crew, with permission; Big Dig rig"
-version = 51
+version = 65
 
 [[item]]
 id = "bigdig395"
@@ -19,3 +19,19 @@ file = "bd395_gp_bucket.toml"
 [[item]]
 id = "bigdig395_mass_bucket"
 file = "bd395_mass_bucket.toml"
+
+[[item]]
+id = "bigdig395_90t_rock"
+file = "t90_rock_bucket.toml"
+
+[[item]]
+id = "bigdig395_90t_sorting"
+file = "t90_sorting_bucket.toml"
+
+[[item]]
+id = "bigdig395_90t_claw"
+file = "t90_rock_claw.toml"
+
+[[item]]
+id = "bigdig395_breaker"
+file = "bd395_breaker.toml"

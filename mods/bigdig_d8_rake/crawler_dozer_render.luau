@@ -1,4 +1,22 @@
 --!strict
+-- RGC (29 Dec): fuel, hours and wear come from values, once they have settled on this game; till then from the hinges
+local rgcLevels: any = {}
+local function rgcJr(n)
+    local v, now, s = machine.value(n .. "_v"):get(), machine.time(), rgcLevels[n]
+    if s == nil then s = { v = v, t = now } rgcLevels[n] = s end
+    if s.ok and v <= 0.5 then
+        if s.v > 0.5 then s.had, s.gone = s.v, now end
+        s.v = v
+        if now - s.gone < 3 then return s.had - 100 end
+    end
+    if math.abs(v - s.v) > 1.5 then s.t = now end
+    s.v = v
+    if v > 0.5 and (s.ok or now - s.t > 0.5) then
+        if not s.ok then s.ok, s.new = true, true end
+        return v - 100
+    end
+    return machine.joint(n)
+end
 -- ======================================================================
 -- RGC ModLoader (rgc_ml_patch v1). RGC ModLoader gives machine scripts loader.get / loader.set, values shared by
 -- every script on this game, in place of the Dirt Town Mod Loader's store and world: the local `store` below stands in
@@ -175,7 +193,7 @@ local fuelLow = 0              -- lowest level since the last bill
 local fuelQuiet = 0            -- seconds since the level last rose
 
 local function fuelRLitres(): number
-    local s = (machine.joint("fuel_level") - FUEL_R_EMPTY_DEG) / (FUEL_R_FULL_DEG - FUEL_R_EMPTY_DEG)
+    local s = (rgcJr("fuel_level") - FUEL_R_EMPTY_DEG) / (FUEL_R_FULL_DEG - FUEL_R_EMPTY_DEG)
     return math.clamp(s, 0, 1) * tune.tank_l
 end
 
@@ -272,9 +290,14 @@ local fuelTruckBody = machine.body("hull")
 local function fuelTruckBeside(): string?
     if world == nil or world.nearest == nil then return (rgcTrucks(fuelTruckBody:position())) end
     local ok, t, td = pcall(world.nearest, fuelTruckBody:position(), "rgc_fuel_truck")
-    if not ok or t == nil or type(td) ~= "number" or td > (tune.truck_m or 10) + 2 then return nil end
+    if not ok or t == nil or type(td) ~= "number" or td > (tune.truck_m or 12) then return nil end
     local name = if type(t) == "table" then t.name else t
-    return if type(name) == "string" then name else "fuel truck"
+    if type(name) ~= "string" then return "fuel truck" end
+    if store ~= nil and store.get ~= nil then
+        local ok, has = pcall(store.get, "rgc_fuel", "truck/" .. name .. "/l")
+        if ok and (tonumber(has) or 99) <= 5 then return nil end          -- an empty truck: it came from the tanks
+    end
+    return name
 end
 local function fuelBook(litres: number, truck: string?)
     local cost = if truck ~= nil then 0 else litres * tune.price_per_l
@@ -306,6 +329,7 @@ local function fuelBook(litres: number, truck: string?)
     end
 end
 
+local fuelSrc: any = nil
 local function fuelBill(dt: number)
     local now = fuelRLitres()
     if fuelLast == nil or machine.stream_held() then
@@ -320,12 +344,19 @@ local function fuelBill(dt: number)
         fuelLow, fuelQuiet = now, 0
         return
     end
-    if rise > 0.01 then fuelQuiet = 0 else fuelQuiet += dt end
+    -- where it is from is looked at when it starts going in; from a truck it is booked as it goes, so a truck cannot give more than it has
+    if rise > 0.01 then
+        if fuelSrc == nil then fuelSrc = fuelTruckBeside() or false end
+        fuelQuiet = 0
+    else
+        fuelQuiet += dt
+    end
     if now < fuelLow then fuelLow = now end
     -- Bill the net rise once filling has paused for a second, ignoring wobble under 2 L.
     local bought = now - fuelLow
-    if bought >= 2 and fuelQuiet >= 1 then
-        local fuelTruck = fuelTruckBeside()
+    if bought >= 2 and (fuelQuiet >= 1 or fuelSrc and bought >= 25) then
+        local fuelTruck: string? = if fuelSrc then fuelSrc else nil
+        fuelSrc = nil
         if fuelTruck ~= nil then
             fuelRLog(string.format("took %.1f L from the fuel truck %s (paid for at the pumps)", bought, fuelTruck))
         elseif fuelIsHost() and tune.price_per_l > 0 then
@@ -424,7 +455,7 @@ local svcR: any = {
 }
 
 function svcR.deg(j: string): number?
-    local ok, d = pcall(machine.joint, j)
+    local ok, d = pcall(rgcJr, j)
     return if ok and type(d) == "number" then d else nil
 end
 
@@ -549,7 +580,8 @@ function svcR.watch(dt: number)
     for _, j in svcR.joints do
         local d = svcR.deg(j)
         if d ~= nil then
-            if svcR.last[j] == nil or machine.stream_held() then
+            if svcR.last[j] == nil or machine.stream_held() or rgcLevels[j] ~= nil and rgcLevels[j].new then
+                if rgcLevels[j] ~= nil then rgcLevels[j].new = false end
                 svcR.last[j], svcR.hi[j], svcR.quiet[j] = d, d, 0
             else
                 if d < svcR.last[j] - 0.05 then svcR.quiet[j] = 0 else svcR.quiet[j] += dt end

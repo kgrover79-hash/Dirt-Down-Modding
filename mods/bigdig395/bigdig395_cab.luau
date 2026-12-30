@@ -135,3 +135,201 @@ function cab(dt, fresh)
 	turn(S2.tl, s2.tl)
 	turn(S2.tr, s2.tr)
 end
+
+-- ======================================================================
+-- Dig page (tools/dig_page.py), on the lower tablet: the machine from the side, the ground along the arm, the held grade, cut or
+-- fill to it, the teeth's depth under the tracks and their reach from the swing axis, and the revs. The game's own page needs its
+-- own coupler. The work is spread over the frames: the arm every one, a quarter of the ground, the figures in turn.
+-- ======================================================================
+local function digPage()
+    local R, U, N = vector.create(-0.942215, 0.000000, -0.335010), vector.create(-0.100383, 0.954052, 0.282326), vector.create(0.319617, 0.299641, -0.898922)
+    local S = 0.0084131                       -- metres on the page for one on the site
+    local NG, Z0, DZ = 24, -4.7050, 0.9296
+    local LOW, TOP = -5.6, 13.13        -- the picture's floor and ceiling, m from the tracks' level
+    local HY, HZ = 1.3240, -0.0080            -- the swing axis in the machine
+    local RY, RZ = 2.9937, 12.8988            -- the bracket's origin in the machine
+    local TOOLS = {                      -- teeth and origin in the bracket's frame
+        { key = "bigdig395_gp", y = 0.344, z = 2.364, oy = -1.491, oz = 0.460 },
+        { key = "bigdig395_mass_bucket", y = 0.541, z = 2.293, oy = -1.547, oz = 0.460 },
+        { key = "bigdig395_90t_rock", y = 0.482, z = 2.499, oy = -1.437, oz = 0.567 },
+        { key = "bigdig395_90t_sorting", y = -0.331, z = 2.186, oy = -1.721, oz = 0.460 },
+        { key = "bigdig395_90t_claw", y = 1.769, z = 1.483, oy = -2.583, oz = 0.166 },
+        { key = "bigdig395_breaker", y = -0.682, z = 3.870, oy = -0.806, oz = -0.000 },
+        { key = "bigdig352_gd2050", y = 0.353, z = 1.956, oy = -1.451, oz = 0.460 },
+        { key = "bigdig352_gd1750", y = 0.353, z = 1.956, oy = -1.451, oz = 0.460 },
+        { key = "bigdig352_sd", y = 0.253, z = 1.891, oy = -1.126, oz = 0.460 },
+        { key = "bigdig352_hd", y = 0.221, z = 1.889, oy = -1.028, oz = 0.460 },
+        { key = "bigdig352_breaker", y = -0.569, z = 3.230, oy = -0.693, oz = -0.000 },
+    }
+    local function p(n: string): any return machine.part("cab_dig_" .. n) end
+    local house, rot, frame = machine.body("house"), machine.body("rotator"), machine.body("frame")
+    local err = machine.value("dig_err")
+    local pic, boom, stick, cpl, line = p("pic"), p("boom"), p("stick"), p("cpl"), p("grade")
+    local ground, gy, gd, gon = {}, {}, {}, {}      -- the strips, their heights as read, as drawn, and whether they show
+    for i = 1, NG do ground[i], gy[i], gd[i], gon[i] = p("g" .. i), 0, 0, true end
+    local seen: { [any]: boolean } = {}
+    local function show(part: any, on: boolean)
+        if seen[part] ~= on then
+            seen[part] = on
+            part:show(on)
+        end
+    end
+    local tools = {}
+    for i = 1, #TOOLS do tools[i] = { p("t" .. i .. "n"), p("t" .. i .. "f") } end
+    local SEGS = { "a", "b", "c", "d", "e", "f", "g" }
+    local ON = { [0] = "abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcdfg" }
+    local digits, was = {}, {}
+    for _, n in { "v1", "v2", "v3", "d1", "d2", "d3", "r1", "r2", "r3", "e1", "e2", "e3" } do
+        local d = {}
+        for i, s in SEGS do d[i] = p(n .. s) end
+        digits[n] = d
+    end
+    local function put(n: string, v: number)      -- -1 is blank
+        if was[n] == v then return end
+        was[n] = v
+        local on = ON[v] or ""
+        for i, s in SEGS do show(digits[n][i], string.find(on, s, 1, true) ~= nil) end
+    end
+    local function number3(n: string, v: number, first: number)      -- three figures of a whole number, blank before `first`
+        v = math.clamp(math.floor(v + 0.5), 0, 999)
+        local a, b = v // 100, v // 10 % 10
+        put(n .. "1", if a == 0 and first > 1 then -1 else a)
+        put(n .. "2", if a == 0 and b == 0 and first > 2 then -1 else b)
+        put(n .. "3", v % 10)
+    end
+    local cut, fill, onGrade, off, val, minus = p("cut"), p("fill"), p("on"), p("off"), p("val"), p("minus")
+    local dot = vector.dot
+    local tick, tool, ask, pan = -1, 1, 0, 0
+    local isNear = false
+    local kept: { [string]: number } = {}
+    local function steady(n: string, v: number): number      -- a figure that hangs between two numbers stays on the one it shows
+        local w = kept[n]
+        if w == nil or math.abs(v - w) > 0.8 then
+            w = math.floor(v + 0.5)
+            kept[n] = w
+        end
+        return w
+    end
+
+    -- the tool on the coupler: by the loader's list of machines, the one that stands where a tool hung there would;
+    -- 0 none of ours. Without the loader's list the first is drawn.
+    local function which(at: vector, up: vector, fwd: vector): number
+        if world == nil or world.nearest == nil then return 1 end
+        local best, near = 0, 1.5
+        for i, t in TOOLS do
+            local ok, found, d = pcall(world.nearest, at + up * t.oy + fwd * t.oz, t.key)
+            if ok and found ~= nil and type(d) == "number" and d < near then best, near = i, d end
+        end
+        -- a pinned tool may be listed where it was picked up: then the one whose seat, its carrier's, is taken
+        local list = ""
+        if best == 0 then
+            for i, t in TOOLS do
+                local ok, found, d = pcall(world.nearest, at, t.key)
+                if ok and found ~= nil and type(d) == "number" then
+                    local ok2, x = pcall(world.info, found.name)
+                    local sat = ok2 and type(x) == "table" and x.occupied == true
+                    list ..= string.format(" %d:%.1f%s", i, d, if sat then "*" elseif ok2 and x ~= nil then "" else "?")
+                    if sat and best == 0 then best = i end
+                end
+            end
+        end
+        if best ~= tool and list ~= "" then print("dig page: listed" .. list) end
+        if best ~= tool then print(string.format("dig page: tool %d at %.2f m", best, near)) end
+        return best
+    end
+
+    local cBefore = cab
+    function cab(dt, fresh)
+        cBefore(dt, fresh)
+        tick += 1
+        if fresh then ask = 0 end
+        local b, s, k, f = machine.joint("boom_joint"), machine.joint("stick_joint"), machine.joint("bucket_joint"), machine.joint("flip_joint")
+        boom:spin(b, N)
+        stick:spin(-s, N)
+        cpl:spin(-k, N)
+        local hp, hu, hf = house:position(), house:up(), house:forward()
+        local rp, ru, rf = rot:position(), rot:up(), rot:forward()
+        -- a body's position is the machine's zero carried along with it, not its own origin: from there to the swing axis and the bracket
+        hp += hu * HY + hf * HZ
+        rp += ru * RY + rf * RZ
+        ask -= dt
+        if ask <= 0 then
+            ask = 1
+            tool = which(rp, ru, rf)
+        end
+        local way = if f > 90 then 1 else 2
+        for i, t in tools do
+            show(t[1], i == tool and way == 1)
+            show(t[2], i == tool and way == 2)
+        end
+        local t = TOOLS[tool]
+        local lip = if t then rp + ru * t.y + rf * t.z else rp
+        local d = lip - hp
+        local ly, lz = dot(d, hu) + HY, dot(d, hf) + HZ      -- the teeth in the machine as it leans
+        local pin = rp - hp
+        local top = math.max(ly, dot(pin, hu) + HY, 2.731 + 8.384 * math.sin(math.rad(b))) + 1.2
+        local want = if ly < LOW + 0.6 then LOW + 0.6 - ly elseif top > TOP then math.max(TOP - top, -4) else 0
+        pan += (want - pan) * (if fresh then 1 else math.min(1, dt / 0.3))
+        pic:slide(U * (pan * S))
+
+        -- the ground along the arm: a quarter of its strips a frame
+        local part = tick % 4
+        for i = 1, NG do
+            if fresh or i % 4 == part then
+                gy[i] = HY + 2 - house:height(vector.create(0, HY + 2, Z0 + (i - 1) * DZ)) / math.max(0.3, hu.y)
+            end
+        end
+        -- drawn every frame, eased to what was read, so that a swing over uneven ground rolls by and does not jump
+        local kg = if fresh then 1 else 1 - math.exp(-dt / 0.12)
+        for i = 1, NG do gd[i] += (gy[i] - gd[i]) * kg end
+        for i = 1, NG do
+            local y = gd[i]
+            local slack = if gon[i] then 0.15 else -0.15
+            local on = y + pan > LOW + 0.45 - slack and y + pan < TOP - 0.1 + slack
+            gon[i] = on
+            show(ground[i], on)
+            if on then
+                local a, z = if i > 1 then i - 1 else 1, if i < NG then i + 1 else NG
+                ground[i]:slide(U * (y * S))
+                ground[i]:spin(math.clamp(math.deg(math.atan2(gd[z] - gd[a], (z - a) * DZ)), -60, 60), N)
+            end
+        end
+
+        -- the held grade, level through the point over or under the teeth
+        local e = err:get()
+        local held = e < 900
+        local lean = math.atan2(hf.y, hu.y)
+        local gl = ly + e / math.max(0.3, hu.y) - math.tan(lean) * (5.985 - lz)
+        local on = held and gl + pan > LOW + 0.4 and gl + pan < TOP - 0.2 and math.abs(lean) < 0.2
+        show(line, on)
+        if on then
+            line:slide(U * (gl * S))
+            line:spin(-math.deg(lean), N)
+        end
+
+        -- the figures, about ten times a second, one set a frame
+        local turn = if fresh then -1 else tick % 6
+        if turn == 0 or fresh then
+            isNear = math.abs(e) < (if isNear then 0.025 else 0.02)
+            local near = isNear
+            show(off, not held)
+            show(onGrade, held and near)
+            show(cut, held and not near and e < 0)
+            show(fill, held and not near and e > 0)
+            show(val, held)
+            if held then number3("v", steady("v", math.abs(e) * 100), 1) else for i = 1, 3 do put("v" .. i, -1) end end
+        end
+        if turn == 2 or fresh then
+            local deep = frame:position().y - lip.y
+            local cm = steady("d", deep * 100)
+            show(minus, cm < 0)
+            number3("d", math.min(999, math.abs(cm)), 1)
+        end
+        if turn == 3 or fresh then
+            local level = vector.normalize(vector.create(hf.x, 0, hf.z))
+            number3("r", steady("r", math.max(0, dot(lip - hp, level)) * 10), 2)
+        end
+        if turn == 4 or fresh then number3("e", steady("e", machine.rpm() / 10), 3) end
+    end
+end
+digPage()

@@ -29,9 +29,9 @@ full_lph = { value = 60, min = 0, max = 2000 }  # litres an hour, engine at full
 burn_x = { value = 8, min = 0, max = 100 }  # game burn speed-up over real
 refuel_lps = { value = 8, min = 0.1, max = 100 }  # litres a second at the station
 station_m = { value = 20, min = 1, max = 100 }  # how near a forward station counts
-pump_m = { value = 12, min = 2, max = 40 }  # how near the middle of an RGC fuel station its pumps count (the whole forecourt)
+pump_m = { value = 16, min = 2, max = 40 }  # how near the middle of an RGC fuel station its pumps count (the whole forecourt)
 pumps_only = { value = 1, min = 0, max = 1 }  # 1: with an RGC fuel station on the site, refuel only at its pumps or a fuel truck (0: the forward station too)
-truck_m = { value = 10, min = 3, max = 30 }  # how near an RGC fuel truck counts for refuelling from it
+truck_m = { value = 12, min = 3, max = 30 }  # how near an RGC fuel truck counts for refuelling from it
 price_per_l = { value = 1.5, min = 0, max = 100 }  # charged by the host, with the loader
 can_l = { value = 31, min = 0, max = 500 }  # litres in the jerry can (engine stalled, fuel_stall mod)
 can_s = { value = 5, min = 0.5, max = 60 }  # seconds to hold Refuel to pour the jerry can
@@ -751,10 +751,16 @@ rate_deg = 60
 
 [[control]]
 name = "refuel"
-label = "Refuel / service (hold; engine off to service)"
+label = "Refuel (hold)"
 kind = "hold"
-key = "R"
+key = "F5"
 pad = "Y"
+
+[[control]]
+name = "rgc_service"
+label = "Service (hold)"
+kind = "hold"
+key = "F6"
 
 # ---- low fuel sounds ----
 [[loop_voice]]
@@ -769,3 +775,12 @@ gain = 1.1
 
 [[value]]
 name = "pm"
+
+[[value]]
+name = "fuel_level_v"
+
+[[value]]
+name = "service_level_v"
+
+[[value]]
+name = "wear_level_v"

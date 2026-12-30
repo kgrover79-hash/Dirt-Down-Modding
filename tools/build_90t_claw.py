@@ -95,16 +95,14 @@ name = "jaws"
 label = "Claw jaws"
 kind = "axis"
 ends = ["open", "close"]
-key = "C / V"
-pad = "B + -LS y"
+like = "excavator.thumb"           # the game excavator's Thumb row: O / U, set on its Controls page
 
 [[control]]
 name = "turn"
 label = "Claw turn"
 kind = "axis"
 ends = ["left", "right"]
-key = "E / Q"
-pad = "B + LS x"
+like = "excavator.rotator_turn"    # the game excavator's Tiltrotator turn row: E / Q
 ''']
 m = src["model"]
 rows += ["[model]", 'file = "t90_rock_claw.mesh"', 'coarse = "t90_rock_claw.coarse"', 'rig = "t90_rock_claw_rig.toml"',

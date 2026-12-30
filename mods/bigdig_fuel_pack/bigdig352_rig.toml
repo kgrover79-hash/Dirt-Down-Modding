@@ -736,3 +736,90 @@ barrel = "hz_nose_out_r_f"
 shaft = "hz_nose_out_r_h"
 barrel_length_m = 0.0
 pin_axis = [1, 0, 0]
+
+# The breaker's hidden belt (tools/breaker.py)
+[loop.rubble]
+parts = ["coupler"]
+points = [[13.77783, 2.18597, 0], [14.27783, 2.18597, 0], [14.30080, 2.18140, 0], [14.32026, 2.16839, 0], [14.33327, 2.14893, 0], [14.33783, 2.12597, 0], [14.33327, 2.10301, 0], [14.32026, 2.08354, 0], [14.30080, 2.07054, 0], [14.27783, 2.06597, 0], [13.77783, 2.06597, 0], [13.75487, 2.07054, 0], [13.73541, 2.08354, 0], [13.72240, 2.10301, 0], [13.71783, 2.12597, 0], [13.72240, 2.14893, 0], [13.73541, 2.16839, 0], [13.75487, 2.18140, 0]]
+length = 1.374573
+segments = 14
+thickness = 0.0200
+width = 0.3000
+
+[[rubble_segment]]
+node = "rubble_000"
+index = 0
+
+[[rubble_segment]]
+node = "rubble_001"
+index = 1
+
+[[rubble_segment]]
+node = "rubble_002"
+index = 2
+
+[[rubble_segment]]
+node = "rubble_003"
+index = 3
+
+[[rubble_segment]]
+node = "rubble_004"
+index = 4
+
+[[rubble_segment]]
+node = "rubble_005"
+index = 5
+
+[[rubble_segment]]
+node = "rubble_006"
+index = 6
+
+[[rubble_segment]]
+node = "rubble_007"
+index = 7
+
+[[rubble_segment]]
+node = "rubble_008"
+index = 8
+
+[[rubble_segment]]
+node = "rubble_009"
+index = 9
+
+[[rubble_segment]]
+node = "rubble_010"
+index = 10
+
+[[rubble_segment]]
+node = "rubble_011"
+index = 11
+
+[[rubble_segment]]
+node = "rubble_012"
+index = 12
+
+[[rubble_segment]]
+node = "rubble_013"
+index = 13
+
+[[rubble_support]]
+z = 13.77783
+y = 2.12597
+r = 0.06000
+kind = "plain"
+part = 0
+
+[[rubble_support]]
+z = 14.27783
+y = 2.12597
+r = 0.06000
+kind = "drive"
+part = 0
+
+[[rubble_pulley]]
+node = "rubble_tail"
+radius_m = 0.0600
+
+[[rubble_pulley]]
+node = "rubble_head"
+radius_m = 0.0600

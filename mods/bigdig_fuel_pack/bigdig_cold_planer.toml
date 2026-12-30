@@ -1023,10 +1023,16 @@ pitch = 0.954
 # ---- RGC fuel system (rgc_tanks_patch v2): Refuel, the litres in the tank, and the brake that an empty tank sets ----
 [[control]]
 name = "refuel"
-label = "Refuel / service (hold)"
+label = "Refuel (hold)"
 kind = "hold"
-key = "O"
+key = "F5"
 pad = "Y"
+
+[[control]]
+name = "rgc_service"
+label = "Service (hold)"
+kind = "hold"
+key = "F6"
 
 [[value]]
 name = "fuel_l"

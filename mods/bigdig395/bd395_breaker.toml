@@ -1,0 +1,80 @@
+name = "90t hydraulic breaker"
+
+# A hydraulic breaker of our own (tools/breaker.py): the game's own breaker control, a tap of Thumb, switches it on and off, and the chisel strikes about 5 times a second.
+[scripts]
+step = "bd395_breaker_step.luau"
+
+[[body]]
+name = "shell"
+part = "shell"
+mass = 6300
+bears = { edge = 0.08 }
+tool_coat = true
+shape = [
+  { box = [0.03, 0.4, 0.13], at = [-0.2441, 0.79038, 0.08863], rot_deg = [9.99721, 0.0, 0.0], grains = true },
+  { box = [0.03, 0.4, 0.13], at = [0.2441, 0.79038, 0.08863], rot_deg = [9.99721, 0.0, 0.0], grains = true },
+  { box = [0.39, 0.46, 0.04], at = [0, 0.7626, 0.2462], rot_deg = [9.99721, 0.0, 0.0], grains = true },
+  { box = [0.37, 0.42, 0.903], at = [0, 0.59889, 1.1749], rot_deg = [9.99721, 0.0, 0.0], grains = true },
+  { box = [0.37, 0.3612, 0.262], at = [0, 0.39665, 2.3222], rot_deg = [9.99721, 0.0, 0.0], grains = true },
+  { box = [0.256, 0.256, 0.18], at = [0, 0.31992, 2.7575], rot_deg = [9.99721, 0.0, 0.0], grains = true },
+]
+
+[[body]]
+name = "chisel"
+part = "chisel"
+origin = [0, 0.28867, 2.9348]
+mass = 450
+# Blunt, and its lowest box wider than the drawn point: the ground gives way at its material's cut, 5 MPa in rock and concrete, over the
+# area that meets it, and a drawn point's few square centimetres let the arm push it straight through a slab.
+cut = { sharpness = 0.3, face = { width = 0.21, height = 0.21, thickness = 0.05, at = [0, 0.12375, 3.8703] } }
+shape = [
+  { box = [0.0924, 0.0924, 0.485], at = [0, 0.25656, 3.1169], rot_deg = [9.99721, 0.0, 0.0] },
+  { box = [0.17, 0.17, 0.15], at = [0, 0.14632, 3.7423], rot_deg = [9.99721, 0.0, 0.0] },
+]
+
+# right out at 0; a blow draws it back and throws it out
+[[joint]]
+name = "blow"
+kind = "slider"
+parent = "shell"
+child = "chisel"
+at = [0, 0.28867, 2.9348]
+axis = [0, -0.1736, 0.98482]
+min = -0.130
+max = 0.0
+start = 0.0
+
+[[ram]]
+name = "blow_ram"
+joint = "blow"
+rate = 3.0
+relief = 420000
+
+[[control]]
+name = "breaker"
+label = "Breaker on / off"
+kind = "axis"
+ends = ["On / off", "On / off"]
+like = "excavator.thumb"          # the control that starts and stops the game excavator's breaker: a tap of O or U
+
+[hooks]
+offset = [0.0, -0.806, 0.0]
+bar = [0.0, 0.33385, 0.05885]
+ear_x = 0.25
+seat_radius = 0.08
+
+[[recovery]]
+body = "shell"
+side = "rear"
+at = [0, 1.255, 0.333]
+through = [1.0, 0.0, 0.0]
+face = [0, 0.98482, 0.1736]
+drawn = false
+name = "hook"
+
+[model]
+file = "bd395_breaker.mesh"
+coarse = "bd395_breaker.coarse"
+axes = ["left", "up", "forward"]
+color = [0.93, 0.62, 0.10]
+trim = [0.20, 0.21, 0.23]

@@ -1,0 +1,74 @@
+name = "90t rock bucket 4.5 m3 / 5.9 yd3"
+
+# A 90 t class rock bucket: the EC950E GP bucket's profile 1.7 m wide, heavier plate and five rock teeth.
+# Made by tools/build_90t_tools.py.
+[[body]]
+name = "bucket"
+part = "tool"
+mass = 5600
+inertia = "shapes"
+cut = { sharpness = 0.015, face = { width = 1.6867, height = 1.119363, thickness = 0.05, at = [0.0, 1.804445, 1.817402] } }
+shape = [
+  { box = [0.8075, 0.03, 0.2373], at = [0.0, 1.627866, 0.182904], rot_deg = [86.763964, 0.0, 0.0], grains = true },
+  { box = [0.8075, 0.03, 0.3065], at = [0.0, 1.122326, 0.142515], rot_deg = [80.540664, 0.0, 0.0], grains = true },
+  { box = [0.8075, 0.03, 0.2601], at = [0.0, 0.571184, -0.321237], rot_deg = [78.416464, 0.0, 0.0], grains = true },
+  { box = [0.8075, 0.03, 0.1633], at = [0.0, 0.227771, -0.179142], rot_deg = [49.038264, 0.0, 0.0], grains = true },
+  { box = [0.8075, 0.03, 0.145], at = [0.0, 0.07732, 0.032405], rot_deg = [19.789464, 0.0, 0.0], grains = true },
+  { box = [0.8075, 0.03, 0.1658], at = [0.0, 0.063273, 0.293065], rot_deg = [-11.174336, 0.0, 0.0], grains = true },
+  { box = [0.8075, 0.03, 0.2129], at = [0.0, 0.212883, 0.586062], rot_deg = [-38.992136, 0.0, 0.0], grains = true },
+  { box = [0.8075, 0.03, 0.2858], at = [0.0, 0.548788, 0.892942], rot_deg = [-53.821036, 0.0, 0.0], grains = true },
+  { box = [0.8075, 0.03, 0.3682], at = [0.0, 1.057871, 1.235441], rot_deg = [-57.770936, 0.0, 0.0], grains = true },
+  { box = [0.8075, 0.03, 0.2841], at = [0.0, 1.558862, 1.585832], rot_deg = [-51.432536, 0.0, 0.0], grains = true },
+  { box = [0.03, 0.2, 0.3576], at = [0.8117, 1.44653, -0.410112], rot_deg = [91.030764, 0.0, 0.0], grains = true },
+  { box = [0.03, 0.185, 0.6156], at = [0.8117, 1.186727, -0.310152], rot_deg = [91.030764, 0.0, 0.0], grains = true },
+  { box = [0.03, 0.4225, 0.864], at = [0.8117, 0.931351, 0.071046], rot_deg = [91.030764, 0.0, 0.0], grains = true },
+  { box = [0.03, 0.16, 0.7866], at = [0.8117, 0.999367, 0.600093], rot_deg = [91.030764, 0.0, 0.0], grains = true },
+  { box = [0.03, 0.135, 0.6159], at = [0.8117, 1.164503, 0.903883], rot_deg = [91.030764, 0.0, 0.0], grains = true },
+  { box = [0.03, 0.135, 0.3583], at = [0.8117, 1.416022, 1.241877], rot_deg = [91.030764, 0.0, 0.0], grains = true },
+  { box = [0.03, 0.2, 0.3576], at = [-0.8117, 1.44653, -0.410112], rot_deg = [91.030764, 0.0, 0.0], grains = true },
+  { box = [0.03, 0.185, 0.6156], at = [-0.8117, 1.186727, -0.310152], rot_deg = [91.030764, 0.0, 0.0], grains = true },
+  { box = [0.03, 0.4225, 0.864], at = [-0.8117, 0.931351, 0.071046], rot_deg = [91.030764, 0.0, 0.0], grains = true },
+  { box = [0.03, 0.16, 0.7866], at = [-0.8117, 0.999367, 0.600093], rot_deg = [91.030764, 0.0, 0.0], grains = true },
+  { box = [0.03, 0.135, 0.6159], at = [-0.8117, 1.164503, 0.903883], rot_deg = [91.030764, 0.0, 0.0], grains = true },
+  { box = [0.03, 0.135, 0.3583], at = [-0.8117, 1.416022, 1.241877], rot_deg = [91.030764, 0.0, 0.0], grains = true },
+  { box = [0.075, 0.045, 0.2], at = [0.7735, 1.804445, 1.817402], rot_deg = [-46.675336, 0.0, 0.0], grains = true, sharpness = 0.01, bevel = 0.12, cut_margin = 0.1 },
+  { box = [0.075, 0.045, 0.2], at = [0.3995, 1.804445, 1.817402], rot_deg = [-46.675336, 0.0, 0.0], grains = true, sharpness = 0.01, bevel = 0.12, cut_margin = 0.1 },
+  { box = [0.075, 0.045, 0.2], at = [0.0, 1.804445, 1.817402], rot_deg = [-46.675336, 0.0, 0.0], grains = true, sharpness = 0.01, bevel = 0.12, cut_margin = 0.1 },
+  { box = [0.075, 0.045, 0.2], at = [-0.3995, 1.804445, 1.817402], rot_deg = [-46.675336, 0.0, 0.0], grains = true, sharpness = 0.01, bevel = 0.12, cut_margin = 0.1 },
+  { box = [0.075, 0.045, 0.2], at = [-0.7735, 1.804445, 1.817402], rot_deg = [-46.675336, 0.0, 0.0], grains = true, sharpness = 0.01, bevel = 0.12, cut_margin = 0.1 },
+]
+
+[bucket]                                     # bucket_frame.py: the load box off the shell, in the kit bucket's proportions
+half_width = 0.85595
+depth = 1.932365
+wall_height = 1.351022
+heap = 0.25
+load_half_width = 0.800461
+floor_y = 0.568043
+back_z = -0.273781
+lip_z = 1.932365
+guard_back = [-0.395453, 1.27234]
+guard_front = [-0.273781, 1.585147]
+strike_lip = [1.932365, 1.919065]
+
+# Hooks for a loader's bracket (tools/flip_395.py): the seat hook on the coupler's first pin.
+[hooks]
+offset = [0.0, -1.436882, 0.567134]
+bar = [0.0, 0.33385, 0.05885]
+ear_x = 0.25
+seat_radius = 0.08
+
+[[recovery]]
+body = "bucket"
+drawn = false
+side = "rear"
+name = "hook"
+at = [0.0, 0.159134, -0.283631]
+face = [0.0, -0.293714, -0.955894]
+
+[model]
+file = "t90_rock_bucket.mesh"
+coarse = "t90_rock_bucket.coarse"
+axes = ["left", "up", "forward"]
+rot_deg = [166.593664, 0.0, 0.0]
+offset = [0.0, 1.981187, 0.0]

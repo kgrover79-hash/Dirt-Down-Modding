@@ -14,14 +14,14 @@
 
 [bigdig395_fuel]
 base = "repo/mods/bigdig395"
-version = 35
+version = 40
 name = "Big Dig 395 with fuel"
 author = "Model by Roughneck Modding Crew, with permission; Big Dig rig"
 label = "Big Dig 395"
 part = "Bucket teeth"
 body = "frame"
 rams = ["slew_ram", "boom_ram", "stick_ram", "bucket_ram"]
-key = "R"
+key = "F5"
 power = false
 unit = 2
 dash = true
@@ -30,14 +30,14 @@ tune = { tank_l = 1100, idle_lph = 12, full_lph = 95, refuel_lps = 8, can_l = 55
 
 [bigdig352_fuel]
 base = "repo/mods/bigdig352"
-version = 10
+version = 15
 name = "Big Dig 352 with fuel"
 author = "Big Dig; inspired by Roughneck Modding Crew's CAT 395"
 label = "Big Dig 352"
 part = "Bucket teeth"
 body = "frame"
 rams = ["slew_ram", "boom_ram", "stick_ram", "bucket_ram"]
-key = "R"
+key = "F5"
 power = false
 dash = true
 brake = false
@@ -53,7 +53,7 @@ label = "Big Dig 988"
 part = "Bucket teeth"
 body = "rear"
 rams = ["boom_ram", "curl_ram"]
-key = "O"
+key = "F5"
 power = false
 dash = true
 brake = false
@@ -70,7 +70,7 @@ label = "Big Dig Cold Planer"
 part = "Drum teeth"
 body = "hull"
 rams = ["drum_ram", "conv_swing_ram", "conv_raise_ram"]
-key = "O"
+key = "F5"
 power = true
 brake = true
 tune = { tank_l = 1000, idle_lph = 14, full_lph = 130, refuel_lps = 12, can_l = 60, service_price = 900, wear_h = 50, parts_price = 4500 }
@@ -103,7 +103,7 @@ label = "Big Dig D11"
 part = "Edge and corner bits"
 body = "hull"
 rams = ["lift_ram", "tilt_ram", "pitch_ram"]
-key = "O"
+key = "F5"
 power = true
 unit = 2
 dash = true
@@ -112,15 +112,14 @@ tune = { tank_l = 1600, idle_lph = 15, full_lph = 130, refuel_lps = 10, can_l = 
 
 [concrete_paver_fuel]
 base = "repo/fuel/base/concrete_paver"         # tools/paver_tracks.py on the version before it
-version = 31
-keep_fuel = "concrete_paver_fuel"
+version = 33
 name = "Concrete Paver with fuel"
 author = "Realistic Gaming Crew; fuel by Oreo"
 label = "Concrete Paver"
 part = "Pan and vibrators"
 body = "hull"
 rams = ["mould_ram"]
-key = "O"
+key = "F5"
 power = true
 brake = true
 tune = { tank_l = 680, idle_lph = 6, full_lph = 50, refuel_lps = 8, can_l = 34, service_price = 600, wear_h = 100, parts_price = 3500 }
@@ -149,7 +148,7 @@ label = "Big Dig Slipform Paver"
 part = "Pan and vibrators"
 body = "hull"
 rams = ["mould_ram"]
-key = "O"
+key = "F5"
 power = true
 brake = true
 tune = { tank_l = 680, idle_lph = 6, full_lph = 50, refuel_lps = 8, can_l = 34, service_price = 600, wear_h = 100, parts_price = 3500 }
@@ -163,7 +162,7 @@ label = "Big Dig Tracked Crusher"
 part = "Jaw plates"
 body = "frame"
 rams = ["lift_ram", "wing_l_ram", "wing_r_ram", "flap_ram", "stacker_ram"]
-key = "O"
+key = "F5"
 power = true
 brake = false                              # its travel brake is its own value, park: see empty
 tune = { tank_l = 800, idle_lph = 12, full_lph = 90, refuel_lps = 10, can_l = 40, service_price = 900, wear_h = 80, parts_price = 5500 }
@@ -194,7 +193,7 @@ label = "Mobile Sell Point"
 part = "Track pads"
 body = "hull"
 rams = []
-key = "O"
+key = "F5"
 power = true
 brake = true
 pump = false                               # no hydraulic pump

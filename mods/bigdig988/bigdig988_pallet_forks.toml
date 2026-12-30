@@ -1,0 +1,46 @@
+# Big Dig 988 pallet forks, an attachment for any loader bracket (tools/forks_988.py): two tines 2.0 m long, 1.16 m wide outside, for pallets.
+# Its frame as the 988's buckets', +x left, +y up, +z toward the tips, its origin on the floor under the lower hook pin.
+
+name = "988 Pallet forks"
+
+[[body]]
+name = "forks"
+part = "forks"
+mass = 1450
+bears = { edge = 0.08 }          # rests on the ground, cuts nothing; its friction is the game's own 0.6
+shape = [
+  { box = [1.3, 0.09, 0.05], at = [0, 0.16, 0.3] },
+  { box = [1.3, 0.08, 0.05], at = [0, 1.02, 0.3] },
+  { box = [0.05, 0.43, 0.05], at = [-1.25, 0.59, 0.29] },
+  { box = [0.05, 0.43, 0.05], at = [1.25, 0.59, 0.29] },
+  { box = [0.2, 0.43, 0.05], at = [-0.55, 0.59, 0.29] },
+  { box = [0.2, 0.43, 0.05], at = [0.55, 0.59, 0.29] },
+  { box = [1.3, 0.465, 0.03], at = [0, 1.505, 0.41] },
+  { box = [0.1, 0.62, 0.035], at = [-0.48, 0.52, 0.425] },
+  { box = [0.1, 0.045, 0.645], at = [-0.48, -0.055, 1.065] },
+  { box = [0.1, 0.0205, 0.3757], at = [-0.48, -0.05304, 2.085], rot_deg = [3.434, 0, 0] },
+  { box = [0.1, 0.62, 0.035], at = [0.48, 0.52, 0.425] },
+  { box = [0.1, 0.045, 0.645], at = [0.48, -0.055, 1.065] },
+  { box = [0.1, 0.0205, 0.3757], at = [0.48, -0.05304, 2.085], rot_deg = [3.434, 0, 0] }
+]
+
+# On the 988 coupler's two front pins, the upper one the shaft.
+[hooks]
+offset = [0.0, -0.4, 0.4]
+bar = [0.0, 0.39, 0.28]
+ear_x = 0.45
+seat_radius = 0.08
+
+[[recovery]]
+body = "forks"
+side = "rear"
+name = "hook"
+at = [0.0, 1.1, 0.30]
+face = [0.0, 0.6, -0.8]
+drawn = false
+
+[model]
+file = "bigdig988_pallet_forks.mesh"
+axes = ["left", "up", "forward"]
+color = [0.93, 0.62, 0.10]
+trim = [0.20, 0.21, 0.23]

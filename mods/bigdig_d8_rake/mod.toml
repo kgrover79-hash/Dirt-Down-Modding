@@ -4,7 +4,7 @@ format = 2
 id = "bigdig_d8_rake"
 name = "Big Dig D8 Root Rake"
 author = "D8 by Realistic Gaming Crew; rake by Big Dig"
-version = 3
+version = 4
 
 [[item]]
 id = "bigdig_d8_root_rake"

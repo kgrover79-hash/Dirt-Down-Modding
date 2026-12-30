@@ -107,6 +107,8 @@ def build(mid, m, root):
                 s += code
             if len(s.encode()) > 65000:                  # the game reads 65536 bytes of a script: its comment lines stay out
                 s = re.sub(r"^[ \t]*--(?![!\[])[^\n]*\n", "", s, flags=re.M)
+            if len(s.encode()) > 65000:                  # then the ones behind code too, on lines with nothing in quotes
+                s = re.sub(r"^([^\n\"'`]*?\S)[ \t]+--(?!\[)[^\n]*$", r"\1", s, flags=re.M)
             wr(s, out, sf)
         assert "refuel" not in [c.get("name") for c in data.get("control", [])], fn
         assert not [c for c in data.get("control", []) if m["key"] in (c.get("key"), c.get("key_up"), c.get("key_down"))], (fn, m["key"])

@@ -71,3 +71,132 @@ function render(dt)
 	bd_spin(dt)
 	bd_extra(dt)
 end
+
+-- ======================================================================
+-- The hydraulic breaker (tools/breaker.py) while the step script says one is on: its sound, on every game, and on the host's game the
+-- breaking of hard ground for a guest who works it, since only the host's may change the ground. The game keeps every cutting body out of its hard materials (rock,
+-- concrete, asphalt, quartz, ice), so where the chisel's point has hammered on one spot of it for BITE_S a patch is dug off, DEEP a time, and
+-- put back as rubble, which a bucket can dig. Rubble under the point is struck through to the hard ground beneath, as deep as DEEPEST.
+-- ======================================================================
+do
+    local bRender = render
+    local bValue, bRot = machine.value("breaking"), machine.body("rotator")
+    local bVoice = machine.voice("breaker")
+    local REACH = 3.95       -- m from the pins to the chisel's point
+    local RADIUS, DEEP = 0.75, 0.2
+    local BITE_S, SETTLE_S = 2.0, 0.15      -- s of hammering on one spot before it breaks
+    local STAY = 0.35       -- m the point may wander on it
+    local DEEPEST, FACE = 1.2, 1.5      -- m: rubble left standing over a spot, and the most a bite takes off a face
+    local HARD: { [string]: string } = { rock = "gravel", concrete = "gravel", asphalt = "gravel", quartz = "quartz_gravel", ice = "snow", walk = "gravel", space_rock = "quartz_gravel" }
+    local able = terrain ~= nil and terrain.dig ~= nil and terrain.fill ~= nil and terrain.height ~= nil and terrain.material ~= nil
+    local time = 0
+    local gap, on, bites = 99, "nothing", 0      -- for the log: the point over the ground, what lies there, and the bites taken
+    local spots: { any } = {}           -- where hard ground lies under rubble of ours: { x, z, its height, its name }
+    local open: any = nil               -- a patch dug off, to be filled in a moment
+    local noted: { [string]: boolean } = {}
+
+    local function say(text: string)
+        if noted[text] then return end
+        noted[text] = true
+        print("breaker: " .. text)
+    end
+    local function top(x: number, z: number): (number?, string?)
+        local h = terrain.height(x, z)
+        if h == nil then say("no ground height here") return nil, nil end
+        local ok, name = pcall(terrain.material, x, h - 0.03, z)
+        if not ok or name == nil then say("the ground's material cannot be read: " .. tostring(name)) return h, nil end
+        return h, tostring(name)
+    end
+    local function rubble(name: string): number?
+        if crusher_rocks ~= nil and crusher_rocks.material ~= nil then
+            local ok, id = pcall(crusher_rocks.material, HARD[name])
+            if ok and type(id) == "number" and id >= 0 then return id end
+        end
+        return nil
+    end
+    local function under(x: number, z: number): any
+        for i, s in spots do
+            if (s[1] - x) ^ 2 + (s[2] - z) ^ 2 < (0.5 * RADIUS) ^ 2 then return i end
+        end
+        return nil
+    end
+
+    local function fill(o: any)
+        local h, name = top(o.x, o.z)
+        if h == nil then return end
+        local i = under(o.x, o.z)
+        if i ~= nil then table.remove(spots, i) end
+        if name ~= nil and HARD[name] ~= nil then
+            if #spots >= 40 then table.remove(spots, 1) end
+            table.insert(spots, { o.x, o.z, h, name })
+        end
+        local id = rubble(o.name)
+        if id == nil then say("no rubble without crusher_rocks: the broken ground is taken away") return end
+        local v = terrain.fill(o.x, o.z, RADIUS, o.cut, id)
+        say(string.format("broke %s %.2f m deep, %.2f m3 out, %.2f m3 of %s back, on %s", o.name, o.cut, o.v, v, HARD[o.name], tostring(name)))
+    end
+
+    -- the hard ground the point stands on or in: its place, how far a bite goes, and what it is
+    local function hard(): any
+        -- Body:position() is the machine's zero carried along with the body, not the body's own origin, which stands breaker_y and _z from it
+        local up, fwd = bRot:up(), bRot:forward()
+        local tip = bRot:position() + up * tune.breaker_y + fwd * tune.breaker_z + (fwd * 0.98482 - up * 0.1736) * REACH
+        local h, name = top(tip.x, tip.z)
+        if h ~= nil then gap, on = tip.y - h, tostring(name) end
+        if h == nil or name == nil or tip.y > h + 0.25 then return nil end
+        say("the point is in " .. name)
+        if HARD[name] ~= nil then
+            return { x = tip.x, z = tip.z, cut = math.clamp(h - tip.y + DEEP, DEEP, FACE), name = name }
+        end
+        local i = under(tip.x, tip.z)
+        if i == nil then return nil end                     -- soft ground: the chisel cuts that itself
+        local s = spots[i]
+        local over = h - s[3]
+        if tip.y > s[3] + 0.25 or over > DEEPEST then return nil end
+        return { x = tip.x, z = tip.z, cut = math.max(over, 0) + DEEP, name = s[4] or "rock" }
+    end
+    local look, sx, sz = 0, 0, 0
+
+    local function ground(dt: number, go: boolean)
+        if not able then
+            if go then say("no ground edits in this game") end
+            return
+        end
+        if open ~= nil then
+            open.at -= dt
+            if open.at <= 0 then
+                local o = open
+                open = nil
+                fill(o)
+            end
+            return
+        end
+        if not go then time, look = 0, 0 return end
+        look += dt
+        if look < 0.1 then return end
+        local spent = look
+        look = 0
+        local o = hard()
+        if o == nil then time = math.max(0, time - spent) return end
+        if time <= 0 or (o.x - sx) ^ 2 + (o.z - sz) ^ 2 > STAY ^ 2 then time, sx, sz = 0, o.x, o.z end
+        time += spent
+        if time < BITE_S then return end
+        time = 0
+        o.v = terrain.dig(o.x, o.z, RADIUS, o.cut)
+        if o.v > 0 then
+            bites += 1
+            o.at = SETTLE_S
+            open = o
+        else
+            say("the ground would not be dug: " .. o.name)
+        end
+    end
+
+    function render(dt)
+        bRender(dt)
+        local v = bValue:get()
+        bVoice:play(if v > 0.5 then 1 else 0)
+        -- 2: worked by a guest, whose step script may not change the ground
+        if loader ~= nil and loader.is_host ~= nil and loader.is_host() then ground(dt, v > 1.5) end
+    end
+end

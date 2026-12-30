@@ -36,7 +36,7 @@ base = "tilt_cyl_base"
 end = "tilt_cyl_end"
 barrel = "tilt_barrel"
 shaft = "tilt_rod"
-barrel_length_m = 1.400000
+barrel_length_m = 1.850000
 pin_axis = [1, 0, 0]
 
 [[cylinder]]

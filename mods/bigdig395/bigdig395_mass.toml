@@ -2,18 +2,18 @@ name = "Big Dig 395 CAT - Mass Excavation"
 
 [scripts]
 render = "bigdig395_render.luau"
-cab = "bigdig395_cab.luau"
+cab = "bigdig395_mass_cab.luau"
 step = "bigdig395_mass_step.luau"
 
 [model]
 leave_out_named = ["bucket"]   # the bucket is a tool of its own and draws itself
 leave_out = ["bd_ladder", "cab_scr3_house", "cab_scr3_tl", "cab_scr3_tr"]
-lit = ["cab_scr", "cab_scr_rpm", "cab_scr_spd", "cab_scr_fuel", "cab_scr_temp", "cab_scr_hyd", "cab_scr_gear", "cab_scr_gnum", "cab_scr_att", "cab_scr_t1", "cab_scr_t2", "beacon_rot_1", "beacon_rot_2", "lit_ext", "cab_lit", "lamp_brake_l", "lamp_ind_l", "lamp_rev_l", "lamp_brake_r", "lamp_ind_r", "lamp_rev_r", "cab_scr2", "cab_scr2_boom", "cab_scr2_stick", "cab_scr2_bkt", "cab_scr3"]
+lit = ["cab_scr", "cab_scr_rpm", "cab_scr_spd", "cab_scr_fuel", "cab_scr_temp", "cab_scr_hyd", "cab_scr_gear", "cab_scr_gnum", "cab_scr_att", "cab_scr_t1", "cab_scr_t2", "beacon_rot_1", "beacon_rot_2", "lit_ext", "cab_lit", "lamp_brake_l", "lamp_ind_l", "lamp_rev_l", "lamp_brake_r", "lamp_ind_r", "lamp_rev_r", "cab_scr2", "cab_scr2_boom", "cab_scr2_stick", "cab_scr2_bkt", "cab_scr3", "cab_dig"]
 file = "bigdig395_mass.mesh"
 axes = ["left", "up", "forward"]
 rig = "bigdig395_mass_rig.toml"
 walk = "bigdig395_mass.walk.toml"
-inside = ["cab_lock", "cab_stick_", "cab_travel_", "cab_fittings", "cab_scr", "cab_grade_needle", "bd_wiper"]
+inside = ["cab_lock", "cab_stick_", "cab_travel_", "cab_fittings", "cab_scr", "cab_grade_needle", "bd_wiper", "cab_dig"]
 
 [[body]]
 name = "frame"
@@ -59,14 +59,27 @@ shape = [{ box = [0.29514, 0.727069, 0.546125], at = [0.0, 3.376767, 6.899647], 
 
 [[body]]
 name = "coupler"
-part = "coupler"          # the 395's own drawn quick coupler
-tool_coat = true          # the coupler wears the pinned tool's coat, as the game's excavator's does
+part = "coupler"          # the drawn quick coupler
+tool_coat = true
 origin = [0.0, 2.731, 10.58678]
-mass = 1100               # the S70 coupler; its boxes are the standard's, laid by the game
-bears = true              # the game's coupler: Excavator::soilTools
+mass = 700
+inertia = [1500, 1500, 1500]   # a light body in the chain to a loaded bucket shakes (v2, 2026-12-29)
 friction = 0.2
-sleeps = false            # as the game's own coupler body (an empty coupler chattered without, Volvo v45)
-solver = { velocity_steps = 40, position_steps = 8 }
+sleeps = false
+solver = { velocity_steps = 80, position_steps = 16 }
+shape = [{ box = [0.05, 0.05, 0.05], at = [0.0, 2.731, 10.58678], ground = false }]
+
+# What the tools hang on (tools/flip_395.py): it turns half round under the coupler, about the middle of its two seats.
+# Drawn at 0 it faces a tool forward, as a loader's bracket does; at 180 the usual way for an excavator.
+[[body]]
+name = "rotator"
+origin = [0.0, 2.99375, 11.04633]
+mass = 400
+inertia = [1500, 1500, 1500]
+friction = 0.2
+sleeps = false
+solver = { velocity_steps = 80, position_steps = 16 }
+shape = [{ box = [0.05, 0.05, 0.05], at = [0.0, 2.99375, 11.04633], ground = false }]
 
 [[body]]
 name = "rocker"
@@ -118,9 +131,20 @@ parent = "stick"
 child = "coupler"
 at = [0.0, 2.731, 10.58678]
 axis = [1, 0, 0]
-min_deg = -40
+min_deg = -50
 max_deg = 120
 start_deg = 100.0   # spawns with the stick straight down and the empty coupler 3.3 m up (coupler_395.py)
+
+[[joint]]
+name = "flip_joint"
+kind = "hinge"
+parent = "coupler"
+child = "rotator"
+at = [0.0, 2.99375, 11.04633]
+axis = [0.0, -0.1736, 0.984816]
+min_deg = 0
+max_deg = 180
+start_deg = 180   # the usual way round
 
 [[ram]]
 name = "slew_ram"
@@ -156,14 +180,26 @@ lever = 5.4412
 
 [[ram]]
 name = "bucket_ram"
+hung_reach = 1.3   # the pinned tool and its load carried here
 joint = "bucket_joint"
 pump = "pump"
 ask = "tilt.value"
 rate_deg = 45.159   # 12-21: Cat 395 operator's-view video (Gemini's read), checked against the 200 mm HB2 bucket cylinder (x1.026 for the Mass arm)
-inertia = 182.0   # as the coupler ram of the game: the coupler about its pin (1100 x 0.4068^2)
+inertia = 3500.0   # the coupler and the rotator about its pin
 rise_s = 0.25
 force = 497000
 lever = 2.6599
+
+# The flip (tools/flip_395.py), worked by the step script on the Flip bucket control
+[[ram]]
+name = "flip_ram"
+hung_reach = 0.9
+joint = "flip_joint"
+pump = "pump"
+rate_deg = 50.0
+rise_s = 0.3
+inertia = 1500.0
+relief = 900000
 
 [[track_pair]]
 name = "tracks"
@@ -186,7 +222,6 @@ bearing_rows = true   # 12-21: the game's excavator's: the tracks answer the arm
 
 [[seat]]
 name = "seat"
-float = "float"                  # the seat's Float: boom float (float_park.py)
 body = "house"
 part = "cab_seat_sprung"
 spring = { hz = 1.6, damping = 0.35, travel = 0.03 }
@@ -355,6 +390,7 @@ at = [0.0, 2.796295, 10.038064]
 axis = [1, 0, 0]
 min_deg = -175
 max_deg = 175
+start_deg = 66.71
 
 [[ram]]
 name = "rocker_ram"
@@ -366,42 +402,10 @@ relief = 30000
 [[grade_hold]]
 name = "hold"
 body = "house"
-edge = "pinned"   # the lip of the tool the coupler pins
+edge = "pinned"   # the lip of the tool the bracket pins; the step script works the rams
 engine = "engine"
 step = 0.02
 offset_max = 3.0
-servo = { drives = "boom_ram", keeps = "bucket_ram", slows = "stick_ram", gain = 2, release = 0.2, press = 300000 }   # v42: the game excavator's grade servo (the kit example's)
-
-[[screen]]
-name = "grade_screen"
-anchor = "cab_fittings"
-needle = "cab_grade_needle"
-from_needle = [-0.0765, 0.0524, 0.0035]
-half = [0.1063, 0.0699]
-hold = "hold"
-rev = "engine.rpm"
-rev_full = 2200
-gauge_s = 0.15
-
-[[light_bar]]
-screen = "grade_screen"
-hold = "hold"
-end = "left"
-at = [-0.1243, 0.0, 0.004]
-turn_deg = 0
-height = 0.1398
-width = 0.02
-step = 0.03
-
-[[light_bar]]
-screen = "grade_screen"
-hold = "hold"
-end = "right"
-at = [0.1243, 0.0, 0.004]
-turn_deg = 0
-height = 0.1398
-width = 0.02
-step = 0.03
 
 [[recovery]]
 body = "rocker"
@@ -444,6 +448,7 @@ name = "clevis"
 name = "float"
 label = "Boom float"
 kind = "toggle"
+shows = "float.value"   # its line on the seat card
 key = "N"
 pad = "LS click"
 stick = "right button 4"
@@ -453,6 +458,10 @@ stick = "right button 4"
 name = "park"
 
 # ---- The arm held in the house's plane, as the game's excavator's (v41, tools/coupler_395.py) ----
+# ---- The dig page (tools/dig_page.py): metres the teeth must rise to the held grade, 999 with no hold; read by the cab
+[[value]]
+name = "dig_err"
+
 [[plane]]
 name = "plane_stick"
 parent = "house"
@@ -467,7 +476,7 @@ child = "coupler"
 at = [0.0, 2.731, 10.58678]
 normal = [1.0, 0.0, 0.0]
 
-# ---- The S70 quick coupler (v41, tools/coupler_395.py) ----
+# ---- The quick coupler (tools/flip_395.py) ----
 [[control]]
 name = "lock"
 label = "Attachment lock"
@@ -475,8 +484,62 @@ kind = "press"
 key = "Y"
 pad = "d-pad left"
 
-[coupler]
-body = "coupler"
-ram = "bucket_ram"
+[[control]]
+name = "flip"
+label = "Flip bucket"
+kind = "press"
+key = "X"
+
+# The loaders' bracket: the game's Switch attachment lists every hook-on tool from the seat.
+[bracket]
+body = "rotator"
+bar = [0.0, 3.3276, 11.10518]
+curl = "flip_ram"
+release = { joint = "boom_joint", min_deg = -47 }
 lock = "lock.value"
-meets = ["boom", "house"]
+lock_reach = 0.4
+
+[tune]
+# the rotator's origin in the machine, for the breaker's point (tools/breaker.py)
+breaker_y = { value = 2.9937, min = 2.9937, max = 2.9937 }
+breaker_z = { value = 11.0463, min = 11.0463, max = 11.0463 }
+
+# ---- The hydraulic breaker's sound (tools/breaker.py): 1 while a breaker it carries is on, set by its step script
+[[value]]
+name = "breaking"
+
+[[loop_voice]]
+name = "breaker"
+file = "bd395_breaker.wav"
+gain = 0.9
+ease_s = 0.05
+
+# ---- Boulders (tools/breaker.py): the kit's rock jaw, hidden, its mouth just past the chisel's point. It splits a boulder there into
+# real pieces and turns the small ones into gravel, which the belt lets fall by the point. The step script runs both, breaker on only.
+[[belt]]
+name = "rubble"
+body = "coupler"
+loop = "rubble"
+speed = 1.5
+area = 0.10
+rider_lift = 0.0
+hood = { front = 0.10, foot = -0.10 }
+drop = 0.05
+
+[[jaw]]
+name = "splitter"
+body = "coupler"
+onto = "rubble"
+at = [0.0, 2.1865, 15.6257]
+half = [0.60, 0.75]
+reach = 0.25
+lift = 1.0
+chamber = 1.0
+fit = [0.40, 0.55]
+whole_m3 = 0.05
+break_s = 0.90
+break_lift = 1.0
+break_throw = 0.05
+rate_lps = 150
+yield = 1.4
+draw = { fixed_top = [2.4280, 14.8364], fixed_foot = [2.3480, 15.0864], swing_top = [2.1880, 14.8364], swing_foot = [2.2680, 15.0864] }

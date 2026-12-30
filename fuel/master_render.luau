@@ -15,12 +15,25 @@ function rgcFuelScreen()   -- its own function: Luau allows 200 locals in one
     local low, quiet, name_wait = 0, 0, 0
     local me: string? = nil
 
-    local function book(litres: number)
+    local function truck_here(): string?
         local truck: string? = nil
         if TRUCKS and world ~= nil and world.nearest ~= nil then
             local ok, t, d = pcall(world.nearest, body:position(), "rgc_fuel_truck")
             if ok and type(t) == "table" and type(d) == "number" and d <= 12 then truck = t.name end
         end
+        if truck == nil or store == nil or store.get == nil then return truck end
+        local ok, has = pcall(store.get, "rgc_fuel", "truck/" .. truck .. "/l")
+        if ok and (tonumber(has) or 99) <= 5 then return nil end          -- an empty truck: it came from the tanks
+        return truck
+    end
+    local src: any, src_t, given = nil, 0, 0        -- the truck this fill comes from, false: the tanks; and what of it is off the truck already
+    local function give(truck: string, n: number)
+        if n <= 0 or store == nil or store.get == nil or store.set == nil then return end
+        local ok, v = pcall(store.get, "rgc_fuel", "truck/" .. truck .. "/given")
+        pcall(store.set, "rgc_fuel", "truck/" .. truck .. "/given", ((if ok then tonumber(v) else nil) or 0) + n)
+    end
+    local function book(litres: number)
+        local truck: string? = if src then src else nil
         local cost = if truck ~= nil then 0 else math.floor(litres * tune.fuel_price * 100 + 0.5) / 100
         if cost > 0 and loader ~= nil and loader.is_host ~= nil and loader.is_host() and world ~= nil and world.add_money ~= nil then
             pcall(world.add_money, -cost)
@@ -33,7 +46,7 @@ function rgcFuelScreen()   -- its own function: Luau allows 200 locals in one
             add(LABEL .. "/l", litres)
             add(LABEL .. "/$", cost)
             if truck ~= nil then
-                add("truck/" .. truck .. "/given", litres)
+                give(truck, litres - given)
             else
                 add("site/l", litres)
                 add("site/$", cost)
@@ -107,13 +120,32 @@ function rgcFuelScreen()   -- its own function: Luau allows 200 locals in one
         local rise = now - (last :: number)
         last = now
         if rise > tune.refuel_lps * 0.5 + 5 then
-            low, quiet = now, 0          -- a new or respawned machine, or the jerry can: not bought at a pump
+            low, quiet, src, given = now, 0, nil, 0          -- a new or respawned machine, or the jerry can: not bought at a pump
         else
-            if rise > 0.001 then quiet = 0 else quiet += dt end
+            if rise > 0.001 then
+                quiet = 0
+                src_t -= dt
+                if src == nil or src_t <= 0 then
+                    src_t = 0.5
+                    local s: any = truck_here() or false
+                    if src ~= nil and s ~= src then
+                        local part = now - rise - low
+                        if part >= 0.5 then book(part) end
+                        low, given = now - rise, 0
+                    end
+                    src = s
+                end
+                -- off the truck as it goes in, so a truck cannot give more than it has
+                if src and now - low - given >= 5 then give(src, now - low - given) given = now - low end
+            else
+                quiet += dt
+            end
             low = math.min(low, now)
             if now - low >= 2 and quiet >= 1 then
                 book(now - low)
-                low = now
+                low, src, given = now, nil, 0
+            elseif quiet >= 3 then
+                src, given = nil, 0
             end
         end
         -- on screen, only for its own driver

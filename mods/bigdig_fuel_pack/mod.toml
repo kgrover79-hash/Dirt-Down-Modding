@@ -2,7 +2,7 @@ format = 2
 id = "bigdig_fuel_pack"
 name = "Big Dig Fuel Pack"
 author = "Big Dig; Roughneck Modding Crew; RGC; fuel by Oreo"
-version = 29
+version = 84
 
 [[item]]
 id = "bigdig395_fuel"
@@ -19,6 +19,22 @@ file = "bd395_gp_bucket.toml"
 [[item]]
 id = "bigdig395_mass_bucket_fuel"
 file = "bd395_mass_bucket.toml"
+
+[[item]]
+id = "bigdig395_90t_rock_fuel"
+file = "t90_rock_bucket.toml"
+
+[[item]]
+id = "bigdig395_90t_sorting_fuel"
+file = "t90_sorting_bucket.toml"
+
+[[item]]
+id = "bigdig395_90t_claw_fuel"
+file = "t90_rock_claw.toml"
+
+[[item]]
+id = "bigdig395_breaker_fuel"
+file = "bd395_breaker.toml"
 
 [[item]]
 id = "bigdig352_fuel"
@@ -39,6 +55,10 @@ file = "bd352_gd1750_bucket.toml"
 [[item]]
 id = "bigdig352_gd2050_bucket_fuel"
 file = "bd352_gd2050_bucket.toml"
+
+[[item]]
+id = "bigdig352_breaker_fuel"
+file = "bd352_breaker.toml"
 
 [[item]]
 id = "bigdig988_fuel"
@@ -67,6 +87,14 @@ file = "bigdig988_sorting_bucket.toml"
 [[item]]
 id = "bigdig988_grapple_bucket_fuel"
 file = "bigdig988_grapple_bucket.toml"
+
+[[item]]
+id = "bigdig988_pallet_forks_fuel"
+file = "bigdig988_pallet_forks.toml"
+
+[[item]]
+id = "bigdig988_long_forks_fuel"
+file = "bigdig988_long_forks.toml"
 
 [[item]]
 id = "bigdig_cold_planer_fuel"

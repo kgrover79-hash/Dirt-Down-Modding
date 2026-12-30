@@ -2,7 +2,7 @@
 local PAN_Y = -1.30                                  -- the pan's underside at rest, item frame
 local LAY_Z = -0.25                                  -- the pan's trailing edge
 local CUT_Z = 2.05                                   -- the spreader plow
-local LIFT_MIN = -0.35                               -- the mould lift's lowest (concrete_paver.toml)
+local LIFT_MIN = -0.60                               -- the mould lift's lowest (concrete_paver.toml)
 local PAVE_LIFT = 0.24                               -- the highest the mould paves from (paving stops at 0.25)
 local MILESTONE_M = 25                               -- a toast every this many metres of slab
 local JOINT_DELAY = 180                              -- ticks after the pan passes before a joint is cut (~3 s)
@@ -193,20 +193,48 @@ function kit.findSlab(dt: number)
         side = -side
         found, h = edge(side)
     end
+    local all = found
+    if all then
+        for k = -3, 3 do
+            if not kit.slabAt(k * 1.13, 1.0) then all = false break end
+        end
+    end
+    kit.fullFor = if all then (kit.fullFor or 0) + 0.2 else 0
+    if all and (kit.full or kit.fullFor > (if kit.side ~= 0 and kit.wasOn then 4 else 0.5)) then
+        kit.side = 0
+        kit.fullTurn = if kit.fullTurn == 1 then -1 else 1
+        local ends = kit.fullEnds or {}
+        kit.fullEnds = ends
+        local s, off = kit.fullTurn, false
+        for k = 0, 20 do
+            if not kit.slabAt(s * (3.9 + k * 0.5), 1.0) then
+                ends[s], off = k * 0.5 + 5.3, true
+                break
+            end
+        end
+        if not off then ends[s] = 99 end
+        local l, r = ends[1] or 99, ends[-1] or 99
+        kit.full = if ends[1] == nil or ends[-1] == nil then "Pan all on old slab"
+            elseif math.min(l, r) > 90 then "Pan all on old slab: drive to its edge to widen"
+            else string.format("Pan all on old slab: steer %s %.1f m to widen", if l <= r then "left" else "right", math.min(l, r))
+        if machine.occupied() and ends[1] ~= nil and ends[-1] ~= nil then warnEvery("full", 12, kit.full) end
+        return
+    end
+    if not all then kit.full, kit.fullEnds = nil, nil end
     if not found then
         kit.side = 0
         return
     end
     local _, y, _ = toWorld(side * 3.2, panY(), 1.0)
     kit.err = h - y
-    if side ~= kit.side then
+    local old = 0.8
+    while old < 7 do
+        if not kit.slabAt(side * (3.6 - old), 1.0) then break end
+        old += 0.4
+    end
+    kit.new = math.max(0, 7.3 - old)
+    if side ~= kit.side and not all then
         kit.side = side
-        local old = 0.8
-        while old < 7 do
-            if not kit.slabAt(side * (3.6 - old), 1.0) then break end
-            old += 0.4
-        end
-        kit.new = math.max(0, 7.3 - old)
         machine.toast(string.format("Widening: old slab on the %s, about %.1f m new", side > 0 and "left" or "right", kit.new))
         log(string.format("widening: old slab %s, height %.3f, about %.2f m new", side > 0 and "left" or "right", h, kit.new))
     end
@@ -220,7 +248,7 @@ function kit.follow(dt: number, transport: boolean): number?
         kit.hold:let_go()
         kit.engaged = false
     end
-    if kit.widen and hasTerrain then kit.findSlab(dt) else kit.side = 0 end
+    if kit.widen and hasTerrain then kit.findSlab(dt) else kit.side, kit.full, kit.fullEnds, kit.fullFor = 0, nil, nil, 0 end
     local mode, slope = 0, 0
     if kit.widen then
         mode = 2
@@ -507,7 +535,7 @@ function kit.travel(dt: number, paveOn: boolean, laying: boolean, estop: boolean
     elseif laying and range == 4 then stop = "range 4 is too fast to pave"
     elseif kit.ended then stop = "slab finished"
     elseif kit.none then stop = kit.why
-    elseif kit.lost > 0.6 then stop = "no old slab under the pan" end
+    elseif kit.lost > 0.6 then stop = if kit.full then "pan all on old slab" else "no old slab under the pan" end
     local pressed = machine.occupied() and machine.pressed("cruise")
     if kit.cruise and (pressed or stop ~= nil) then
         kit.cruise = false
@@ -590,7 +618,7 @@ function kit.pins(dt: number, paveOn: boolean)
             pcall(loader.marker, id, nil)
         else
             local x, y, z = toWorld(s * 1.65, panY(), 5.3)
-            local text = "Old slab's edge here"
+            local text = kit.full or "Old slab's edge here"
             if side == s then
                 local v = lap[s]
                 if v == nil then
@@ -619,8 +647,8 @@ end
 local function autoGrade(lift: number, rise: number?)
     if rise ~= nil then
         local want = lift + rise
-        if want < LIFT_MIN - 0.02 or want > PAVE_LIFT then
-            warnEvery("reach", 8, string.format("%s out of the mould's reach (%+.2f m)", if kit.widen then "Old slab" else "Grade", rise))
+        if not kit.widen and (want < LIFT_MIN - 0.02 or want > PAVE_LIFT) then      -- widening, the slab is level with the old one anyway
+            warnEvery("reach", 8, string.format("Grade out of the mould's reach (%+.2f m)", rise))
         end
         local go = math.clamp(rise, LIFT_MIN - lift, PAVE_LIFT - lift)
         if math.abs(go) > 0.005 then mouldRam:ask(math.clamp(go / 0.06, -1, 1), 1) end
@@ -790,7 +818,7 @@ function step(dt)
     local paving = laying and not transport and machine.running() and speed > 0.01 and lift < 0.25
     if paving and paveOn and kit.widen and kit.side == 0 then
         paving = false          -- the host's game pours nothing without the old slab to go by
-        warnEvery("noslab", 6, "Widen: no old slab under either side, not pouring")
+        if not kit.full then warnEvery("noslab", 6, "Widen: no old slab under either side, not pouring") end
     end
     if laying and not wasPaving then
         kit.bare, kit.none = 0, false
@@ -905,6 +933,100 @@ function step(dt)
     end
 end
 
+function rgc_shared()
+    local wait, mine, ask, quiet, last, tell = 0, false, 0, 0, 0, 0
+    local seen: any = {}
+    local function try(f, ...): (any, any)
+        local ok, a, b = pcall(f, ...)
+        if ok then return a, b end
+        return nil, nil
+    end
+    local function num(n: string): number
+        return tonumber((try(function() return (machine :: any)[n]() end))) or 0
+    end
+    local asks = 0
+    function rgc_held(dt, b, held, svc, fuel, read): (any, any)
+        local w: any, r: any = world, rgc_diagnostics
+        if loader == nil or w == nil or w.nearest == nil then return held, svc end
+        local taken = machine.occupied()
+        wait -= dt
+        if wait <= 0 then
+            wait = 0.25
+            local c = try(loader.controlled)
+            mine = false
+            if taken and type(c) == "string" then
+                local t, d = try(w.nearest, b:position(), c)
+                mine = t ~= nil and d ~= nil and d <= 10 and t.name == c
+            end
+            for _, part in { "rgc_fuel_truck", "asp_rgc_fuel" } do
+                local t, d = try(w.nearest, b:position(), part)
+                local name = if t ~= nil and d ~= nil and d <= 18 then t.name else nil
+                local said = if name ~= nil and store ~= nil then tostring((try(store.get, "rgc_fuel", "ask/" .. name))) else ""
+                local was = seen[part]
+                seen[part] = if name ~= nil then { name, said } else nil
+                if name ~= nil and was ~= nil and was[1] == name and was[2] ~= said then
+                    local kind, who = string.match(said, "|([fs])|(.+)$")
+                    if who ~= nil then
+                        local t2, d2 = try(w.nearest, b:position(), who)
+                        if t2 ~= nil and t2.name == who and d2 <= 10 then
+                            if kind == "f" then ask, quiet = 300, 0 else asks = (tune.service_s or 8) + 5 end
+                        end
+                    end
+                end
+            end
+        end
+        quiet = if fuel > last + 0.0001 then 0 else quiet + dt
+        if ask > 0 then
+            ask -= dt
+            if quiet > 4 then ask = 0 end
+        end
+        if asks > 0 and quiet > 0.2 then asks -= dt end
+        if math.abs(machine.speed()) > 0.5 then ask, asks = 0, 0 end
+        last = fuel
+        if mine then
+            if not held and (try(loader.key_held, "rgc_diagnostics", "fuel key") == true or r ~= nil and r.held ~= nil and try(r.held) == true) then held = true end
+            if not svc and (try(loader.key_held, "rgc_diagnostics", "service key") == true or r ~= nil and r.held_service ~= nil and try(r.held_service) == true) then svc = true end
+            tell -= dt
+            if tell <= 0 and read ~= nil and r ~= nil and r.machine ~= nil then
+                tell = 0.1
+                local f = read()
+                pcall(r.machine, string.format("%s|%s|%d|%.1f|%.0f|%.2f|%.0f|%.1f|%d|%d|%.1f|%.1f|%.1f|%.0f|%.0f|%d|%.3f|%.0f|%.3f", f[1], f[2], f[3], fuel, tune.tank_l,
+                    f[4], f[7], f[5], f[6] % 10, if f[6] >= 10 then 1 else 0, f[8], f[9], f[10], f[11], f[12], if machine.running() then 1 else 0, num("load"), num("rpm"), num("pump_load")))
+            end
+        end
+        return held or ask > 0, svc or asks > 0
+    end
+    local kt, kn, kf, ku = 0.4, nil, nil, nil
+    function rgc_back(dt, b, f, u): (any, any)
+        kt -= dt
+        if kt > 0 or world == nil or store == nil or store.get == nil then return nil, nil end
+        kt = if f == nil or kn == nil then 0.2 else 2
+        if kn == nil then
+            local t, d = try((world :: any).nearest, b:position())
+            if t == nil or d == nil or d > 6 or string.find(t.name, "walker", 1, true) then return nil, nil end
+            kn = t.name
+        end
+        if f == nil then
+            local x, y = string.match(tostring((try(store.get, "rgc_fuel", "back/" .. kn))), "^(%S+) (%S+)$")
+            return tonumber(x), tonumber(y)
+        end
+        if u ~= 0 and (kf == nil or math.abs(f - kf) >= 0.1 or u ~= ku) then
+            kf, ku = f, u
+            pcall(store.set, "rgc_fuel", "back/" .. kn, string.format("%.1f %.3f", f, u))
+        end
+        return nil, nil
+    end
+    function rgc_read()
+        local v = machine.value("upkeep"):get()
+        local size = math.abs(v)
+        local a = math.floor(size / 10 + 0.0005)
+        local at, rest = if v < 0 then a + 100 else a, size - a * 10 - 0.25
+        local h, w, k = (at % 50) / 49 * tune.service_h * 2, math.clamp(rest / 0.09, 0, 100), at // 50 + (if rest >= 9.1 then 10 else 0)
+        return { "Concrete Paver", "Pan and vibrators", if true then 1 else 0, h, w, k, tune.service_h, tune.idle_lph, tune.full_lph, tune.burn_x, tune.service_price, tune.parts_price }
+    end
+end
+rgc_shared()
+
 function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
     local UNIT = 1
     local tankRaw = machine.value("fuel_l")
@@ -932,46 +1054,13 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
         if loader ~= nil and loader.log ~= nil then pcall(loader.log, "fuel " .. LABEL .. ": " .. text) end
     end
 
-    local ITEM = "concrete_paver_fuel"
-    local kept_wait, kept_last, back_s = 0, -1, 0
-    local function own_name(): string?
-        if world == nil or world.nearest == nil then return nil end
-        local ok, t, d = pcall(world.nearest, body:position(), ITEM)
-        if not ok or type(t) ~= "table" or type(d) ~= "number" or d > 3 then return nil end
-        return t.name
-    end
-    local function keep_fuel(dt: number)
-        if store == nil or store.get == nil or store.set == nil then return end
-        if back_s > 0 then
-            back_s -= dt
-            local name = own_name()
-            if name == nil then return end
-            back_s = 0
-            local ok, v = pcall(store.get, "bigdig_fuel", "kept/" .. name)
-            local litres = if ok then tonumber(v) else nil
-            if litres ~= nil and litres > (l :: number) then
-                l = math.min(litres, tune.tank_l)
-                value:set(l :: number)
-                log(string.format("sent back with the fuel it had, %.1f L", l :: number))
-            end
-            return
-        end
-        kept_wait -= dt
-        if kept_wait > 0 or math.abs((l :: number) - kept_last) < 0.5 then return end
-        kept_wait = 1
-        local name = own_name()
-        if name ~= nil and pcall(store.set, "bigdig_fuel", "kept/" .. name, math.floor((l :: number) * 10 + 0.5) / 10) then
-            kept_last = l :: number
-        end
-    end
-
     local start_before = start
     function start(how)
         if start_before ~= nil then start_before(how) end
         if how ~= "load" and how ~= "taken" then
-            l = if how == "stood" then tune.tank_l * 0.1 else tune.tank_l
+            l = tune.tank_l
+            rgc_stood = if how == "stood" then 3 else nil
             value:set(l :: number)
-            if how == "stood" then back_s = 5 end
         end
     end
 
@@ -988,7 +1077,7 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
         end
         near = false
         if TRUCKS then
-            local _, beside, name = within("rgc_fuel_truck", 10)
+            local _, beside, name = within("rgc_fuel_truck", 12)
             if beside then
                 local ok, has = pcall(function() return store.get("rgc_fuel", "truck/" .. tostring(name) .. "/l") end)
                 local has_l = if ok then tonumber(has) else nil
@@ -996,7 +1085,7 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
             end
         end
         if not near then
-            local any, beside = within("asp_rgc_fuel", 12)
+            local any, beside = within("asp_rgc_fuel", 16)
             near = beside
         end
         return near
@@ -1082,7 +1171,7 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
             if station then return "workshop" end
         end
         for _, t in { "rgc_fuel_truck", "service_truck" } do
-            local _, beside = by(t, 10)
+            local _, beside = by(t, 12)
             if beside then return "truck" end
         end
         return ""
@@ -1135,13 +1224,13 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
         local offer = if want_h and want_w then "both" elseif want_h then "service" elseif want_w then "parts" else ""
         if offer ~= offered and offer ~= "" and still and seated then
             local cost = (if want_h then math.floor(tune.service_price * PM_X[pm] + 0.5) else 0) + (if want_w then math.floor(tune.parts_price * w / 100 + 0.5) else 0)
-            note(string.format("%shold Refuel: %s, $%d", if native then "Engine off, " else "Stop and ", if broken then "repair it" elseif offer == "both" then PM[pm] .. " service and new " .. string.lower(PART) elseif offer == "parts" then "new " .. string.lower(PART) else PM[pm] .. " service", cost), 1)
+            note(string.format("%shold F6: %s, $%d", "Stop and ", if broken then "repair it" elseif offer == "both" then PM[pm] .. " service and new " .. string.lower(PART) elseif offer == "parts" then "new " .. string.lower(PART) else PM[pm] .. " service", cost), 1)
             offered = offer
         elseif offer == "" then
             offered = ""
         end
-        if offer ~= "" and still and held and not filling and (not engine or not native) then
-            if shold == 0 then note(string.format("Servicing... keep holding Refuel (%.0f s)", tune.service_s), 0) end
+        if offer ~= "" and still and held and not filling then
+            if shold == 0 then note(string.format("Servicing... keep holding F6 (%.0f s)", tune.service_s), 0) end
             shold += dt
             if shold >= tune.service_s then
                 shold = 0
@@ -1161,33 +1250,45 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
     local before = step
     function step(dt)
         before(dt)
+        local back = rgc_stood ~= nil
+        if back then
+            rgc_stood -= dt
+            local f, u = rgc_back(dt, body)
+            if f ~= nil then
+                l, hours, rgc_stood = math.clamp(f, tune.tank_l * 0.05, tune.tank_l), nil, nil       -- enough to reach the pumps
+                up:set(u)
+            elseif rgc_stood <= 0 then
+                l, rgc_stood = tune.tank_l * 0.1, nil
+            end
+        elseif l ~= nil then
+            rgc_back(dt, body, l, up:get())
+        end
         if l == nil then
             local kept = value:get()
             l = if kept < 0.25 then tune.tank_l elseif kept <= 0.51 then 0 else kept
         end
-        keep_fuel(dt)
         local fuel, tank = l :: number, tune.tank_l
         local engine = machine.running()
         if engine and fuel > 0 then
             fuel = math.max(0, fuel - (tune.idle_lph + (tune.full_lph - tune.idle_lph) * work() + extra) * tune.burn_x * dt / 3600)
         end
 
-        local held = refuel_held(engine)
+        local held, svc_held = rgc_held(dt, body, refuel_held(engine), machine.occupied() and machine.lever("rgc_service") > 0.5, fuel, rgc_read)
         local pumps = at_pumps(dt)
         local still = math.abs(machine.speed()) < 0.5
-        if held and not held_was then
-            if fuel >= tank then machine.toast("Tank full")
+        if held and not held_was and machine.occupied() then
+            if fuel >= tank - 1 then machine.toast("Tank full")
             elseif not still then machine.toast("Stop to refuel")
             elseif not pumps and not stalled then machine.toast("Drive to the RGC fuel tanks or pumps to refuel") end
         end
         held_was = held
-        local filling = held and pumps and still and fuel < tank
+        local filling = held and pumps and still and fuel < (if filling_was then tank else tank - 1)
         if filling then
             fuel = math.min(tank, fuel + tune.refuel_lps * dt)
             if fuel >= tank then machine.toast("Tank full") end
         end
-        if filling_was and not filling then log(string.format("refuelled to %.1f L", fuel)) end
-        filling_was = filling
+        if filling_was and not filling or filling and fuel >= tank then log(string.format("refuelled to %.1f L", fuel)) end
+        filling_was = filling and fuel < tank      -- full: said once, and no topping up of a burnt drop
 
         if stalled and held and not pumps and not can_done then
             can_s += dt
@@ -1224,7 +1325,7 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
         local p = 100 * fuel / tank
         if fuel <= 0 and warned > 0 then
             warned = 0
-            machine.toast(if native then "Out of fuel: stalled. Hold Refuel for the jerry can" else "Out of fuel: fill it at the RGC fuel tanks")
+            machine.toast(if native then "Out of fuel: stalled. Hold F5 for the jerry can" else "Out of fuel: fill it at the RGC fuel tanks")
         elseif p > 0 and p <= 10 and warned > 10 then
             warned = 10
             machine.toast("Fuel 10%: refuel soon")
@@ -1239,7 +1340,7 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
             log_wait = 30
             log(string.format("%.1f of %d L, engine %s", fuel, tank, if engine then "on" else "off"))
         end
-        upkeep(dt, engine, held, still, filling)
+        if not back then upkeep(dt, engine, svc_held, still, filling) end
         if broken and not (POWER and pm % 2 == 1) then for _, r in rams do r:ask(0, 1) end end
         l = fuel
         value:set(math.max(fuel, 0.5))

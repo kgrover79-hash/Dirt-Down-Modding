@@ -251,6 +251,7 @@ local fuelCanDone = false
 -- Refuel held by the driver: the Refuel control while the engine runs; with it off that
 -- control reads 0, so the fuel_stall mod's refuel key, on the driver's own game only.
 local function fuelRefuelHeld(engine: boolean, seated: boolean, pos): boolean
+    if not fuelNative then return rgcHeldNow == true end
     if not seated then return false end
     if engine then return machine.lever("refuel") > 0.5 end
     if not fuelNative or loader.fuel_key == nil or loader.controlled == nil or loader.player_pos == nil then
@@ -286,7 +287,7 @@ local function fuelStallStep(litres: number, engine: boolean, holding: boolean, 
         end
     else
         if fuelCanHeld > 0 and not fuelCanDone and holding == false and fuelStalled then
-            say("Hold Refuel longer to pour the can")
+            say("Hold F5 longer to pour the can")
         end
         fuelCanHeld = 0
         if not holding then fuelCanDone = false end
@@ -382,7 +383,7 @@ local fuelRestoreWait = 0  -- seconds left to look for a kept level after readin
 
 local function fuelStep(dt: number)
     if fuelL == nil then
-        local l = fuelLitresAt(machine.joint("fuel_level") or FUEL_FULL_DEG)
+        local l = fuelLitresAt(rgcJ("fuel_level") or FUEL_FULL_DEG)
         fuelL = l
         local p = fuelPct(l)
         fuelWarn = if l <= 0 then 0 elseif p <= 10 then 10 elseif p <= 25 then 25 else 100
@@ -420,8 +421,8 @@ local function fuelStep(dt: number)
     -- Refuel: standing still, at a forward station, holding Refuel (engine running, or
     -- stalled with the fuel_stall mod).
     local holding = fuelRefuelHeld(engine, seated, fuelBody:position())
-    if holding and not fuelWasHolding then
-        if litres >= tune.tank_l then
+    if holding and not fuelWasHolding and seated then
+        if litres >= tune.tank_l - 1 then
             machine.toast("Tank full")
         elseif math.abs(machine.speed()) >= 0.5 then
             machine.toast("Stop the machine to refuel")
@@ -431,7 +432,7 @@ local function fuelStep(dt: number)
         end
     end
     fuelWasHolding = holding
-    local filling = holding and litres < tune.tank_l
+    local filling = holding and litres < (if fuelRefuelling then tune.tank_l else tune.tank_l - 1)
         and math.abs(machine.speed()) < 0.5 and fuelAtStation(dt)
     if filling then
         if not fuelRefuelling then
@@ -444,11 +445,12 @@ local function fuelStep(dt: number)
         machine.toast(string.format("Fuel %d%%", fuelPct(litres)))
         fuelLog(string.format("refuelled to %.1f L", litres))
     end
-    fuelRefuelling = filling
+    fuelRefuelling = filling and litres < tune.tank_l
     litres = fuelStallStep(litres, engine, holding, fuelAtStation(dt), dt, machine.toast)
     fuelL = litres
 
     -- Move the hinge to the level.
+    machine.value("fuel_level_v"):set(fuelDegFor(litres) + 100)
     local err = fuelDegFor(litres) - (machine.joint("fuel_level") or FUEL_FULL_DEG)
     if engine and math.abs(err) > 0.02 then
         fuelRam:ask(math.clamp(err * 8 / fuelRam:rate(), -1, 1), 1)
@@ -465,7 +467,7 @@ local function fuelStep(dt: number)
     if p > 25 then fuelWarn = 100 end
     if seated then
         if litres <= 0 and fuelWarn > 0 then
-            machine.toast(if fuelNative then "Out of fuel: stalled. Hold Refuel for the jerry can"
+            machine.toast(if fuelNative then "Out of fuel: stalled. Hold F5 for the jerry can"
                 else "Out of fuel: hydraulics locked. Refuel at the station")
             fuelWarn = 0
         elseif litres > 0 and p <= 10 and fuelWarn > 10 then
@@ -545,7 +547,7 @@ end
 
 function svc.span(): number return math.max(1, (tune.service_h or 50) * 2) end
 function svc.read(joint: string, full: number): number?
-    local ok, d = pcall(machine.joint, joint)
+    local ok, d = pcall(rgcJ, joint)
     if not ok or type(d) ~= "number" then return nil end
     return math.clamp((d - svc.MIN) / (svc.MAX - svc.MIN), 0, 1) * full
 end
@@ -636,6 +638,13 @@ end
 
 function svc.step(dt: number)
     if svc.ramH == nil then return end
+    -- respawned: its hours, wear and next service come back in the first half second
+    if rgc_stood ~= nil then
+        rgc_stood -= dt
+        local a, b = rgc_back(dt, svc.body)
+        if a == nil and rgc_stood > 0 then return end
+        rgc_stood, svc.got = nil, if a ~= nil then { a, b } else nil
+    end
     local engine = machine.running()
     if svc.h == nil then
         svc.h = svc.read("service_level", svc.span()) or 0
@@ -643,6 +652,11 @@ function svc.step(dt: number)
         local due = tune.service_h or 50
         svc.said = if (svc.h :: number) >= due then 2 elseif (svc.h :: number) >= due * 0.9 then 1 else 0
         svc.wsaid = if (svc.w :: number) >= 100 then 2 elseif (svc.w :: number) >= 80 then 1 else 0
+    end
+    if svc.got ~= nil then
+        local more = math.floor(svc.got[2] / 1000)
+        svc.h, svc.w, svc.pm, svc.broken = svc.got[1], svc.got[2] % 1000, more % 10, more >= 10
+        svc.got = nil
     end
     local h, w = svc.h :: number, svc.w :: number
     local due = tune.service_h or 50
@@ -677,7 +691,7 @@ function svc.step(dt: number)
     -- warnings
     if h >= due and svc.said < 2 then
         svc.said = 2
-        svc.note(string.format("%s service OVERDUE (%.0f h). Burning extra fuel. Stop beside a fuel or service truck and hold Refuel.", svc.LABEL, h), 2)
+        svc.note(string.format("%s service OVERDUE (%.0f h). Burning extra fuel. Stop beside a fuel or service truck and hold F6.", svc.LABEL, h), 2)
         svc.log(string.format("overdue at %.1f h", h))
     elseif h >= due * 0.9 and svc.said < 1 then
         svc.said = 1
@@ -712,21 +726,12 @@ function svc.step(dt: number)
     local wantH = svc.where ~= "" and h >= due * (tune.service_min or 0.5)
     local native = loader ~= nil and loader.fuel_key ~= nil
     local held
-    if not engine then
-        held = fuelRefuelHeld(false, seated, svc.body:position())
-    else
-        -- without the loader's engine-off Refuel key, allow it with the engine running instead
-        held = not native and seated and machine.lever("refuel") > 0.5
-        if native and (wantW or wantH) and still and seated and machine.lever("refuel") > 0.5 and not svc.toldOff then
-            svc.toldOff = true
-            svc.note("Switch the engine off, then hold Refuel to service " .. svc.LABEL, 1)
-        end
-    end
+    held = rgcSvcNow == true
     if not (wantW or wantH) then svc.toldOff = false end
     if (wantW or wantH) and still and held then
         if not svc.toldHold then
             svc.toldHold = true
-            svc.note(string.format((if wantH then svc.PM[svc.pm] .. " service: " else "") .. "Servicing %s%s... keep holding Refuel (%.0f s)", svc.LABEL,
+            svc.note(string.format((if wantH then svc.PM[svc.pm] .. " service: " else "") .. "Servicing %s%s... keep holding F6 (%.0f s)", svc.LABEL,
                 if wantW then " and fitting new " .. string.lower(svc.PART) else "", (tune.service_s or 8) * (if svc.where == "workshop" then 0.5 else 1)), 0)
         end
         svc.hold += dt
@@ -738,7 +743,7 @@ function svc.step(dt: number)
             if doneW then w, svc.broken = 0, false end
             svc.said, svc.wsaid = 0, 0
             svc.pending = true
-            svc.note(string.format("%s serviced%s. Start the engine to sign it off.", svc.LABEL,
+            svc.note(string.format("%s serviced%s.", svc.LABEL,
                 if doneW then ", new " .. string.lower(svc.PART) .. " fitted" else ""), 0)
         end
     else
@@ -746,6 +751,9 @@ function svc.step(dt: number)
     end
     svc.h, svc.w = h, w
     svc.pmv:set(svc.pm + (if svc.broken then 10 else 0))
+    rgc_back(dt, svc.body, h, w + 1000 * svc.pm + (if svc.broken then 10000 else 0) + 0.001)
+    machine.value("service_level_v"):set(svc.deg(h, svc.span()) + 100)
+    if svc.ramW ~= nil then machine.value("wear_level_v"):set(svc.deg(w, 100) + 100) end
 
     -- keep the hinges on the values (the rams only move while the engine runs)
     if engine then
@@ -755,8 +763,111 @@ function svc.step(dt: number)
     end
 end
 
+-- RGC (29 Dec): fuel, hours and wear are kept in values too, so they hold with the engine off. 0: not set yet, the hinge has it
+function rgcJ(n)
+    local v = machine.value(n .. "_v"):get()
+    if v > 0.5 then return v - 100 end
+    return machine.joint(n)
+end
+-- RGC-SHARED (29 Dec): Refuel from the seat with the engine off too, one press of Enter on foot at the RGC tank pump or an RGC
+-- fuel truck's bed, and the readings for the F2 panel in every camera view. It runs on the driver's own game.
+function rgc_shared()
+    local wait, mine, ask, quiet, last, tell = 0, false, 0, 0, 0, 0
+    local seen: any = {}
+    local function try(f, ...): (any, any)
+        local ok, a, b = pcall(f, ...)
+        if ok then return a, b end
+        return nil, nil
+    end
+    local function num(n: string): number
+        return tonumber((try(function() return (machine :: any)[n]() end))) or 0
+    end
+    -- two answers: is fuel asked for (F5), is service asked for (F6)
+    local asks = 0
+    function rgc_held(dt, b, held, svc, fuel, read): (any, any)
+        local w: any, r: any = world, rgc_diagnostics
+        if loader == nil or w == nil or w.nearest == nil then return held, svc end
+        local taken = machine.occupied()
+        wait -= dt
+        if wait <= 0 then
+            wait = 0.25
+            local c = try(loader.controlled)
+            mine = false
+            if taken and type(c) == "string" then
+                local t, d = try(w.nearest, b:position(), c)
+                mine = t ~= nil and d ~= nil and d <= 10 and t.name == c
+            end
+            for _, part in { "rgc_fuel_truck", "asp_rgc_fuel" } do
+                local t, d = try(w.nearest, b:position(), part)
+                local name = if t ~= nil and d ~= nil and d <= 18 then t.name else nil
+                local said = if name ~= nil and store ~= nil then tostring((try(store.get, "rgc_fuel", "ask/" .. name))) else ""
+                local was = seen[part]
+                seen[part] = if name ~= nil then { name, said } else nil
+                if name ~= nil and was ~= nil and was[1] == name and was[2] ~= said then
+                    local kind, who = string.match(said, "|([fs])|(.+)$")
+                    if who ~= nil then
+                        local t2, d2 = try(w.nearest, b:position(), who)
+                        if t2 ~= nil and t2.name == who and d2 <= 10 then
+                            if kind == "f" then ask, quiet = 300, 0 else asks = (tune.service_s or 8) + 5 end
+                        end
+                    end
+                end
+            end
+        end
+        quiet = if fuel > last + 0.0001 then 0 else quiet + dt
+        if ask > 0 then
+            ask -= dt
+            if quiet > 4 then ask = 0 end
+        end
+        if asks > 0 and quiet > 0.2 then asks -= dt end
+        if math.abs(machine.speed()) > 0.5 then ask, asks = 0, 0 end
+        last = fuel
+        if mine then
+            if not held and (try(loader.key_held, "rgc_diagnostics", "fuel key") == true or r ~= nil and r.held ~= nil and try(r.held) == true) then held = true end
+            if not svc and (try(loader.key_held, "rgc_diagnostics", "service key") == true or r ~= nil and r.held_service ~= nil and try(r.held_service) == true) then svc = true end
+            tell -= dt
+            if tell <= 0 and read ~= nil and r ~= nil and r.machine ~= nil then
+                tell = 0.1
+                local f = read()
+                pcall(r.machine, string.format("%s|%s|%d|%.1f|%.0f|%.2f|%.0f|%.1f|%d|%d|%.1f|%.1f|%.1f|%.0f|%.0f|%d|%.3f|%.0f|%.3f", f[1], f[2], f[3], fuel, tune.tank_l,
+                    f[4], f[7], f[5], f[6] % 10, if f[6] >= 10 then 1 else 0, f[8], f[9], f[10], f[11], f[12], if machine.running() then 1 else 0, num("load"), num("rpm"), num("pump_load")))
+            end
+        end
+        return held or ask > 0, svc or asks > 0
+    end
+    -- what it had is noted every two seconds, by its name; a respawn puts every value to nothing, and gets it back from there
+    local kt, kn, kf, ku = 0.4, nil, nil, nil
+    function rgc_back(dt, b, f, u): (any, any)
+        kt -= dt
+        if kt > 0 or world == nil or store == nil or store.get == nil then return nil, nil end
+        kt = if f == nil or kn == nil then 0.2 else 2
+        if kn == nil then
+            local t, d = try((world :: any).nearest, b:position())
+            if t == nil or d == nil or d > 6 or string.find(t.name, "walker", 1, true) then return nil, nil end
+            kn = t.name
+        end
+        if f == nil then
+            local x, y = string.match(tostring((try(store.get, "rgc_fuel", "back/" .. kn))), "^(%S+) (%S+)$")
+            return tonumber(x), tonumber(y)
+        end
+        if u ~= 0 and (kf == nil or math.abs(f - kf) >= 0.1 or u ~= ku) then
+            kf, ku = f, u
+            pcall(store.set, "rgc_fuel", "back/" .. kn, string.format("%.1f %.3f", f, u))
+        end
+        return nil, nil
+    end
+    function rgc_read()
+        local h, w = (rgcJ("service_level") + 88) / 176 * tune.service_h * 2, math.clamp((rgcJ("wear_level") + 88) / 1.76, 0, 100)
+        local d = machine.value("pm"):get()
+        local k = math.floor(d + 0.5) % 10 + (if d > 6 then 10 else 0)
+        return { "D8 root rake", "Rake and ripper tip", 0, h, w, k, tune.service_h, tune.idle_lph, tune.full_lph, tune.burn_x, tune.service_price, tune.parts_price }
+    end
+end
+rgc_shared()
+
 local svcOriginalStep = step
 function step(dt)
+    rgcHeldNow, rgcSvcNow = rgc_held(dt, fuelBody, machine.occupied() and machine.lever("refuel") > 0.5, machine.occupied() and machine.lever("rgc_service") > 0.5, fuelL or 0, rgc_read)
     svcOriginalStep(dt)
     svc.step(dt)
 end
@@ -766,4 +877,8 @@ local rgcOriginalStep = step
 function step(dt)
     rgcClock += dt
     rgcOriginalStep(dt)
+end
+
+function start(how)
+    rgc_stood = if how == "stood" then 3 else nil
 end
