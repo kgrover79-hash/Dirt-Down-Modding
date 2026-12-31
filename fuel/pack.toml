@@ -3,7 +3,7 @@
 id = "bigdig_fuel_pack"
 name = "Big Dig Fuel Pack"
 author = "Big Dig; Roughneck Modding Crew; RGC; fuel by Oreo"
-version = 84
+version = 88
 mods = [
     "bigdig395_fuel",
     "bigdig352_fuel",

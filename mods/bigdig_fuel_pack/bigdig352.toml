@@ -19,6 +19,7 @@ inside = ["cab_lock", "cab_stick_", "cab_travel_", "cab_fittings", "cab_scr", "c
 name = "frame"
 part = "base"
 mass = 30524.6   # the 395's share of the 352's 49.1 t on the coupler
+grains = true   # pushes loose dirt, as the game's (body_dirt.py)
 shape = [{ box = [0.8676, 0.253701, 2.241024], at = [0.0, 0.718819, 0.0], ground = false }, { box = [0.45, 0.211417, 2.19874], at = [1.353, 0.549685, 0.0], ground = false }, { box = [0.45, 0.211417, 2.19874], at = [-1.353, 0.549685, 0.0], ground = false }]
 friction = 0.05
 center_of_mass = [0.0, 0.435034, -0.111979]
@@ -32,9 +33,9 @@ sleeps = false
 solver = { velocity_steps = 40, position_steps = 8 }
 origin = [0.0, 1.119666, -0.006215]
 mass = 14805.4   # the 395's share of the 352's 49.1 t on the coupler
-grains = true   # the house pushes loose dirt (house_grains.py)
-shape = [{ box = [0.43355, 0.51683, 0.714008], at = [-1.069545, 2.22287, -0.253782], ground = true }, { box = [0.464306, 0.335909, 0.501629], at = [-1.045035, 1.749435, 1.03276], ground = true }, { box = [0.423262, 0.858372, 1.050253], at = [-1.082982, 2.278228, -2.022032], ground = true }, { box = [1.030237, 0.131596, 0.924112], at = [0.372957, 1.821248, -0.876381], ground = true }, { box = [1.022258, 0.569406, 0.162154], at = [0.38681, 2.258666, -0.785103], ground = true }, { box = [1.083234, 0.73746, 0.653246], at = [0.424533, 2.417596, -2.419708], ground = true }, { box = [0.472376, 0.853154, 0.708474], at = [1.075804, 2.262923, 1.058716], ground = true }, { box = [1.52298, 0.950518, 0.454463], at = [0.0, 2.348298, -3.23562], ground = true }]
-friction = 0.05
+grains = true
+bears = { edge = 0.25, under_friction = 0.0 }   # rests on the ground, loose dirt does not push it back, as the game's (body_dirt.py)
+shape = [{ box = [0.43355, 0.51683, 0.714008], at = [-1.069545, 2.22287, -0.253782], ground = false }, { box = [0.464306, 0.335909, 0.501629], at = [-1.045035, 1.749435, 1.03276], ground = false }, { box = [0.423262, 0.858372, 1.050253], at = [-1.082982, 2.278228, -2.022032], ground = false }, { box = [1.030237, 0.131596, 0.924112], at = [0.372957, 1.821248, -0.876381], ground = false }, { box = [1.022258, 0.569406, 0.162154], at = [0.38681, 2.258666, -0.785103], ground = false }, { box = [1.083234, 0.73746, 0.653246], at = [0.424533, 2.417596, -2.419708], ground = false }, { box = [0.472376, 0.853154, 0.708474], at = [1.075804, 2.262923, 1.058716], ground = false }, { box = [1.52298, 0.950518, 0.454463], at = [0.0, 2.348298, -3.23562], ground = false }]
 center_of_mass = [0.0, 2.131791, -1.980992]
 
 [[body]]
@@ -224,7 +225,8 @@ bearing_rows = true   # 12-21: the game's excavator's: the tracks answer the arm
 name = "seat"
 body = "house"
 part = "cab_seat_sprung"
-spring = { hz = 1.6, damping = 0.35, travel = 0.03 }
+spring = { hz = 1.6, damping = 0.35, travel = 0 }
+cab_follow = [0.0, 0.8, 0.65]             # the middle of the buckets' load, in their frame
 eye = [1.10415, 2.815, 0.911]
 fov_deg = 80
 
@@ -616,3 +618,7 @@ gain = 0.55
 name = "fuel_cough"
 file = "rgc_fuel_cough.wav"
 gain = 1.1
+
+# ---- RGC field care: grease, air filter, patch, tow fee and smoke in one ----
+[[value]]
+name = "care"

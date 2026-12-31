@@ -449,7 +449,24 @@ GROUND = '''    local REACH = @REACH@       -- m from the pins to the chisel's p
     end
     local look, sx, sz = 0, 0, 0
 
-    local function ground(dt: number, go: boolean)
+    -- a guest's own game: did the host's break the ground where this one saw a bite due?
+    local missed = 0
+    local function check(o: any)
+        local h, name = top(o.x, o.z)
+        if h == nil then return end
+        if name ~= o.name or math.abs(h - o.h) > 0.03 then
+            bites, missed = bites + 1, 0
+            return
+        end
+        missed += 1
+        if missed == 2 then
+            print("breaker: the host's game leaves the ground as it is: no mod loader there, or its extended Luau is off")
+            machine.toast("Breaker: the host's game is not breaking ground")
+        end
+    end
+
+    -- mine: this game may change the ground
+    local function ground(dt: number, go: boolean, mine: boolean)
         if not able then
             if go then say("no ground edits in this game") end
             return
@@ -459,7 +476,7 @@ GROUND = '''    local REACH = @REACH@       -- m from the pins to the chisel's p
             if open.at <= 0 then
                 local o = open
                 open = nil
-                fill(o)
+                if o.h ~= nil then check(o) else fill(o) end
             end
             return
         end
@@ -474,6 +491,11 @@ GROUND = '''    local REACH = @REACH@       -- m from the pins to the chisel's p
         time += spent
         if time < BITE_S then return end
         time = 0
+        if not mine then
+            o.h, o.at = terrain.height(o.x, o.z), 2.5
+            if o.h ~= nil then open = o end
+            return
+        end
         o.v = terrain.dig(o.x, o.z, RADIUS, o.cut)
         if o.v > 0 then
             bites += 1
@@ -520,7 +542,7 @@ do
         end
         local host = loader ~= nil and loader.is_host ~= nil and loader.is_host()
         bValue:set(if not bOn then 0 elseif host then 1 else 2)
-        if host then ground(dt, bOn) end
+        ground(dt, bOn, host)
         -- the belt runs on for a moment so what the jaw holds still falls out
         bTail = if bOn then 2 else math.max(0, bTail - dt)
         bJaw:run(if bOn or bTail > 0 and bJaw:chewing() then 1 else 0)
@@ -553,7 +575,7 @@ do
         local v = bValue:get()
         bVoice:play(if v > 0.5 then 1 else 0)
         -- 2: worked by a guest, whose step script may not change the ground
-        if loader ~= nil and loader.is_host ~= nil and loader.is_host() then ground(dt, v > 1.5) end
+        if loader ~= nil and loader.is_host ~= nil and loader.is_host() then ground(dt, v > 1.5, true) end
     end
 end
 '''

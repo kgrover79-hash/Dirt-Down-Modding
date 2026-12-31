@@ -1,0 +1,793 @@
+name = "Big Dig D8 Root Rake (fuel)"
+
+[scripts]
+step = "crawler_dozer.luau"
+cab = "crawler_dozer_cab.luau"
+render = "crawler_dozer_render.luau"
+
+[tune]
+heat_stop = { value = 1, min = 0, max = 1 }          # 1: an overheated engine stops until it cools (needs the fuel_stall mod)
+crash_wear = { value = 1, min = 0, max = 10 }        # percent of wear for each m/s lost in a crash
+breakdowns = { value = 1, min = 0, max = 1 }         # 1: a neglected machine can break down; 0: never
+break_per_h = { value = 0.12, min = 0, max = 5 }     # how likely in an engine hour at a whole interval overdue, and again on worn out parts
+hour_s = { value = 120, min = 10, max = 3600 }  # seconds of engine running per engine hour (service and wear)
+service_h = { value = 50, min = 5, max = 500 }  # engine hours between services
+service_min = { value = 0.5, min = 0, max = 1 }  # share of the interval before a service can be done
+service_s = { value = 8, min = 1, max = 60 }  # seconds holding Refuel, engine off, to service
+service_price = { value = 650, min = 0, max = 20000 }  # $ for a service (oil and filters), billed by the host
+overdue_x = { value = 0.5, min = 0, max = 5 }  # extra fuel when overdue, as a share of the idle burn
+service_log = { value = 1, min = 0, max = 1 }  # 1: RGC SERVICE LOG lines in modloader.log and the tablet
+wear_h = { value = 100, min = 1, max = 5000 }  # engine hours of hard work to wear out the edge and ripper tip
+parts_price = { value = 3800, min = 0, max = 100000 }  # $ for a full set of new edge and ripper tip, billed by the host
+parts_min = { value = 25, min = 0, max = 100 }  # % wear before the workshop will replace them
+worn_x = { value = 0.5, min = 0, max = 5 }  # extra fuel with worn parts (over 75 %), as a share of the idle burn
+workshop_m = { value = 10, min = 5, max = 60 }  # how near the RGC workshop's middle counts for servicing: inside it
+# ---- Fuel ----
+tank_l = { value = 625, min = 10, max = 5000 }  # litres
+idle_lph = { value = 8, min = 0, max = 500 }  # litres an hour, engine idling
+full_lph = { value = 60, min = 0, max = 2000 }  # litres an hour, engine at full load
+burn_x = { value = 8, min = 0, max = 100 }  # game burn speed-up over real
+refuel_lps = { value = 8, min = 0.1, max = 100 }  # litres a second at the station
+station_m = { value = 20, min = 1, max = 100 }  # how near a forward station counts
+pump_m = { value = 16, min = 2, max = 40 }  # how near the middle of an RGC fuel station its pumps count (the whole forecourt)
+pumps_only = { value = 1, min = 0, max = 1 }  # 1: with an RGC fuel station on the site, refuel only at its pumps or a fuel truck (0: the forward station too)
+truck_m = { value = 12, min = 3, max = 30 }  # how near an RGC fuel truck counts for refuelling from it
+price_per_l = { value = 1.5, min = 0, max = 100 }  # charged by the host, with the loader
+can_l = { value = 31, min = 0, max = 500 }  # litres in the jerry can (engine stalled, fuel_stall mod)
+can_s = { value = 5, min = 0.5, max = 60 }  # seconds to hold Refuel to pour the jerry can
+refuel_anywhere_without_loader = { value = 1, min = 0, max = 1 }  # 1: without the loader, refuel anywhere while stopped
+fuel_log = { value = 1, min = 0, max = 1 }  # 1: fuel lines in modloader.log (0 to turn off)
+fuel_gauge = { value = 1, min = 0, max = 1 }  # 1: the level on screen while you drive it, on the Tracked Jaw HUD's FUEL panel or the loader's bar (0 hides it)
+fuel_gauge_m = { value = 10, min = 2, max = 50 }  # how far the body the gauge looks up may be from the machine's own place
+# ---- RGC additions ----
+rgc_kmh_full = { value = 15, min = 5, max = 30 }  # the dash KM/H dial: full scale each way
+rgc_fuel_warn = { value = 0.15, min = 0, max = 0.5 }  # the FUEL warning lamp lights below this share of the tank
+rgc_warm_s = { value = 90, min = 5, max = 900 }  # seconds for the TEMP needle to warm up running (cools 4x slower)
+rgc_rip_lever_deg = { value = 16, min = 0, max = 40 }  # how far the ripper lever tips at a full ask
+rip_load = { value = 0.45, min = 0, max = 1 }  # engine load added while ripping (the shank down, moving)
+rip_from_deg = { value = 14, min = 0, max = 46 }  # ripper hinge angle where the shank tip meets the ground
+rip_full_deg = { value = 40, min = 1, max = 46.5 }  # ripper hinge angle counted as full depth
+# ---- the machine's own ----
+hold_gain = { value = 10, min = 0.0, max = 50.0 }
+hold_release = { value = 0.1, min = 0.0, max = 0.5 }
+float_at_stop_deg = { value = 1.0, min = 0.0, max = 5.0 }
+lever_deg = { value = 18, min = 0.0, max = 45.0 }
+pedal_deg = { value = 14, min = 0.0, max = 40.0 }
+lever_s = { value = 0.08, min = 0.01, max = 0.5 }
+gauge_s = { value = 0.15, min = 0.01, max = 1.0 }
+rev_full = { value = 2500, min = 1000.0, max = 4000.0 }
+gauge_sweep_deg = { value = 270, min = 90.0, max = 330.0 }
+klonk_from = { value = 0.5, min = 0.0, max = 2.0 }
+klonk_hard = { value = 1.2, min = 0.1, max = 3.0 }
+land_from = { value = 0.4, min = 0.0, max = 3.0 }
+land_hard = { value = 1.5, min = 0.1, max = 5.0 }
+cut_grip = { value = 1.0, min = 0.1, max = 3.0 }
+
+[model]
+file = "d8_rake.mesh"
+walk = "d8_rake.walk.toml"
+rig = "d8_rake_rig.toml"
+axes = ["forward", "left", "up"]
+offset = [0.0, -1.0976, 1.74496]
+inside = ["cab_blade", "cab_detail", "cab_console", "cab_dash", "cab_fittings", "cab_gaskets", "cab_headliner", "cab_key", "cab_needle", "cab_overhead", "cab_pedal", "cab_pillar", "cab_seat", "cab_storage", "cab_tiller"]
+lit = ["cab_needle", "cab_detail_screen"]
+# The glass drawn so the driver shows through it from outside, as a cab with an inside is (needs `inside`).
+see = true
+# The far copy, drawn when the machine is far away and in the sun's shadows: made by the game's tools/mod_coarse.py
+# from this exact dozer_d8.mesh, and made again whenever the mesh changes.
+coarse = "d8_rake.coarse"
+color = [0.88, 0.62, 0.1]
+trim = [0.33, 0.34, 0.37]
+station_color = [0.16, 0.16, 0.17]
+
+[model.paint]
+hood = [0.88, 0.62, 0.1]
+fenders = [0.88, 0.62, 0.1]
+rear = [0.88, 0.62, 0.1]
+track_frames = [0.88, 0.62, 0.1]
+push_frame = [0.88, 0.62, 0.1]
+blade = [0.88, 0.62, 0.1]
+track_wheels = [0.88, 0.62, 0.1]
+
+[[body]]
+name = "hull"
+part = "d5_body"
+# Real D8 (SU blade + single-shank ripper) is about 39,500-40,200 kg in all. With the blade at 4,260 kg this hull
+# brings the machine to 39,600 kg. (Was 32,100, for 40,900 kg in all.)
+mass = 30340
+center_of_mass = [0, -0.5376, 0]
+inertia_box = [1.008, 0.56, 2.016]
+friction = 0.6
+damping = { linear = 0.05, angular = 0.3 }
+hull = true
+shape = [{ box = [1.008, 0.1512, 2.016], at = [0.0, -0.4088, 0.0], grains = true }, { box = [0.672, 0.4536, 1.876], at = [0.0, 0.196, 0.028], grains = true }, { box = [0.616, 0.3024, 0.8736], at = [0.0, 0.952, 1.0192], grains = true }, { box = [0.5824, 0.1792, 0.8512], at = [0.0, 1.24768, 1.02368], rot_deg = [11.31, 0, 0], grains = true }, { box = [0.8624, 0.9184, 0.7], at = [0.0, 1.568, -1.148], grains = true }, { box = [0.7392, 0.9184, 0.168], at = [0.0, 1.568, -0.28], grains = true }, { box = [0.5824, 0.9184, 0.1288], at = [0.0, 1.568, 0.0168], grains = true }, { box = [0.896, 0.1904, 0.196], at = [0.0, 2.296, -2.044], grains = true }, { box = [0.1288, 0.3136, 0.728], at = [0.9912, 1.064, -1.288], grains = true }, { box = [0.1288, 0.3136, 0.728], at = [-0.9912, 1.064, -1.288], grains = true }, { box = [0.28, 0.2184, 0.224], at = [0.952, 0.9128, -0.56], grains = true }, { box = [0.28, 0.2184, 0.224], at = [-0.952, 0.9128, -0.56], grains = true }, { box = [1.064, 0.3136, 0.2128], at = [0.0, 0.7168, -2.0608], grains = true }, { box = [0.336, 0.336, 0.2128], at = [0.0, 0.0672, -2.0608], grains = true }]
+
+[[body]]
+name = "push_frame"
+origin = [0.0, -0.4928, 2.03616]
+part = "d5_frame"
+mass = 2600
+center_of_mass = [0.0, -0.4928, 2.03616]
+inertia = [1167.467392, 4971.611008, 3843.143616]
+friction = 0.6
+sleeps = false
+solver = { velocity_steps = 40, position_steps = 8 }
+shape = [{ box = [0.12, 0.2, 1.22], at = [1.82, -0.6328, 1.99376], ground = false, grains = true }, { box = [0.12, 0.2, 1.22], at = [-1.82, -0.6328, 1.99376], ground = false, grains = true }, { box = [0.04, 0.785, 0.35], at = [2.09, -0.13540000000000002, 4.14376], ground = false, grains = true }, { box = [0.04, 0.785, 0.35], at = [-2.09, -0.13540000000000002, 4.14376], ground = false, grains = true }]
+
+[[body]]
+name = "blade"
+origin = [0.0, -0.47040000000000004, 3.17856]
+part = "d5_blade"
+# Weighs what the D8's blade did, 4,260 kg, so the lift, the balance and the grade hold stay as they were tuned.
+mass = 4260
+inertia = "shapes"
+cut = { sharpness = 0.02, face = { width = 4.26, height = 1.75, thickness = 0.112, at = [0.0, -0.47040000000000004, 3.17856] } }
+# The root rake (tools/build_d8_rake.py): 15 teeth 0.30 m apart, 0.24 m open between them. Loose dirt goes
+# through all of it and rocks are pushed; only the tips dig. A plate over them, two cross beams behind and a plate at each end.
+shape = [
+  { box = [0.030, 0.050, 0.185], at = [-2.1000, -0.9579, 4.0646], rot_deg = [47.96, 0, 0], sharpness = 0.015, bevel = 0.12 },
+  { box = [0.030, 0.050, 0.155], at = [-2.1000, -0.7054, 3.8371], rot_deg = [48.01, 0, 0], ground = false },
+  { box = [0.030, 0.060, 0.470], at = [-2.1000, -0.1404, 3.6786], rot_deg = [88.78, 0, 0], ground = false },
+  { box = [0.030, 0.050, 0.185], at = [-1.8000, -0.9579, 4.0646], rot_deg = [47.96, 0, 0], sharpness = 0.015, bevel = 0.12 },
+  { box = [0.030, 0.050, 0.155], at = [-1.8000, -0.7054, 3.8371], rot_deg = [48.01, 0, 0], ground = false },
+  { box = [0.030, 0.060, 0.470], at = [-1.8000, -0.1404, 3.6786], rot_deg = [88.78, 0, 0], ground = false },
+  { box = [0.030, 0.050, 0.185], at = [-1.5000, -0.9579, 4.0646], rot_deg = [47.96, 0, 0], sharpness = 0.015, bevel = 0.12 },
+  { box = [0.030, 0.050, 0.155], at = [-1.5000, -0.7054, 3.8371], rot_deg = [48.01, 0, 0], ground = false },
+  { box = [0.030, 0.060, 0.470], at = [-1.5000, -0.1404, 3.6786], rot_deg = [88.78, 0, 0], ground = false },
+  { box = [0.030, 0.050, 0.185], at = [-1.2000, -0.9579, 4.0646], rot_deg = [47.96, 0, 0], sharpness = 0.015, bevel = 0.12 },
+  { box = [0.030, 0.050, 0.155], at = [-1.2000, -0.7054, 3.8371], rot_deg = [48.01, 0, 0], ground = false },
+  { box = [0.030, 0.060, 0.470], at = [-1.2000, -0.1404, 3.6786], rot_deg = [88.78, 0, 0], ground = false },
+  { box = [0.030, 0.050, 0.185], at = [-0.9000, -0.9579, 4.0646], rot_deg = [47.96, 0, 0], sharpness = 0.015, bevel = 0.12 },
+  { box = [0.030, 0.050, 0.155], at = [-0.9000, -0.7054, 3.8371], rot_deg = [48.01, 0, 0], ground = false },
+  { box = [0.030, 0.060, 0.470], at = [-0.9000, -0.1404, 3.6786], rot_deg = [88.78, 0, 0], ground = false },
+  { box = [0.030, 0.050, 0.185], at = [-0.6000, -0.9579, 4.0646], rot_deg = [47.96, 0, 0], sharpness = 0.015, bevel = 0.12 },
+  { box = [0.030, 0.050, 0.155], at = [-0.6000, -0.7054, 3.8371], rot_deg = [48.01, 0, 0], ground = false },
+  { box = [0.030, 0.060, 0.470], at = [-0.6000, -0.1404, 3.6786], rot_deg = [88.78, 0, 0], ground = false },
+  { box = [0.030, 0.050, 0.185], at = [-0.3000, -0.9579, 4.0646], rot_deg = [47.96, 0, 0], sharpness = 0.015, bevel = 0.12 },
+  { box = [0.030, 0.050, 0.155], at = [-0.3000, -0.7054, 3.8371], rot_deg = [48.01, 0, 0], ground = false },
+  { box = [0.030, 0.060, 0.470], at = [-0.3000, -0.1404, 3.6786], rot_deg = [88.78, 0, 0], ground = false },
+  { box = [0.030, 0.050, 0.185], at = [0.0000, -0.9579, 4.0646], rot_deg = [47.96, 0, 0], sharpness = 0.015, bevel = 0.12 },
+  { box = [0.030, 0.050, 0.155], at = [0.0000, -0.7054, 3.8371], rot_deg = [48.01, 0, 0], ground = false },
+  { box = [0.030, 0.060, 0.470], at = [0.0000, -0.1404, 3.6786], rot_deg = [88.78, 0, 0], ground = false },
+  { box = [0.030, 0.050, 0.185], at = [0.3000, -0.9579, 4.0646], rot_deg = [47.96, 0, 0], sharpness = 0.015, bevel = 0.12 },
+  { box = [0.030, 0.050, 0.155], at = [0.3000, -0.7054, 3.8371], rot_deg = [48.01, 0, 0], ground = false },
+  { box = [0.030, 0.060, 0.470], at = [0.3000, -0.1404, 3.6786], rot_deg = [88.78, 0, 0], ground = false },
+  { box = [0.030, 0.050, 0.185], at = [0.6000, -0.9579, 4.0646], rot_deg = [47.96, 0, 0], sharpness = 0.015, bevel = 0.12 },
+  { box = [0.030, 0.050, 0.155], at = [0.6000, -0.7054, 3.8371], rot_deg = [48.01, 0, 0], ground = false },
+  { box = [0.030, 0.060, 0.470], at = [0.6000, -0.1404, 3.6786], rot_deg = [88.78, 0, 0], ground = false },
+  { box = [0.030, 0.050, 0.185], at = [0.9000, -0.9579, 4.0646], rot_deg = [47.96, 0, 0], sharpness = 0.015, bevel = 0.12 },
+  { box = [0.030, 0.050, 0.155], at = [0.9000, -0.7054, 3.8371], rot_deg = [48.01, 0, 0], ground = false },
+  { box = [0.030, 0.060, 0.470], at = [0.9000, -0.1404, 3.6786], rot_deg = [88.78, 0, 0], ground = false },
+  { box = [0.030, 0.050, 0.185], at = [1.2000, -0.9579, 4.0646], rot_deg = [47.96, 0, 0], sharpness = 0.015, bevel = 0.12 },
+  { box = [0.030, 0.050, 0.155], at = [1.2000, -0.7054, 3.8371], rot_deg = [48.01, 0, 0], ground = false },
+  { box = [0.030, 0.060, 0.470], at = [1.2000, -0.1404, 3.6786], rot_deg = [88.78, 0, 0], ground = false },
+  { box = [0.030, 0.050, 0.185], at = [1.5000, -0.9579, 4.0646], rot_deg = [47.96, 0, 0], sharpness = 0.015, bevel = 0.12 },
+  { box = [0.030, 0.050, 0.155], at = [1.5000, -0.7054, 3.8371], rot_deg = [48.01, 0, 0], ground = false },
+  { box = [0.030, 0.060, 0.470], at = [1.5000, -0.1404, 3.6786], rot_deg = [88.78, 0, 0], ground = false },
+  { box = [0.030, 0.050, 0.185], at = [1.8000, -0.9579, 4.0646], rot_deg = [47.96, 0, 0], sharpness = 0.015, bevel = 0.12 },
+  { box = [0.030, 0.050, 0.155], at = [1.8000, -0.7054, 3.8371], rot_deg = [48.01, 0, 0], ground = false },
+  { box = [0.030, 0.060, 0.470], at = [1.8000, -0.1404, 3.6786], rot_deg = [88.78, 0, 0], ground = false },
+  { box = [0.030, 0.050, 0.185], at = [2.1000, -0.9579, 4.0646], rot_deg = [47.96, 0, 0], sharpness = 0.015, bevel = 0.12 },
+  { box = [0.030, 0.050, 0.155], at = [2.1000, -0.7054, 3.8371], rot_deg = [48.01, 0, 0], ground = false },
+  { box = [0.030, 0.060, 0.470], at = [2.1000, -0.1404, 3.6786], rot_deg = [88.78, 0, 0], ground = false },
+  { box = [2.135, 0.022, 0.219], at = [0.0000, 0.4496, 3.7986], rot_deg = [-65.77, 0, 0], ground = false },
+  { box = [2.100, 0.060, 0.110], at = [0.0000, -0.1104, 3.3486], ground = false },
+  { box = [2.100, 0.090, 0.150], at = [0.0000, -0.6304, 3.4486], ground = false },
+  { box = [0.022, 0.640, 0.270], at = [2.1550, -0.1604, 3.9586], ground = false },
+  { box = [0.022, 0.640, 0.270], at = [-2.1550, -0.1604, 3.9586], ground = false },
+]
+
+[[body]]
+name = "ripper_links"
+origin = [0.0, 0.48240000000000016, -1.75504]
+part = "rip_ulink_l"
+mass = 440
+inertia = "shapes"
+sleeps = false
+solver = { velocity_steps = 40, position_steps = 8 }
+shape = [{ box = [0.048, 0.7240338389882064, 0.052], at = [-0.45, 0.8774156497182168, -2.361824670602097], rot_deg = [-56.93595026850137, 0, 0], ground = false, grains = true }, { box = [0.048, 0.7240338389882064, 0.052], at = [0.45, 0.8774156497182168, -2.361824670602097], rot_deg = [-56.93595026850137, 0, 0], ground = false, grains = true }]
+
+[[body]]
+name = "rear_tool"
+part = "rip_carriage"
+origin = [0.0, 1.2724312994364335, -2.9686093412041936]
+mass = 1960
+inertia = "shapes"
+cut = { sharpness = 0.017 }
+shape = [{ box = [0.94, 0.13, 0.17], at = [0.0, 0.5624, -3.34504], ground = false, grains = true }, { box = [0.053, 0.21654098919142326, 0.027], at = [0.0, -0.23659999999999992, -3.3680399999999997], rot_deg = [-47.245742565895114, 0, 0], ground = true, grains = true }, { box = [0.079, 0.31184932259025344, 0.07], at = [0.0, 0.22140000000000004, -3.55004], rot_deg = [-4.229608611774032, 0, 0], ground = true, grains = true }]
+
+[[joint]]
+name = "lift"
+kind = "hinge"
+parent = "hull"
+child = "push_frame"
+at = [0.0, -0.4928, 0.89376]
+axis = [-1.0, 0.0, 0.0]
+min_deg = -16
+max_deg = 25
+
+[[joint]]
+name = "blade_mount"
+kind = "gimbal"
+parent = "push_frame"
+child = "blade"
+at = [0.0, -0.47040000000000004, 3.17856]
+axes = [{ name = "level", axis = [1.0, 0.0, 0.0], set = true, reads = "lift" }, { name = "tilt", axis = [0.0, 0.0, -1.0], min_deg = -8.5, max_deg = 8.5 }, { name = "pitch", axis = [-1.0, 0.0, 0.0], min_deg = -6, max_deg = 6 }]
+
+[[joint]]
+name = "rear_lift"
+kind = "hinge"
+parent = "hull"
+child = "ripper_links"
+at = [0.0, 0.48240000000000016, -1.75504]
+axis = [-1, 0, 0]
+min_deg = 0
+max_deg = 46.496816495001354
+
+[[joint]]
+name = "ripper_tilt"
+kind = "hinge"
+parent = "ripper_links"
+child = "rear_tool"
+at = [0.0, 1.2724312994364335, -2.9686093412041936]
+axis = [-1, 0, 0]
+min_deg = -56
+max_deg = 4
+
+[[ram]]
+name = "lift_ram"
+joint = "lift"
+pump = "pump"
+ask = "blade_lift.value"
+rate_deg = 28.64788975654116
+force = 430000
+lever = 2.2848
+inertia = 24361.451520000002
+float_relief = 12000
+
+[[ram]]
+name = "tilt_ram"
+joint = "blade_mount.tilt"
+pump = "pump"
+ask = "blade_tilt.value"
+rate_deg = 22.918311805232932
+force = 290000
+lever = 1.904
+inertia = 13775.820799999998
+
+[[ram]]
+name = "pitch_ram"
+joint = "blade_mount.pitch"
+pump = "pump"
+ask = "blade_pitch.value"
+rate_deg = 28.64788975654116
+force = 340000
+lever = 0.896
+inertia = 3050.7008000000005
+
+[[ram]]
+name = "ripper_ram"
+joint = "rear_lift"
+pump = "pump"
+ask = "ripper.value"
+rate_deg = 18.0
+# More force to hold the shank down in hard ground (was 490,000 N).
+force = 700000
+lever = 0.85
+inertia = 3600
+
+[[ram]]
+name = "ripper_follow"
+joint = "ripper_tilt"
+pump = "pump"
+rate_deg = 80.0
+force = 1200000
+lever = 0.8
+inertia = 1500
+
+[[track_pair]]
+name = "tracks"
+x = 1.2096
+axle_y = -0.6496
+stations = 8
+spacing = 0.49856
+radius = 0.448
+# 940 mm shoes, the D8's wide low-ground-pressure size, drawn and felt alike (the drawn shoes widened to match).
+width = 0.94
+seat = 0.002
+friction = 1.0
+keyed = 1.0
+shear_gain = 1
+wear = 3
+# The belt between the stations bears too: each station's share of ground runs 0.7 m, so the 40 t machine stands
+# on about 1.2 times the game's own dozer's ground pressure and stays up on soft ground.
+flat_length = 0.7
+# Grip along the track. 2.4 let the tracks push far past a real D8's traction without slipping; at 1.3 a heavily
+# loaded blade spins the tracks, as a real one does. Raise it toward 2.4 if it slips too easily on your sites.
+longitudinal_friction = 1.3
+# Sideways grip. A little less than the 0.82 it had, so the tracks skid round more easily in pivot and counter turns.
+lateral_friction = 0.72
+rolling_resistance = 0.05
+# How deep the weight packs the ground (the game's dozer's is 0.6): shallower, so it rides higher.
+compact_depth = 0.35
+
+[[engine]]
+name = "engine"
+seat = "cab"
+start_s = 0.83
+idle_rpm = 800
+rated_rpm = 2200
+# Cat C15 at its gross rating, about 300 kW (net 271 kW), so it holds speed better under load. (Was 271,000 W.)
+power = 300000
+governor = { range = "range.position", range_rpm = [1700, 1950, 2100], load_rpm = 450, demand = "drive.push", demand_free = 0.3, demand_full = 0.92 }
+
+[[pump]]
+name = "pump"
+engine = "engine"
+
+[[hydrostatic_drive]]
+name = "drive"
+engine = "engine"
+tracks = "tracks"
+left = "travel.left"
+right = "travel.right"
+brake = "fuel_lock.value"
+range = { share = "range.value" }
+# Peak drawbar pull in first gear is about 660 kN on a D8. (Was 980,000 N.)
+rimpull = 660000
+# 14 km/h top in range 3 (the D8 does about 11 forward and 14 in reverse). (Was 3.139 m/s, 11.3 km/h.)
+top_speed = 3.9
+stroke_s = 0.52
+brake_rise_s = 0.1
+pivot_speed = 0.8
+turn_speed = 0.62
+load_sense = 1.0
+
+[[seat]]
+name = "cab"
+body = "hull"
+eye = [0.0, 2.0272, -1.1424]
+# Air-ride seat: softer and with more travel so it bobs over rough ground (was 1.6 Hz, 0.35, 0.0336 m).
+spring = { hz = 1.25, damping = 0.22, travel = 0.065 }
+part = "cab_seat_sprung"
+fov_deg = 80
+chase_focus = { body = "blade", at = [0.0, -0.47040000000000004, 3.17856], up = 1.0 }
+float = "float"
+
+[[control]]
+name = "throttle"
+label = "Throttle"
+kind = "axis"
+ends = ["reverse", "forward"]
+key = "W / S"
+pad = "-LS y"
+stick = "-left y"
+
+[[control]]
+name = "steer"
+label = "Steer"
+kind = "axis"
+ends = ["left", "right"]
+key = "D / A"
+pad = "LS x"
+stick = "left x"
+
+[[control]]
+name = "brake"
+label = "Brake"
+kind = "hold"
+
+[[control]]
+name = "range"
+kind = "select"
+# Three ranges, so each has one of the game's Range 1-3 buttons (Settings > Controls; it has no Range 4, and no
+# script can choose a range): about 4.9, 9.1 and 14 km/h. (v17-v22 had four: 4.2, 7.3, 10.4 and 14.)
+positions = [0.35, 0.65, 1.0]
+start = 1
+
+[[control]]
+name = "blade_lift"
+label = "Blade lift"
+kind = "axis"
+ends = ["lower", "raise"]
+key = "Down / Up"
+pad = "LB + RS y"
+stick = "right y"
+
+[[control]]
+name = "blade_tilt"
+label = "Blade tilt"
+kind = "axis"
+ends = ["tilt right", "tilt left"]
+key = "Left / Right"
+pad = "LB + -RS x"
+stick = "-right x"
+
+[[control]]
+name = "blade_pitch"
+label = "Blade pitch"
+kind = "axis"
+ends = ["pitch forward", "pitch back"]
+key = "Z / X"
+pad = "d-pad down / d-pad up"
+stick = "right hat up / right hat down"
+
+[[control]]
+name = "horn"
+label = "Horn"
+kind = "hold"
+key = "M"
+
+[[control]]
+name = "attach"
+label = "Attachment"
+kind = "press"
+key = "T"
+
+[[control]]
+name = "float"
+label = "Float"
+kind = "toggle"
+key = "N"
+pad = "B"
+stick = "right button 4"
+
+[[control]]
+name = "ripper"
+label = "Rear ripper"
+kind = "axis"
+ends = ["Raise", "Lower"]
+key = "E / Q"
+
+[[filter]]
+name = "travel"
+throttle = "throttle.value"
+steer = "steer.value"
+
+[[grade_hold]]
+name = "hold"
+body = "hull"
+edge = { body = "blade", across = [1.0, 0.0, 0.0], width = 4.26 }
+engine = "engine"
+tilt_lock = true
+releases = "float"
+step = 0.02
+offset_max = 3.0
+
+[[hitch]]
+name = "hitch"
+body = "hull"
+at = [0.0, -0.2016, -2.62304]
+ask_reach = 4.0
+keep_reach = 8.0
+couple = "attach.value"
+brake = "drive.brake"
+
+[[recovery]]
+body = "blade"
+side = "front"
+at = [2.155, 0.570, 3.7986]
+through = [1.0, 0.0, 0.0]
+drawn = false
+
+[[recovery]]
+body = "blade"
+side = "front"
+at = [-2.155, 0.570, 3.7986]
+through = [1.0, 0.0, 0.0]
+drawn = false
+
+[[recovery]]
+body = "hull"
+side = "rear"
+at = [0.0, -0.2016, -2.62304]
+through = [1.0, 0.0, 0.0]
+drawn = false
+
+[wipers]
+sweep_deg = 93
+period_s = 1.3
+
+# Lamp positions are in the model's frame (x forward, y left, z up).
+# Front work lamps on the lift-cylinder towers, at the lamp faces drawn there. (The old two shone from
+# [-3.79, 1.06, 3.37] and [-3.35, -1.03, 3.37], behind the cab, with nothing drawn at either.)
+[[lamp]]
+part = "d5_body_geo"
+at = [-0.13, 0.73, 3.24]
+aim = [1.0, 0.0, -0.25]
+
+[[lamp]]
+part = "d5_body_geo"
+at = [-0.13, -0.73, 3.24]
+aim = [1.0, 0.0, -0.25]
+
+# Cab roof front LED pair (detail_roof_lamp_fl/fr), toed out 12 degrees to light the blade ends.
+[[lamp]]
+part = "d5_body_geo"
+at = [-1.78, 0.46, 3.92]
+aim = [0.98, 0.21, -0.14]
+
+[[lamp]]
+part = "d5_body_geo"
+at = [-1.78, -0.46, 3.92]
+aim = [0.98, -0.21, -0.14]
+
+# Cab roof rear LED pair (detail_roof_lamp_rl/rr), over the ripper.
+[[lamp]]
+part = "d5_body_geo"
+at = [-4.38, 0.30, 3.86]
+aim = [-0.97, 0.17, -0.25]
+
+[[lamp]]
+part = "d5_body_geo"
+at = [-4.38, -0.30, 3.86]
+aim = [-0.97, -0.17, -0.25]
+
+[[lamp]]
+kind = "backup"
+part = "d5_body_geo"
+at = [-4.408, 0.6, 3.6]
+aim = [-1.0, 0.0, -0.4]
+
+[[lamp]]
+kind = "backup"
+part = "d5_body_geo"
+at = [-4.408, -0.6, 3.6]
+aim = [-1.0, 0.0, -0.4]
+
+[[lamp]]
+part = "d5_body_geo"
+kind = "tail"
+at = [-3.96144, 0.9296, 1.9936]
+aim = [-1.0, 0.0, -0.15]
+
+[[lamp]]
+part = "d5_body_geo"
+kind = "tail"
+at = [-3.96144, -0.9296, 1.9936]
+aim = [-1.0, 0.0, -0.15]
+
+[[key_fob]]
+part = "cab_key_fob"
+length = 0.0504
+damping = 0.08
+max_deg = 100
+
+[[driver]]
+seat = "cab"
+clip = "Drive_Dozer"
+on = "cab_seat_sprung"
+hands = [{ part = "cab_tiller", mark = "grip" }, { part = "cab_blade_stick", mark = "grip" }]
+feet = [{ part = "cab_pedal_decel", mark = "pad" }, { part = "cab_pedal_brake", mark = "pad" }]
+
+[[screen]]
+name = "grade_screen"
+anchor = "cab_dash"
+needle = "cab_needle_rev"
+from_needle = [-0.1176, 0.08064, 0.00392]
+half = [0.16352, 0.10752]
+hold = "hold"
+rev = "engine.rpm"
+rev_full = 2500
+gauge_s = 0.15
+
+[[light_bar]]
+screen = "grade_screen"
+hold = "hold"
+end = "left"
+at = [-0.448, 0.3696, -0.112]
+turn_deg = 20
+height = 0.3136
+width = 0.056
+step = 0.05
+
+[[light_bar]]
+screen = "grade_screen"
+hold = "hold"
+end = "right"
+at = [0.448, 0.3696, -0.112]
+turn_deg = -20
+height = 0.3136
+width = 0.056
+step = 0.05
+
+[[engine_voice]]
+name = "engine_voice"
+engine = "engine"
+gain = 0.25
+# More growl under load and a stronger turbo (were 0.45, 3.0 dB, 1.7 and 1.8 s).
+load_lift = 0.6
+cylinders = 6
+pipe_m = 1.4
+muffler_m = 0.7
+stack_m = 1.1
+knock = 1.0
+block_modes_hz = [520, 910, 1480, 2250, 3400]
+valves = 1.0
+turbo = 2.3
+spool_s = 1.5
+fan = 1.0
+wander = 0.012
+samples = [{ file = "engine_dozer_1.wav", rpm = 850 }, { file = "engine_dozer_2.wav", rpm = 966, at_rpm = 1300 }, { file = "engine_dozer_3.wav", rpm = 982, at_rpm = 1800 }, { file = "engine_dozer_4.wav", rpm = 1238 }]
+sample_gain = 1.38
+sample_load_db = 4.5
+start = { file = "dozer_start.wav", gain = 1.6, fade_s = 0.3 }
+
+[[pump_voice]]
+pump = "pump"
+relief = { file = "relief_valve_hiss.wav", gain = 2.9, pitch = 0.8 }
+
+[[track_voice]]
+speeds = { left = "drive.left_speed", right = "drive.right_speed" }
+# Real track sound: cut from Garuda1982's recording of a tracked dozer (freesound.org/s/541240, CC BY 4.0, see
+# CREDITS.txt). One real link clank each time a belt travels a 216 mm link, softest to hardest.
+hits = ["d8_link_1.wav", "d8_link_2.wav", "d8_link_3.wav", "d8_link_4.wav", "d8_link_5.wav", "d8_link_6.wav", "d8_link_7.wav", "d8_link_8.wav", "d8_link_9.wav", "d8_link_10.wav", "d8_link_11.wav", "d8_link_12.wav"]
+# Under them the same recording rebuilt link by link at a crawl, the speed it was recorded at, and top speed, its
+# clanks eased so the hits lead, its engine filtered out (the mod's own engine plays) and a roller rumble added.
+beds = [{ file = "d8_tracks_crawl.wav", speed = 0.9 }, { file = "d8_tracks_mid.wav", speed = 2.0 }, { file = "d8_tracks_fast.wav", speed = 3.9 }]
+hit_gain = 0.8
+bed_gain = 2.3
+bed_stretch = 1.25
+full_speed = 3.9
+pick_spread = 0.3
+pitch_spread = 0.06
+level_spread_db = 3.0
+asphalt_hz = 20000
+dirt_hz = 5000
+grass_hz = 4500
+gravel_hz = 8000
+mud_hz = 2500
+snow_hz = 3000
+asphalt_gain = 2.0
+gravel_gain = 1.4
+
+[[klonk]]
+name = "klonk"
+files = ["dozer_klonk_1.wav", "dozer_klonk_2.wav", "dozer_klonk_3.wav", "dozer_klonk_7.wav", "dozer_klonk_5.wav", "dozer_klonk_6.wav", "dozer_klonk_4.wav"]
+gain = 1.5
+pitch = 0.2
+rattle_s = 0.12
+
+
+[[horn]]
+control = "horn"
+file = "bigdig_d8_rake_horn_2.wav"
+release_s = 3.71
+pitch = 0.954
+
+[warning_light]
+part = "d5_body_geo"
+at = [-3.83, 0.6, 3.84]
+
+# Warning lamps in the cab (the dash row under the grade screen): the game lights these two itself, the parking
+# brake's while it is set and the beacon's while the warning light turns. FUEL, TEMP and FLOAT are the cab script's.
+[[tell_tale]]
+part = "cab_detail_tt_brake"
+when = "park_brake"
+
+[[tell_tale]]
+part = "cab_detail_tt_beacon"
+when = "warning_light"
+
+[exhaust]
+part = "d5_body_geo"
+at = [-0.856, -0.519, 3.478]
+aim = [0, -1, 0]
+
+# ---- Fuel (multiplayer-safe) ----
+# A 4 cm box hidden inside the hull: its hinge's angle is the fuel level, -88 deg empty, +88 deg full. The game
+# saves every hinge and sends it to every player.
+[[body]]
+name = "fuel_tank"
+mass = 5
+inertia = [0.05, 0.05, 0.05]
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.0, 0.2, -0.5], ground = false }]
+
+[[joint]]
+name = "fuel_level"
+kind = "hinge"
+parent = "hull"
+child = "fuel_tank"
+at = [0.0, 0.2, -0.5]
+axis = [0.0, 1.0, 0.0]
+min_deg = -88
+max_deg = 88
+start_deg = 88
+
+[[ram]]
+name = "fuel_ram"
+joint = "fuel_level"
+pump = "pump"
+rate_deg = 60
+
+# ---- RGC service and wear (rgc_service_patch v3) ----
+# Two more 4 cm boxes hidden beside fuel_tank: service_level keeps the engine hours since the last service
+# (-88 deg none, +88 deg twice service_h), wear_level the wear on the wear part (-88 new, +88 worn out).
+[[body]]
+name = "service_state"
+mass = 5
+inertia = [0.05, 0.05, 0.05]
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.070, 0.2, -0.5], ground = false }]
+
+[[joint]]
+name = "service_level"
+kind = "hinge"
+parent = "hull"
+child = "service_state"
+at = [0.070, 0.2, -0.5]
+axis = [0.0, 1.0, 0.0]
+min_deg = -88
+max_deg = 88
+start_deg = -88
+
+[[ram]]
+name = "service_ram"
+joint = "service_level"
+pump = "pump"
+rate_deg = 60
+
+[[body]]
+name = "wear_state"
+mass = 5
+inertia = [0.05, 0.05, 0.05]
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.140, 0.2, -0.5], ground = false }]
+
+[[joint]]
+name = "wear_level"
+kind = "hinge"
+parent = "hull"
+child = "wear_state"
+at = [0.140, 0.2, -0.5]
+axis = [0.0, 1.0, 0.0]
+min_deg = -88
+max_deg = 88
+start_deg = -88
+
+[[ram]]
+name = "wear_ram"
+joint = "wear_level"
+pump = "pump"
+rate_deg = 60
+
+[[control]]
+name = "refuel"
+label = "Refuel (hold)"
+kind = "hold"
+key = "F5"
+pad = "Y"
+
+[[control]]
+name = "rgc_service"
+label = "Service (hold)"
+kind = "hold"
+key = "F6"
+
+# ---- low fuel sounds ----
+[[loop_voice]]
+name = "fuel_beep"
+file = "rgc_fuel_beep.wav"
+gain = 0.55
+
+[[loop_voice]]
+name = "fuel_cough"
+file = "rgc_fuel_cough.wav"
+gain = 1.1
+
+[[value]]
+name = "pm"
+
+[[value]]
+name = "fuel_level_v"
+
+[[value]]
+name = "service_level_v"
+
+[[value]]
+name = "wear_level_v"
+
+# ---- RGC field care: grease, air filter, patch, tow fee and smoke in one ----
+[[value]]
+name = "care"
+
+[[value]]
+name = "fuel_lock"

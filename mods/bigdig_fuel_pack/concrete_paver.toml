@@ -958,3 +958,7 @@ gain = 0.55
 name = "fuel_cough"
 file = "rgc_fuel_cough.wav"
 gain = 1.1
+
+# ---- RGC field care: grease, air filter, patch, tow fee and smoke in one ----
+[[value]]
+name = "care"

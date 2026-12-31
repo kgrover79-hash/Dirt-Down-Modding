@@ -331,7 +331,7 @@ engine = "engine"
 tracks = "tracks"
 left = "travel.left"
 right = "travel.right"
-brake = "brake.value"
+brake = "fuel_lock.value"
 range = { share = "range.value" }
 # Peak drawbar pull in first gear is about 660 kN on a D8. (Was 980,000 N.)
 rimpull = 660000
@@ -784,3 +784,10 @@ name = "service_level_v"
 
 [[value]]
 name = "wear_level_v"
+
+# ---- RGC field care: grease, air filter, patch, tow fee and smoke in one ----
+[[value]]
+name = "care"
+
+[[value]]
+name = "fuel_lock"

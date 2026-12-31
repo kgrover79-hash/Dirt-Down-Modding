@@ -481,7 +481,7 @@ function svcR.book(j: string, dropDeg: number)
         cost = math.floor(tune.service_price * (if k == 1 then 1.6 elseif k == 3 then 2.5 else 1) + 0.5)
         what = string.format("service (oil and filters, %.0f h)", share * 2 * (tune.service_h or 50))
     else
-        cost = math.floor((tune.parts_price or 0) * math.clamp(share, 0, 1) + 0.5)
+        cost = math.floor((tune.parts_price or 0) * math.clamp(share, 0, 1) + 0.5) + rgc_towed()
         what = string.format("%s (%.0f%% worn)", string.lower(svcR.PART), share * 100)
     end
     if svcR.washed() and cost > 0 then cost = math.floor(cost * 0.75 + 0.5); what ..= ", washed first: 25% off" end
@@ -638,3 +638,32 @@ do
         low_sounds(dt, fuelRLitres(), fuelDrivingThis(0))
     end
 end
+-- RGC field care (30 Dec): the smoke of a machine that needs care, on every player's game, and the tow fee for the host's bill
+function rgc_smoke_new()
+local b, v = machine.body("hull"), machine.value("care")
+local before = render
+local was, clear, last, calm = 0, 0, -9, 0
+function rgc_towed(): number
+local n = was
+was = 0
+return n * 250
+end
+function render(dt)
+before(dt)
+local x = v:get()
+calm = if math.abs(x - last) < 0.05 then calm + dt else 0
+last = x
+local i = math.floor(x * 5 + 0.5) - 1
+if calm < 0.3 or i < 0 then return end
+if i // 4 % 3 > 0 then was, clear = i // 4 % 3, 4 elseif was > 0 then
+clear -= dt
+if clear <= 0 then was = 0 end
+end
+local r = rgc_diagnostics
+if i % 4 > 0 and r ~= nil and r.smoke ~= nil then
+local q = b:position() - b:right() * (-0.5) + b:up() * 2.4 + b:forward() * 0.9
+pcall(r.smoke, q.x, q.y, q.z, i % 4)
+end
+end
+end
+rgc_smoke_new()

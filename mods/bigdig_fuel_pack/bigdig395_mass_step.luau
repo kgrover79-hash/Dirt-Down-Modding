@@ -528,7 +528,24 @@ do
     end
     local look, sx, sz = 0, 0, 0
 
-    local function ground(dt: number, go: boolean)
+    -- a guest's own game: did the host's break the ground where this one saw a bite due?
+    local missed = 0
+    local function check(o: any)
+        local h, name = top(o.x, o.z)
+        if h == nil then return end
+        if name ~= o.name or math.abs(h - o.h) > 0.03 then
+            bites, missed = bites + 1, 0
+            return
+        end
+        missed += 1
+        if missed == 2 then
+            print("breaker: the host's game leaves the ground as it is: no mod loader there, or its extended Luau is off")
+            machine.toast("Breaker: the host's game is not breaking ground")
+        end
+    end
+
+    -- mine: this game may change the ground
+    local function ground(dt: number, go: boolean, mine: boolean)
         if not able then
             if go then say("no ground edits in this game") end
             return
@@ -538,7 +555,7 @@ do
             if open.at <= 0 then
                 local o = open
                 open = nil
-                fill(o)
+                if o.h ~= nil then check(o) else fill(o) end
             end
             return
         end
@@ -553,6 +570,11 @@ do
         time += spent
         if time < BITE_S then return end
         time = 0
+        if not mine then
+            o.h, o.at = terrain.height(o.x, o.z), 2.5
+            if o.h ~= nil then open = o end
+            return
+        end
         o.v = terrain.dig(o.x, o.z, RADIUS, o.cut)
         if o.v > 0 then
             bites += 1
@@ -584,7 +606,7 @@ do
         end
         local host = loader ~= nil and loader.is_host ~= nil and loader.is_host()
         bValue:set(if not bOn then 0 elseif host then 1 else 2)
-        if host then ground(dt, bOn) end
+        ground(dt, bOn, host)
         -- the belt runs on for a moment so what the jaw holds still falls out
         bTail = if bOn then 2 else math.max(0, bTail - dt)
         bJaw:run(if bOn or bTail > 0 and bJaw:chewing() then 1 else 0)
@@ -678,34 +700,39 @@ function rgc_shared()
             if tell <= 0 and read ~= nil and r ~= nil and r.machine ~= nil then
                 tell = 0.1
                 local f = read()
-                pcall(r.machine, string.format("%s|%s|%d|%.1f|%.0f|%.2f|%.0f|%.1f|%d|%d|%.1f|%.1f|%.1f|%.0f|%.0f|%d|%.3f|%.0f|%.3f", f[1], f[2], f[3], fuel, tune.tank_l,
-                    f[4], f[7], f[5], f[6] % 10, if f[6] >= 10 then 1 else 0, f[8], f[9], f[10], f[11], f[12], if machine.running() then 1 else 0, num("load"), num("rpm"), num("pump_load")))
+                pcall(r.machine, string.format("%s|%s|%d|%.1f|%.0f|%.2f|%.0f|%.1f|%d|%d|%.1f|%.1f|%.1f|%.0f|%.0f|%d|%.3f|%.0f|%.3f%s", f[1], f[2], f[3], fuel, tune.tank_l,
+                    f[4], f[7], f[5], f[6] % 10, if f[6] >= 10 then 1 else 0, f[8], f[9], f[10], f[11], f[12], if machine.running() then 1 else 0, num("load"), num("rpm"), num("pump_load"), rgc_tail()))
             end
         end
         return held or ask > 0, svc or asks > 0
     end
     -- what it had is noted every two seconds, by its name; a respawn puts every value to nothing, and gets it back from there
-    local kt, kn, kf, ku = 0.4, nil, nil, nil
-    function rgc_back(dt, b, f, u): (any, any)
-        kt -= dt
-        if kt > 0 or world == nil or store == nil or store.get == nil then return nil, nil end
-        kt = if f == nil or kn == nil then 0.2 else 2
-        if kn == nil then
-            local t, d = try((world :: any).nearest, b:position())
-            if t == nil or d == nil or d > 6 or string.find(t.name, "walker", 1, true) then return nil, nil end
-            kn = t.name
-        end
-        if f == nil then
-            local x, y = string.match(tostring((try(store.get, "rgc_fuel", "back/" .. kn))), "^(%S+) (%S+)$")
-            return tonumber(x), tonumber(y)
-        end
-        if u ~= 0 and (kf == nil or math.abs(f - kf) >= 0.1 or u ~= ku) then
-            kf, ku = f, u
-            pcall(store.set, "rgc_fuel", "back/" .. kn, string.format("%.1f %.3f", f, u))
-        end
-        return nil, nil
-    end
-    function rgc_read()
+    local kt, kn, kf, ku, ki, kx, kz = 0.4, nil, nil, nil, nil, 0, 0
+function rgc_back(dt, b, f, u, down): (any, any)
+kt -= dt
+if kt > 0 or world == nil or store == nil or store.get == nil then return nil, nil end
+kt = if f == nil or kn == nil then 0.2 else 2
+local at = b:position()
+if kn == nil then
+local t, d = try((world :: any).nearest, at)
+if t == nil or d == nil or d > 10 or string.find(t.name, "walker", 1, true) then return nil, nil end
+kn = t.name
+end
+if f == nil then
+local r = string.split(tostring((try(store.get, "rgc_fuel", "back/" .. kn))), " ")
+local x, y = tonumber(r[1]), tonumber(r[2])
+if x == nil or y == nil then return nil, nil end
+if r[6] then rgc_mem(tonumber(r[3]) or -1, math.sqrt((at.x - (tonumber(r[4]) or at.x)) ^ 2 + (at.z - (tonumber(r[5]) or at.z)) ^ 2), r[6] == "1") end
+return x, y
+end
+local i = rgc_mem()
+if u ~= 0 and (kf == nil or math.abs(f - kf) >= 0.1 or u ~= ku or i ~= ki or math.abs(at.x - kx) + math.abs(at.z - kz) > 5) then
+kf, ku, ki, kx, kz = f, u, i, at.x, at.z
+pcall(store.set, "rgc_fuel", "back/" .. kn, string.format("%.1f %.3f %d %.0f %.0f %d", f, u, i, kx, kz, if down then 1 else 0))
+end
+return nil, nil
+end
+function rgc_read()
         local v = machine.value("upkeep"):get()
         local size = math.abs(v)
         local a = math.floor(size / 10 + 0.0005)
@@ -715,6 +742,93 @@ function rgc_shared()
     end
 end
 rgc_shared()
+-- RGC field care (30 Dec): grease and air filter by hand for free, a patch for a breakdown, the tow fee and the smoke.
+-- grease_h, air_h: engine hours of hard work till dry or clogged; care_s, patch_s: seconds; tow: $ when respawned over tow_m away
+function rgc_care_new()
+local K = { grease_h = 25, air_h = 35, care_s = 10, patch_s = 120, tow = 250, tow_m = 60 }
+local v = machine.value("care")
+local g, a, p, t, s, hold, left, top, got = 0, 0, 0, 0, 0, 0, nil, nil, false
+rgcHeat, rgcMore, rgcWear, rgcDrag, rgcStop = 0, 0, 1, 0, false
+local function put(): number
+local i = s + 4 * (t + 3 * (p + 4 * (math.floor(g * 0.09 + 0.5) + 10 * math.floor(a * 0.09 + 0.5))))
+v:set((i + 1) * 0.2)
+return i
+end
+local function take(i: number)
+got = true
+if i < 0 then return end
+t, p, g, a = i // 4 % 3, i // 12 % 4, i // 48 % 10 / 0.09, i // 480 / 0.09
+end
+function rgc_fee(): number return t * K.tow end
+function rgc_cared(parts)
+g, a = 0, 0
+if parts then p, t = 0, 0 end
+end
+function rgc_mem(i, far, down)
+if i == nil then return put() end
+take(i)
+if (down or p > 0) and far > K.tow_m then
+t = math.min(2, t + 1)
+machine.toast(string.format("Towed: $%d on top of its next repair", K.tow))
+end
+put()
+end
+function rgc_tail(): string return string.format("|%.0f|%.0f|%d|%d|%.0f", g, a, p, rgc_fee(), left or 0) end
+function rgc_care(dt, engine, broken, w, old, hot, heat, held, near, say): boolean
+if not got then take(math.floor(v:get() * 5 + 0.5) - 1) end
+if engine then
+local h = dt / tune.hour_s * (0.25 + 0.75 * math.clamp(machine.load(), 0, 1)) * 100
+local g0, a0 = g, a
+g, a = math.min(100, g + h / K.grease_h), math.min(100, a + h / K.air_h)
+if g0 < 60 and g >= 60 then say("Joints are running dry: stop and hold F6 to grease them, free", 1)
+elseif g0 < 100 and g >= 100 then say("Joints are DRY: parts wear 3x faster. Stop and hold F6, free", 2) end
+if a0 < 60 and a >= 60 then say("Air filter is clogging: stop and hold F6 to blow it out, free", 1)
+elseif a0 < 100 and a >= 100 then say("Air filter CLOGGED: hot and thirsty. Stop and hold F6, free", 2) end
+end
+local v0 = math.abs(machine.speed())
+local still, fixed = v0 < 0.5, false
+if broken then
+hold = 0
+if left then
+local b = left
+left -= dt
+if near then left = nil
+elseif not still then left = nil say("Patch stopped: the machine moved. Press F6 to start again", 1)
+elseif left <= 0 then
+left, p, fixed = nil, math.min(3, p + 1), true
+say("Patched up. It only limps: get it to a fuel or service truck", 1)
+elseif b // 30 ~= left // 30 then say(string.format("Patching: %d s to go", b // 30 * 30), 0) end
+elseif held and still and not near then
+left = K.patch_s * (1 + 0.5 * p)
+say(string.format("Patching it up: %d s. Stay in, leave it standing", left), 0)
+end
+else
+left = nil
+if not (held and still) or near then hold = 0
+elseif hold >= 0 then
+if g < 20 and a < 20 then hold = -1 say("Joints and air filter are fine", 0)
+else
+if hold == 0 then say(string.format("Greasing, and blowing out the filter: hold F6 (%d s)", K.care_s), 0) end
+hold += dt
+if hold >= K.care_s then hold = -1 rgc_cared(false) say("Greased, and the air filter is clean. No charge", 0) end
+end
+end
+end
+broken = broken and not fixed
+local lame = p > 0 and not broken
+rgcHeat, rgcMore, rgcWear = math.max(0, a - 60) * 0.35, math.max(0, a - 50) * 0.012, 1 + math.max(0, g - 60) * 0.05
+if top == nil then
+local ok, x = pcall(machine.top_speed)
+top = math.max(1.2, (if ok then tonumber(x) else nil) or 3) * 0.5
+end
+rgcDrag = if lame then math.clamp(v0 - top, 0, 0.5) else 0
+s = if broken then 3 elseif hot or engine and heat >= 105 then 1 elseif not engine then 0
+elseif lame or w >= 99.9 then 3 elseif w >= 90 or old >= 0.4 then 2 else 0
+put()
+return fixed
+end
+end
+rgc_care_new()
 
 function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
     -- the litres in the tank: a [[value]] holds 1000 at most, so fuel_l counts units of UNIT litres
@@ -809,7 +923,7 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
     -- the coolant: hot under load, and much hotter with old oil and clogged filters. At 112 C the engine protects itself
     local function health(dt: number, engine: boolean, h: number, w: number, due: number): number
         local old = math.clamp((h - due) / due, 0, 1)
-        local want = if engine then 82 + (14 + 24 * old) * work() else 20
+        local want = if engine then 82 + rgcHeat + (14 + 24 * old) * work() else 20
         heat += (want - heat) * math.min(1, dt / (if engine then 60 else 100))
         if engine and not hot and heat >= 112 then
             hot = true
@@ -844,11 +958,11 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
                 local s = math.sin(h * 12.9898 + heat * 78.233 + body:position().x * 3.7 + w * 0.731) * 43758.5453
                 if s - math.floor(s) < risk then
                     broken, w = true, 100
-                    note(if POWER and pm % 2 == 1 then "TURBO FAILED: it can only crawl. Bring a fuel or service truck" else "HYDRAULIC HOSE BLOWN: bring a fuel or service truck beside it", 2)
+                    note(if POWER and pm % 2 == 1 then "TURBO FAILED: it only crawls. Bring the service truck, or stop and F6 to patch it" else "HYDRAULIC HOSE BLOWN: bring the service truck, or stop and F6 to patch it", 2)
                 end
             end
         end
-        drag = if broken and POWER and pm % 2 == 1 then math.clamp((v - 1.2) / 1.5, 0, 0.6) else 0
+        drag = math.max(rgcDrag, if broken and POWER and pm % 2 == 1 then math.clamp((v - 1.2) / 1.5, 0, 0.6) else 0)
         return w
     end
     local function service_place(): string
@@ -884,11 +998,11 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
             broken = size - a * 10 > 9.4
         end
         local h, w = hours :: number, wear
-        extra = 0
+        extra = tune.idle_lph * rgcMore
         if engine then
             local hrs = dt / tune.hour_s
             h = math.min(h + hrs, due * 2)
-            w = math.min(w + 100 * hrs * (0.25 + 0.75 * math.clamp(work(), 0, 1)) / tune.wear_h, 100)
+            w = math.min(w + 100 * hrs * (0.25 + 0.75 * math.clamp(work(), 0, 1)) / tune.wear_h * rgcWear, 100)
             if h > due then extra += tune.idle_lph * tune.overdue_x * math.min(1, (h - due) / (due * 0.5) + 0.5) end
             if w > 75 then extra += tune.idle_lph * tune.worn_x * (w - 75) / 25 end
         end
@@ -918,12 +1032,13 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
         sat = seated
         local offer = if want_h and want_w then "both" elseif want_h then "service" elseif want_w then "parts" else ""
         if offer ~= offered and offer ~= "" and still and seated then
-            local cost = (if want_h then math.floor(tune.service_price * PM_X[pm] + 0.5) else 0) + (if want_w then math.floor(tune.parts_price * w / 100 + 0.5) else 0)
+            local cost = (if want_w then rgc_fee() else 0) + (if want_h then math.floor(tune.service_price * PM_X[pm] + 0.5) else 0) + (if want_w then math.floor(tune.parts_price * w / 100 + 0.5) else 0)
             note(string.format("%shold F6: %s, $%d", "Stop and ", if broken then "repair it" elseif offer == "both" then PM[pm] .. " service and new " .. string.lower(PART) elseif offer == "parts" then "new " .. string.lower(PART) else PM[pm] .. " service", cost), 1)
             offered = offer
         elseif offer == "" then
             offered = ""
         end
+        if rgc_care(dt, engine, broken, w, math.clamp((h - due) / due, 0, 1), hot, heat, held and not filling, offer ~= "", note) then broken, w, wsaid = false, 95, 1 end
         if offer ~= "" and still and held and not filling then
             if shold == 0 then note(string.format("Servicing... keep holding F6 (%.0f s)", tune.service_s), 0) end
             shold += dt
@@ -932,6 +1047,7 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
                 log(string.format("serviced at %.1f h, %s %.0f%% worn (%s)", h, PART, w, offer))
                 if want_h then h, hsaid, pm = 0, 0, (pm + 1) % 4 end
                 if want_w then w, wsaid, broken = 0, 0, false end
+rgc_cared(want_w)
                 note(if want_w then "Done: new " .. string.lower(PART) .. " fitted" else "Service done", 0)
             end
         else
@@ -956,7 +1072,7 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
                 l, rgc_stood = tune.tank_l * 0.1, nil
             end
         elseif l ~= nil then
-            rgc_back(dt, body, l, up:get())
+            rgc_back(dt, body, l, up:get(), broken)
         end
         if l == nil then
             -- 0 is a machine saved before it had fuel: it starts full. An empty tank is kept as half a litre
@@ -1006,7 +1122,7 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
                     log("empty: engine stalled")
                 end
             end
-            for _, r in rams do r:ask(0, 1) end
+            for _, r in rams do pcall(r.ask, r, 0, 1) end
             locked = true
         else
             if stalled then
@@ -1036,7 +1152,8 @@ function rgcFuelSystem()   -- its own function: Luau allows 200 locals in one
             log(string.format("%.1f of %d L, engine %s", fuel, tank, if engine then "on" else "off"))
         end
         if not back then upkeep(dt, engine, svc_held, still, filling) end
-        if broken and not (POWER and pm % 2 == 1) then for _, r in rams do r:ask(0, 1) end end
+        rgcStop = fuel <= 0 or broken and not (POWER and pm % 2 == 1)
+        if broken and not (POWER and pm % 2 == 1) then for _, r in rams do pcall(r.ask, r, 0, 1) end end
         l = fuel
         value:set(math.max(fuel, 0.5))
     end

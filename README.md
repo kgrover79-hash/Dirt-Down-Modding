@@ -47,4 +47,5 @@ source files that are not in this repo: the original mod packages and the game's
   the see-through gaps in the cab. `build_excavators.sh` runs them in order.
 - `forks_988.py` and `highlift_988.py` make the 988's pallet forks and high-lift arms.
 - `fuel_build.py` puts the fuel system in `fuel/` into the machines. `--pack` makes the fuel pack from `fuel/pack.toml`.
+- `merge_pack.py` then lays Oreo's field care on the pack. From v88 on: base = the v84 pack in commit `e28b857`, theirs = that pack with `sources/oreo_fieldcare_v86` copied over it.
   It expects this repo in a folder named `repo`, with `tools/`, `fuel/` and the modding kit beside it.

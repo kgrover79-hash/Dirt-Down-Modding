@@ -1,0 +1,964 @@
+# Concrete Paver: a 4-track highway slipform paver laying a 7.3 m concrete slab, by the Realistic Gaming Crew.
+# Built by tools\build_concrete_paver.py: the model is made in that script.
+#
+# The item's frame: +x left, +y up, +z forward, the origin in the tractor frame's middle 1.60 m over the ground the
+# tracks stand on. The paving kit (pan, side forms, tamper, vibrators, augers, plow, correcting beam and finishing pan) is
+# its own body hung on a vertical slider, the mould lift: at 0 its pan stands 0.30 m over the track ground, the slab's
+# top; at -0.29 (and down to -0.60) it paves flush with the ground (digging the base first), up to +0.55 it clears the ground to travel.
+#
+# Paving is the step script's, through the mod loader's extended Luau (terrain.dig and terrain.fill with the site's
+# concrete): at the pan's trailing edge the ground is dug down to the slab's base where it stands over it, and
+# concrete is laid up to the pan's own height. With the grade lock on it holds the level it had when locked, for a flat pad. Concrete is
+# free. Without the loader the machine drives and its mould works, and it lays nothing.
+#
+# v15: a crowned slab (tune.crown), an optional edge lip, saw-cut contraction joints, auto grade under the grade lock,
+# paving warnings, job toasts and a cab tablet (needles and lamps). See concrete_paver_step.luau.
+
+name = "Concrete Paver (fuel)"
+
+[scripts]
+cab = "concrete_paver_fuel_cab.luau"
+step = "concrete_paver_step.luau"
+render = "concrete_paver_render.luau"
+
+[tune]
+heat_stop = { value = 1, min = 0, max = 1 }          # 1: an overheated engine stops until it cools (needs the fuel_stall mod)
+crash_wear = { value = 1, min = 0, max = 10 }        # percent of wear for each m/s lost in a crash
+breakdowns = { value = 1, min = 0, max = 1 }         # 1: a neglected machine can break down; 0: never
+break_per_h = { value = 0.12, min = 0, max = 5 }     # how likely in an engine hour at a whole interval overdue, and again on worn out parts
+# ---- RGC service and wear ----
+hour_s = { value = 120, min = 10, max = 3600 }      # seconds of engine running per engine hour
+service_h = { value = 50, min = 5, max = 500 }      # engine hours between services
+service_min = { value = 0.5, min = 0, max = 1 }     # share of the interval before a service can be done
+service_s = { value = 8, min = 1, max = 60 }        # seconds holding Refuel to service
+service_price = { value = 600, min = 0, max = 20000 }  # dollars for a service
+overdue_x = { value = 0.5, min = 0, max = 5 }       # extra fuel when overdue, as a share of the idle burn
+wear_h = { value = 100, min = 1, max = 5000 }      # engine hours of hard work to wear out the pan and vibrators
+parts_price = { value = 3500, min = 0, max = 100000 }  # dollars for a full set of new pan and vibrators
+parts_min = { value = 25, min = 0, max = 100 }      # percent worn before the workshop will replace them
+worn_x = { value = 0.5, min = 0, max = 5 }          # extra fuel over 75 percent worn, as a share of the idle burn
+workshop_m = { value = 10, min = 5, max = 60 }      # metres from the middle of the RGC workshop that count
+# ---- RGC fuel system: change the first number of each ----
+tank_l = { value = 680, min = 1, max = 1000 }        # litres
+idle_lph = { value = 6, min = 0, max = 500 }        # litres an hour, engine idling
+full_lph = { value = 50, min = 0, max = 2000 }       # litres an hour, engine at full load
+burn_x = { value = 8, min = 0, max = 100 }          # game burn speed-up over real
+refuel_lps = { value = 8, min = 0.1, max = 100 }    # litres a second at the pumps
+fuel_price = { value = 1.5, min = 0, max = 100 }    # dollars a litre, charged by the host
+can_l = { value = 34, min = 0, max = 500 }          # litres in the jerry can (engine stalled, fuel_stall mod)
+# ---- the machine's own ----
+slab_thickness = { value = 0.3, min = 0.10, max = 0.60 }   # m of concrete under the pan: the base is struck off this far under it
+slab_width = { value = 7.3, min = 1.0, max = 7.3 }   # m, centred on the machine
+cell = { value = 0.25, min = 0.15, max = 0.50 }            # m between the ground edits, both ways
+edit_radius = { value = 0.30, min = 0.15, max = 0.80 }     # m each ground edit reaches
+max_edits = { value = 24, min = 2, max = 200 }             # ground edits a tick at most; the rest wait their turn
+log = { value = 1, min = 0, max = 1 }                      # 1: paving lines in mods\modloader.log every few seconds (diagnostics)
+crown = { value = 1.5, min = -4.0, max = 4.0 }            # % cross slope each way from the centreline (highway crown); 0 flat, < 0 a valley
+edge_lip = { value = 0.0, min = 0.0, max = 0.25 }          # m of raised lip along both edges (a slipformed curb); 0 off
+lip_width = { value = 0.30, min = 0.15, max = 0.80 }       # m wide, each lip
+joint_spacing = { value = 4.5, min = 1.0, max = 10.0 }     # m between joint grooves across the slab, with the Joint grooves switch (Y) on
+joint_depth = { value = 0.03, min = 0.01, max = 0.10 }     # m deep, each groove
+joint_radius = { value = 0.12, min = 0.08, max = 0.30 }    # m each groove's cut reaches: about half a ground cell, one cell wide
+max_pave_speed = { value = 1.2, min = 0.3, max = 3.0 }    # m/s paving before the driver is told to slow down
+string_tol = { value = 0.04, min = 0.01, max = 0.20 }      # m off the stringline before the console's arrows say which way to steer
+auto_grade = { value = 1, min = 0, max = 1 }               # 1: with the grade lock on, the mould ram holds the pan at the locked level
+load_m3 = { value = 8, min = 4, max = 12 }                 # m3 in a ready-mix truckload, for the job readout
+
+[model]
+file = "concrete_paver.mesh"
+walk = "concrete_paver.walk.toml"
+rig = "concrete_paver_rig.toml"
+axes = ["left", "up", "forward"]
+color = [1.0, 0.804, 0.067]
+trim = [0.19, 0.19, 0.19]
+station_color = [0.16, 0.16, 0.17]
+lit = ["gauge_"]
+
+[model.paint]
+dial = [0.95, 0.95, 0.90]
+needle = [0.90, 0.10, 0.05]
+dot_speed = [0.15, 0.35, 0.90]
+switch = [0.55, 0.56, 0.58]
+switch_red = [0.80, 0.08, 0.06]
+decal = [0.07, 0.07, 0.07]
+reflector_amber = [1.00, 0.55, 0.02]
+smv = [1.00, 0.38, 0.06]
+burlap = [0.58, 0.48, 0.33]
+grime = [0.56, 0.56, 0.53]
+rgc_red = [0.86, 0.05, 0.04]
+tab_bg = [0.04, 0.07, 0.10]
+tab_text = [0.84, 0.88, 0.92]
+tab_off = [0.13, 0.15, 0.18]
+tab_green = [0.15, 0.88, 0.32]
+tab_red = [0.98, 0.14, 0.08]
+tab_blue = [0.25, 0.60, 1.00]
+tab_panel = [0.07, 0.10, 0.14]
+tab_edge = [0.17, 0.23, 0.30]
+tab_dim = [0.46, 0.53, 0.60]
+
+[[body]]
+name = "hull"
+part = "frame"
+mass = 38000
+center_of_mass = [0.0, 0.10, -0.30]
+inertia_box = [4.30, 1.20, 3.40]
+friction = 0.6
+damping = { linear = 0.05, angular = 0.3 }
+hull = true
+shape = [
+  { box = [0.30, 0.225, 3.000], at = [4.300, 0.275, 0.0] },
+  { box = [0.31, 0.62, 0.28], at = [4.300, -0.25, 2.700] },
+  { box = [0.60, 0.20, 0.930], at = [4.450, -0.950, 2.700] },
+  { box = [0.31, 0.62, 0.28], at = [4.300, -0.25, -2.700] },
+  { box = [0.60, 0.20, 0.930], at = [4.450, -0.950, -2.700] },
+  { box = [0.30, 0.225, 3.000], at = [-4.300, 0.275, 0.0] },
+  { box = [0.31, 0.62, 0.28], at = [-4.300, -0.25, 2.700] },
+  { box = [0.60, 0.20, 0.930], at = [-4.450, -0.950, 2.700] },
+  { box = [0.31, 0.62, 0.28], at = [-4.300, -0.25, -2.700] },
+  { box = [0.60, 0.20, 0.930], at = [-4.450, -0.950, -2.700] },
+  { box = [4.000, 0.275, 0.25], at = [0.0, 0.325, 2.25] },
+  { box = [4.000, 0.275, 0.25], at = [0.0, 0.325, -2.25] },
+  { box = [1.40, 0.30, 2.00], at = [0.0, 0.30, 0.0] },
+  { box = [1.20, 0.70, 1.35], at = [0.0, 1.30, -1.05] },
+  { box = [1.00, 0.40, 0.85], at = [-2.70, 1.00, -1.25] },
+  { box = [0.90, 0.25, 0.80], at = [-2.80, 0.85, 1.00] },
+  { box = [1.275, 0.03, 1.50], at = [2.675, 0.63, 1.10] },
+  { box = [1.25, 0.05, 1.45], at = [2.70, 3.05, 1.10] },
+  { box = [0.45, 0.48, 0.20], at = [2.65, 1.14, 1.95] },
+]
+
+[[body]]
+name = "mould"
+origin = [0.000, -0.900, 0.350]
+part = "mould"
+mass = 6000
+inertia = "shapes"
+friction = 0.6
+sleeps = false
+# Every shape off the ground: the kit rides over it (the slab is the script's), and still meets machines and rocks.
+shape = [
+  { box = [3.65, 0.05, 0.55], at = [0.0, -1.250, 0.35], ground = false },
+  { box = [3.60, 0.325, 0.50], at = [0.0, -0.875, 0.35], ground = false },
+  { box = [0.03, 0.375, 1.30], at = [3.69, -0.925, 0.90], ground = false },
+  { box = [0.03, 0.375, 1.30], at = [-3.69, -0.925, 0.90], ground = false },
+  { box = [3.65, 0.325, 0.04], at = [0.0, -0.875, 2.06], ground = false },
+  { box = [3.40, 0.10, 0.40], at = [0.0, -1.200, -1.40], ground = false },
+]
+
+[[joint]]
+name = "mould_lift"
+kind = "slider"
+parent = "hull"
+child = "mould"
+at = [0.000, -0.900, 0.350]
+axis = [0.0, 1.0, 0.0]
+min = -0.60          # v43: was -0.35
+max = 0.55
+
+[[ram]]
+name = "mould_ram"
+joint = "mould_lift"
+pump = "pump"
+ask = "kit_lift.value"
+rate = 0.08
+relief = 600000
+
+# A hidden dial the render script reads, as the game saves and sends every hinge: the steering mode (0 all-steer,
+# 30 front, 60 rear, 90 crab). A tiny box inside the frame; the step script drives it.
+[[body]]
+name = "steer_dial"
+mass = 5
+inertia = [0.05, 0.05, 0.05]
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.0, 0.30, -0.6], ground = false }]
+
+[[joint]]
+name = "steer_mode"
+kind = "hinge"
+parent = "hull"
+child = "steer_dial"
+at = [0.0, 0.30, -0.6]
+axis = [0.0, 1.0, 0.0]
+min_deg = -5
+max_deg = 95
+
+[[ram]]
+name = "steer_mode_ram"
+joint = "steer_mode"
+pump = "pump"
+rate_deg = 120
+
+# v16: a second hidden dial for the cab tablet's lamps: the step script turns it to 4 degrees a status step (paving
+# on 1, grade lock 2, transport 4, a warning 8), the render script reads it on every game.
+[[body]]
+name = "status_dial"
+mass = 5
+inertia = [0.05, 0.05, 0.05]
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.0, 0.30, -0.4], ground = false }]
+
+[[joint]]
+name = "status"
+kind = "hinge"
+parent = "hull"
+child = "status_dial"
+at = [0.0, 0.30, -0.4]
+axis = [0.0, 1.0, 0.0]
+min_deg = -2
+max_deg = 64
+
+[[ram]]
+name = "status_ram"
+joint = "status"
+pump = "pump"
+rate_deg = 240
+
+# v19: three more hidden dials, 4 degrees a step: the console's switches (lights 1, beacon 2, work lights 4,
+# vibrators 8), and (mist bar 1, emergency stop 2, stringline 4, an engine or oil temperature warning 8); and the
+# stringline's offset, 30 degrees on the line, a degree a centimetre either way.
+[[body]]
+name = "switch_a_dial"
+mass = 5
+inertia = [0.05, 0.05, 0.05]
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.0, 0.30, -0.2], ground = false }]
+
+[[joint]]
+name = "switch_a"
+kind = "hinge"
+parent = "hull"
+child = "switch_a_dial"
+at = [0.0, 0.30, -0.2]
+axis = [0.0, 1.0, 0.0]
+min_deg = -2
+max_deg = 64
+
+[[ram]]
+name = "switch_a_ram"
+joint = "switch_a"
+pump = "pump"
+rate_deg = 240
+
+[[body]]
+name = "switch_b_dial"
+mass = 5
+inertia = [0.05, 0.05, 0.05]
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.0, 0.30, 0.0], ground = false }]
+
+[[joint]]
+name = "switch_b"
+kind = "hinge"
+parent = "hull"
+child = "switch_b_dial"
+at = [0.0, 0.30, 0.0]
+axis = [0.0, 1.0, 0.0]
+min_deg = -2
+max_deg = 64
+
+[[ram]]
+name = "switch_b_ram"
+joint = "switch_b"
+pump = "pump"
+rate_deg = 240
+
+[[body]]
+name = "string_dial"
+mass = 5
+inertia = [0.05, 0.05, 0.05]
+shape = [{ box = [0.02, 0.02, 0.02], at = [0.0, 0.30, 0.2], ground = false }]
+
+[[joint]]
+name = "string_off"
+kind = "hinge"
+parent = "hull"
+child = "string_dial"
+at = [0.0, 0.30, 0.2]
+axis = [0.0, 1.0, 0.0]
+min_deg = -2
+max_deg = 62
+
+[[ram]]
+name = "string_ram"
+joint = "string_off"
+pump = "pump"
+rate_deg = 120
+
+# The left guide arm: folded along the front beam at 0, straight ahead at 90; the step script swings it out while Widen is on.
+[[body]]
+name = "guide_arm_l"
+part = "guide_arm_l"
+origin = [1.650, 0.860, 2.760]
+mass = 40
+inertia = [12.0, 12.0, 2.0]
+shape = [{ box = [0.03, 0.03, 0.03], at = [1.650, 0.860, 2.760], ground = false }]
+
+[[joint]]
+name = "guide_l"
+kind = "hinge"
+parent = "hull"
+child = "guide_arm_l"
+at = [1.650, 0.860, 2.760]
+axis = [0.0, 1.0, 0.0]
+min_deg = -2
+max_deg = 92
+
+[[ram]]
+name = "guide_ram_l"
+joint = "guide_l"
+pump = "pump"
+rate_deg = 45
+
+# The right guide arm: folded along the front beam at 0, straight ahead at 90; the step script swings it out while Widen is on.
+[[body]]
+name = "guide_arm_r"
+part = "guide_arm_r"
+origin = [-1.650, 0.700, 2.760]
+mass = 40
+inertia = [12.0, 12.0, 2.0]
+shape = [{ box = [0.03, 0.03, 0.03], at = [-1.650, 0.700, 2.760], ground = false }]
+
+[[joint]]
+name = "guide_r"
+kind = "hinge"
+parent = "hull"
+child = "guide_arm_r"
+at = [-1.650, 0.700, 2.760]
+axis = [0.0, -1.0, 0.0]
+min_deg = -2
+max_deg = 92
+
+[[ram]]
+name = "guide_ram_r"
+joint = "guide_r"
+pump = "pump"
+rate_deg = 45
+
+# v36: four crawlers, each on its own: a steering pivot, a pitch pin and a track on three wheels. What each pair makes of the
+# Steer control is the step script's, by the steering mode (all, front, rear, crab). Made by tools/paver_tracks.py.
+
+[[frame]]
+name = "steer_fl"
+parent = "hull"
+at = [4.300, -0.900, 2.700]
+turn = { axis = [0, 1, 0], min_deg = -60, max_deg = 60 }
+ask = "crawler_fl.value"
+rate = 60
+
+[[frame]]
+name = "pitch_fl"
+parent = "steer_fl"
+at = [4.300, -1.200, 2.700]
+turn = { axis = [1, 0, 0], min_deg = -12, max_deg = 12 }
+free = { rate = 1.0, friction = 0.03 }
+
+[[frame]]
+name = "steer_fr"
+parent = "hull"
+at = [-4.300, -0.900, 2.700]
+turn = { axis = [0, 1, 0], min_deg = -60, max_deg = 60 }
+ask = "crawler_fr.value"
+rate = 60
+
+[[frame]]
+name = "pitch_fr"
+parent = "steer_fr"
+at = [-4.300, -1.200, 2.700]
+turn = { axis = [1, 0, 0], min_deg = -12, max_deg = 12 }
+free = { rate = 1.0, friction = 0.03 }
+
+[[frame]]
+name = "steer_rl"
+parent = "hull"
+at = [4.300, -0.900, -2.700]
+turn = { axis = [0, 1, 0], min_deg = -60, max_deg = 60 }
+ask = "crawler_rl.value"
+rate = 60
+
+[[frame]]
+name = "pitch_rl"
+parent = "steer_rl"
+at = [4.300, -1.200, -2.700]
+turn = { axis = [1, 0, 0], min_deg = -12, max_deg = 12 }
+free = { rate = 1.0, friction = 0.03 }
+
+[[frame]]
+name = "steer_rr"
+parent = "hull"
+at = [-4.300, -0.900, -2.700]
+turn = { axis = [0, 1, 0], min_deg = -60, max_deg = 60 }
+ask = "crawler_rr.value"
+rate = 60
+
+[[frame]]
+name = "pitch_rr"
+parent = "steer_rr"
+at = [-4.300, -1.200, -2.700]
+turn = { axis = [1, 0, 0], min_deg = -12, max_deg = 12 }
+free = { rate = 1.0, friction = 0.03 }
+
+[[wheel]]
+name = "fl_a"
+on = "pitch_fl"
+at = [4.450, -0.9898, 3.320]
+strut = { travel = [0.05, 0.25], freq = 2.5, damping = 0.8 }
+radius = 0.40
+width = 1.20
+mass = 300
+friction = 3.0
+keyed = 1.0
+tyre_pressure = 900
+shear_gain = 0.5
+ride_damping = 0.8
+rolling_resistance = 0.03
+compact_depth = 0.4
+wear = 2
+flat_length = 0.62
+
+[[wheel]]
+name = "fl_b"
+like = "fl_a"
+on = "pitch_fl"
+at = [4.450, -0.9898, 2.700]
+
+[[wheel]]
+name = "fl_c"
+like = "fl_a"
+on = "pitch_fl"
+at = [4.450, -0.9898, 2.080]
+
+[[wheel]]
+name = "fr_a"
+like = "fl_a"
+on = "pitch_fr"
+at = [-4.450, -0.9898, 3.320]
+
+[[wheel]]
+name = "fr_b"
+like = "fl_a"
+on = "pitch_fr"
+at = [-4.450, -0.9898, 2.700]
+
+[[wheel]]
+name = "fr_c"
+like = "fl_a"
+on = "pitch_fr"
+at = [-4.450, -0.9898, 2.080]
+
+[[wheel]]
+name = "rl_a"
+like = "fl_a"
+on = "pitch_rl"
+at = [4.450, -0.9898, -2.080]
+
+[[wheel]]
+name = "rl_b"
+like = "fl_a"
+on = "pitch_rl"
+at = [4.450, -0.9898, -2.700]
+
+[[wheel]]
+name = "rl_c"
+like = "fl_a"
+on = "pitch_rl"
+at = [4.450, -0.9898, -3.320]
+
+[[wheel]]
+name = "rr_a"
+like = "fl_a"
+on = "pitch_rr"
+at = [-4.450, -0.9898, -2.080]
+
+[[wheel]]
+name = "rr_b"
+like = "fl_a"
+on = "pitch_rr"
+at = [-4.450, -0.9898, -2.700]
+
+[[wheel]]
+name = "rr_c"
+like = "fl_a"
+on = "pitch_rr"
+at = [-4.450, -0.9898, -3.320]
+
+[[track]]
+name = "track_fl"
+path = ["fl_a", "fl_b", "fl_c"]
+inertia = 300
+damping = 0.5
+longitudinal_friction = 5.0
+lateral_friction = 1.3
+
+[[track]]
+name = "track_fr"
+like = "track_fl"
+path = ["fr_a", "fr_b", "fr_c"]
+
+[[track]]
+name = "track_rl"
+like = "track_fl"
+path = ["rl_a", "rl_b", "rl_c"]
+
+[[track]]
+name = "track_rr"
+like = "track_fl"
+path = ["rr_a", "rr_b", "rr_c"]
+
+[[engine]]
+name = "engine"
+seat = "cab"
+start_s = 1.0
+idle_rpm = 800
+rated_rpm = 2100
+revs = "revs.value"                  # v36: set by the step script (the 600 kW is its law too, see kit.go)
+revs_s = 0.5
+
+[[pump]]
+name = "pump"
+engine = "engine"
+
+# v36: one motor for all four tracks. The pedal is the step script's (see kit.go): it holds the speed the range and the
+# throttle ask for, within what 600 kW can push. 480 kN at the ground, geared for 10 m/s at rated revs.
+[[motor]]
+name = "hydrostat"
+engine = "engine"
+out = "main"
+throttle = "pedal.value"
+torque = 21827
+torque_curve = [1.0, 1.0, 1.0]
+inertia = 0.1
+
+[[diff]]
+name = "front_rear"
+in = "main"
+out = ["front_line", "rear_line"]
+ratio = 8.796
+limited_slip = 2.0
+
+[[diff]]
+name = "front_tracks"
+in = "front_line"
+out = ["track_fl", "track_fr"]
+limited_slip = 6.0
+
+[[diff]]
+name = "rear_tracks"
+in = "rear_line"
+out = ["track_rl", "track_rr"]
+limited_slip = 6.0
+
+[[brake]]
+name = "service"
+on = ["track_fl", "track_fr", "track_rl", "track_rr"]
+torque = 40000
+ask = "fuel_lock.value"       # the Brake control, or an empty tank's or a failed turbo's (step script)
+
+[[brake]]
+name = "standing"
+on = ["track_fl", "track_fr", "track_rl", "track_rr"]
+torque = 40000
+ask = "hold_brake.value"
+unseated = 0
+
+[[seat]]
+name = "cab"
+body = "hull"
+eye = [2.65, 1.99, 1.12]
+spring = { hz = 1.6, damping = 0.35, travel = 0.02 }
+fov_deg = 80
+chase_focus = { body = "mould", at = [0.0, -1.300, 0.35], up = 1.5 }
+part = "cab_seat_sprung"
+
+# the player's own character in the seat, seen by every player (tools/add_driver.py)
+[[driver]]
+seat = "cab"
+clip = "Drive_Excavator"
+on = "cab_seat_sprung"
+hands = [{ part = "cab_stick_l", mark = "grip" }, { part = "cab_stick_r", mark = "grip" }]
+feet = [{ part = "cab_foot_l", mark = "pad" }, { part = "cab_foot_r", mark = "pad" }]
+
+[[control]]
+name = "throttle"
+label = "Throttle"
+kind = "axis"
+ends = ["reverse", "forward"]
+key = "W / S"
+pad = "-LS y"
+stick = "-left y"
+
+[[control]]
+name = "steer"
+label = "Steer"
+kind = "axis"
+ends = ["left", "right"]
+key = "D / A"
+pad = "LS x"
+stick = "left x"
+
+[[control]]
+name = "brake"
+label = "Brake"
+kind = "hold"
+
+[[control]]
+name = "range"
+kind = "select"
+positions = [0.027, 0.091, 0.179, 1.0]
+start = 1                  # range 2. Ranges: 1 = 0.15 m/s, 2 = 0.5 m/s, 3 = 1.0 m/s (all pave), 4 = 20 km/h travel
+
+[[control]]
+name = "kit_lift"
+label = "Mould lower / raise"
+kind = "axis"
+ends = ["lower", "raise"]
+key = "Down / Up"
+pad = "LB + RS y"
+stick = "right y"
+
+[[control]]
+name = "pave"
+label = "Paving on / off"
+kind = "toggle"
+key = "N"
+pad = "A"
+stick = "right button 4"
+
+[[control]]
+name = "grade_lock"
+label = "Grade lock"
+shows = "grade_lock.value"
+kind = "toggle"
+key = "G"
+pad = "d-pad up"
+stick = "right hat up"
+
+[[control]]
+name = "steer_mode_next"
+label = "Steering mode (all / front / rear / crab)"
+kind = "press"
+key = "Z"
+pad = "d-pad right"
+stick = "right hat right"
+
+[[control]]
+name = "transport_mode"
+label = "Transport mode (mould up, no paving)"
+kind = "toggle"
+key = "V"
+pad = "d-pad down"
+stick = "right hat down"
+
+[[control]]
+name = "horn"
+label = "Horn"
+kind = "hold"
+key = "M"
+
+# v19: the console's switches, and the paving kit's extras
+[[control]]
+name = "lights"
+label = "Lights on / off"
+kind = "toggle"
+key = "L"
+
+[[control]]
+name = "beacon"
+label = "Beacons on / off"
+kind = "toggle"
+key = "B"
+
+[[control]]
+name = "work_lights"
+label = "Work lights on / off"
+kind = "toggle"
+key = "K"
+
+[[control]]
+name = "vibrators"
+label = "Vibrators off / on (on to start)"
+kind = "toggle"
+key = "J"
+
+[[control]]
+name = "mist"
+label = "Mist bar on / off"
+kind = "toggle"
+key = "H"
+
+[[control]]
+name = "estop"
+label = "Emergency stop (press again to release)"
+kind = "toggle"
+key = "P"
+
+[[control]]
+name = "stringline"
+label = "Stringline set / clear"
+kind = "toggle"
+key = "T"
+
+[[control]]
+name = "widen"
+label = "Match old slab"
+shows = "widen.value"
+kind = "toggle"
+key = "U"
+
+[[control]]
+name = "cruise"
+label = "Cruise"
+shows = "cruise_on.value"
+kind = "press"
+key = "X"
+
+[[control]]
+name = "grooves"
+label = "Joint grooves on / off"
+kind = "toggle"
+key = "Y"
+
+# The game's own grade hold on the pan: the grade sticks, Hold grade ( / ), the offset ( , and . ) and the AUTO line.
+# The step script moves the mould to follow it, and sends the grade's cross slope to the host's game for the slab.
+[[grade_hold]]
+name = "hold"
+body = "hull"
+edge = { body = "mould", across = [1.0, 0.0, 0.0], width = 7.3 }
+engine = "engine"
+step = 0.02
+offset_max = 1.0
+
+[[value]]
+name = "kit_mode"      # 0 the pan as it stands, 1 on the grade hold, 2 widening an existing slab
+
+[[value]]
+name = "kit_slope"     # the held grade's cross slope, percent, + up to the left
+
+[[value]]
+name = "kit_work"      # 0 not paving, 1 finishing (no more cutting, the hole behind the plow is filled), 2 paving
+
+[[value]]
+name = "cruise_on"     # 1 while cruise drives, for its line on the seat card
+
+[[value]]
+name = "pedal"         # v36: the drive's push, -1 to 1 (step script)
+
+[[value]]
+name = "hold_brake"    # how hard the brake holds the standing machine
+
+[[value]]
+name = "revs"          # the engine's revs, 0 idle to 1 rated
+
+[[value]]
+name = "crawler_fl"    # where each crawler is steered, a share of its 60 degrees, + to the left
+
+[[value]]
+name = "crawler_fr"
+
+[[value]]
+name = "crawler_rl"
+
+[[value]]
+name = "crawler_rr"
+
+[[recovery]]
+body = "hull"
+side = "front"
+at = [2.200, 0.300, 2.680]
+through = [1.0, 0.0, 0.0]
+face = [0.0, 0.0, 1.0]
+drawn = false
+name = "clevis"
+
+[[recovery]]
+body = "hull"
+side = "front"
+at = [-2.200, 0.300, 2.680]
+through = [1.0, 0.0, 0.0]
+face = [0.0, 0.0, 1.0]
+drawn = false
+name = "clevis"
+
+[[recovery]]
+body = "hull"
+side = "rear"
+at = [2.200, 0.300, -2.680]
+through = [1.0, 0.0, 0.0]
+face = [0.0, 0.0, -1.0]
+drawn = false
+name = "clevis"
+
+[[recovery]]
+body = "hull"
+side = "rear"
+at = [-2.200, 0.300, -2.680]
+through = [1.0, 0.0, 0.0]
+face = [0.0, 0.0, -1.0]
+drawn = false
+name = "clevis"
+
+[[lamp]]
+part = "frame"
+at = [1.60, 2.92, 2.60]
+aim = [0.0, -0.45, 1.0]
+
+[[lamp]]
+part = "frame"
+at = [3.80, 2.92, 2.60]
+aim = [0.0, -0.45, 1.0]
+
+[[lamp]]
+part = "frame"
+at = [1.30, 0.38, 2.55]
+aim = [0.0, -0.10, 1.0]
+
+[[lamp]]
+part = "frame"
+at = [-1.30, 0.38, 2.55]
+aim = [0.0, -0.10, 1.0]
+
+[[lamp]]
+kind = "backup"
+part = "frame"
+at = [1.60, 2.92, -0.45]
+aim = [0.0, -0.70, -1.0]
+
+[[lamp]]
+kind = "backup"
+part = "frame"
+at = [3.80, 2.92, -0.45]
+aim = [0.0, -0.70, -1.0]
+
+# Finishing-area lamps under the canopy's back edge, down onto the pan and the fresh slab.
+[[lamp]]
+part = "frame"
+at = [2.20, 2.92, -0.35]
+aim = [0.0, -1.0, -0.35]
+
+[[lamp]]
+part = "frame"
+at = [3.20, 2.92, -0.35]
+aim = [0.0, -1.0, -0.35]
+
+[[lamp]]
+kind = "tail"
+part = "frame"
+at = [1.30, 0.38, -2.55]
+aim = [0.0, 0.0, -1.0]
+
+[[lamp]]
+kind = "tail"
+part = "frame"
+at = [-1.30, 0.38, -2.55]
+aim = [0.0, 0.0, -1.0]
+
+[exhaust]
+part = "frame"
+at = [0.60, 2.82, -0.70]
+aim = [0.0, 1.0, 0.0]
+
+# Heard: the game's crawler dozer's engine, pump and belts (its recordings, from the modding zip's example).
+[[key_fob]]
+part = "guide_chain_l"      # the chain on the guide arm, swung by the machine's motion
+length = 0.5
+damping = 0.35
+max_deg = 40
+
+[[key_fob]]
+part = "guide_chain_r"      # the chain on the guide arm, swung by the machine's motion
+length = 0.5
+damping = 0.35
+max_deg = 40
+
+[[engine_voice]]
+name = "engine_voice"
+engine = "engine"
+gain = 0.25
+load_lift = 0.45
+cylinders = 6
+pipe_m = 1.4
+muffler_m = 0.7
+stack_m = 1.1
+knock = 1.0
+block_modes_hz = [520, 910, 1480, 2250, 3400]
+valves = 1.0
+turbo = 1.0
+spool_s = 1.0
+fan = 1.0
+wander = 0.012
+samples = [{ file = "engine_dozer_1.wav", rpm = 850 }, { file = "engine_dozer_2.wav", rpm = 966, at_rpm = 1300 }, { file = "engine_dozer_3.wav", rpm = 982, at_rpm = 1800 }, { file = "engine_dozer_4.wav", rpm = 1238 }]
+sample_gain = 1.38
+sample_load_db = 3.0
+start = { file = "dozer_start.wav", gain = 1.6, fade_s = 0.3 }
+
+[[pump_voice]]
+pump = "pump"
+relief = { file = "relief_valve_hiss.wav", gain = 2.9, pitch = 0.8 }
+whine = true                     # v19: the pump's whine with what the rams ask of it: the mould going up and down
+
+# v19: the backup alarm, its one beep played by the render script once a second while the machine reverses
+[[klonk]]
+name = "beeper"
+files = ["backup_beep.wav"]
+gain = 1.2
+pitch = 0.0
+rattle_s = 0.0
+
+[[track_voice]]
+speeds = { left = "track_fl.speed", right = "track_fr.speed" }
+hits = ["track_hit_1.wav", "track_hit_2.wav", "track_hit_3.wav", "track_hit_4.wav", "track_hit_5.wav", "track_hit_6.wav", "track_hit_7.wav", "track_hit_8.wav", "track_hit_9.wav", "track_hit_10.wav", "track_hit_11.wav", "track_hit_12.wav", "track_hit_13.wav", "track_hit_14.wav", "track_hit_15.wav", "track_hit_16.wav", "track_hit_17.wav", "track_hit_18.wav", "track_hit_19.wav", "track_hit_20.wav", "track_hit_21.wav", "track_hit_22.wav", "track_hit_23.wav", "track_hit_24.wav"]
+beds = [{ file = "track_bed_1.wav", speed = 0.5 }, { file = "track_bed_2.wav", speed = 1.0 }, { file = "track_bed_3.wav", speed = 1.6 }, { file = "track_bed_4.wav", speed = 2.4 }]
+hit_gain = 0.8
+bed_gain = 1.6
+bed_stretch = 1.25
+full_speed = 1.0
+pick_spread = 0.35
+pitch_spread = 0.075
+level_spread_db = 2.0
+asphalt_hz = 20000
+dirt_hz = 5000
+grass_hz = 4500
+gravel_hz = 8000
+mud_hz = 2500
+snow_hz = 3000
+asphalt_gain = 2.0
+gravel_gain = 1.4
+
+[[horn]]
+control = "horn"
+file = "horn_2.wav"
+release_s = 3.71
+pitch = 0.954
+
+# ---- RGC fuel system (rgc_tanks_patch v2): Refuel, the litres in the tank, and the brake that an empty tank sets ----
+[[control]]
+name = "refuel"
+label = "Refuel (hold)"
+kind = "hold"
+key = "F5"
+pad = "Y"
+
+[[control]]
+name = "rgc_service"
+label = "Service (hold)"
+kind = "hold"
+key = "F6"
+
+[[value]]
+name = "fuel_l"
+
+[[value]]
+name = "fuel_lock"
+
+[[value]]
+name = "upkeep"
+
+# ---- low fuel sounds ----
+[[loop_voice]]
+name = "fuel_beep"
+file = "rgc_fuel_beep.wav"
+gain = 0.55
+
+[[loop_voice]]
+name = "fuel_cough"
+file = "rgc_fuel_cough.wav"
+gain = 1.1
+
+# ---- RGC field care: grease, air filter, patch, tow fee and smoke in one ----
+[[value]]
+name = "care"

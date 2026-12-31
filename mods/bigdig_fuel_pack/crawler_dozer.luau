@@ -131,6 +131,7 @@ function step(dt: number)
 	end
 	-- The Z bar: the pitch linkage turns the plate back by what the arms turn, so the cut angle stays put through a lift.
 	-- After the asks above, so it is this tick's stroke and flow the lift ram will be driven to.
+	if rgcStop then lift:ask(0, 1) end
 	level:set(lift:command())
 end
 
@@ -499,7 +500,7 @@ function step(dt)
     fuelStep(dt)
     -- Empty: these asks come after the machine's own, so they stand.
     if fuelL ~= nil and (fuelL :: number) <= 0 then
-        for _, r in fuelLock do r:ask(0, 1) end
+        for _, r in fuelLock do pcall(r.ask, r, 0, 1) end
     end
 end
 
@@ -573,7 +574,7 @@ svc.PM = { [0] = "PM1", "PM2", "PM1", "PM4" }
 -- And a crash wears the machine
 function svc.health(dt: number, engine: boolean, h: number, w: number, due: number): number
     local old = math.clamp((h - due) / due, 0, 1)
-    local want = if engine then 82 + (14 + 24 * old) * machine.load() else 20
+    local want = if engine then 82 + rgcHeat + (14 + 24 * old) * machine.load() else 20
     svc.heat += (want - svc.heat) * math.min(1, dt / (if engine then 60 else 100))
     if engine and not svc.hot and svc.heat >= 112 then
         svc.hot = true
@@ -599,7 +600,7 @@ function svc.health(dt: number, engine: boolean, h: number, w: number, due: numb
     -- truck brings new parts
     if svc.broken then
         w = 100
-        for _, r in fuelLock do r:ask(0, 1) end
+        for _, r in fuelLock do pcall(r.ask, r, 0, 1) end
     elseif engine and tune.breakdowns >= 0.5 and svc.ramW ~= nil then
         svc.roll += dt / tune.hour_s
         if svc.roll >= 0.25 then
@@ -608,7 +609,7 @@ function svc.health(dt: number, engine: boolean, h: number, w: number, due: numb
             local s = math.sin(h * 12.9898 + svc.heat * 78.233 + svc.body:position().x * 3.7 + w * 0.731) * 43758.5453
             if s - math.floor(s) < risk then
                 svc.broken, w = true, 100
-                svc.note("HYDRAULIC HOSE BLOWN: bring a fuel or service truck beside it", 2)
+                svc.note("HYDRAULIC HOSE BLOWN: bring the service truck, or stop and F6 to patch it", 2)
             end
         end
     end
@@ -667,7 +668,7 @@ function svc.step(dt: number)
         h = math.min(h + hrs, svc.span())
         if svc.ramW ~= nil and (tune.wear_h or 0) > 0 then
             local work = math.clamp(machine.load(), 0, 1)
-            w = math.min(w + 100 * hrs * (0.25 + 0.75 * work) / tune.wear_h, 100)
+            w = math.min(w + 100 * hrs * (0.25 + 0.75 * work) / tune.wear_h * rgcWear, 100)
             -- tyres and track pads wear with the distance driven as well (rgc_workshop_patch v1): 300 km a set of
             -- tyres, 200 km a set of pads, on top of the engine hours
             if svc.PART == "Tyres" or svc.PART == "Track pads" then
@@ -680,7 +681,7 @@ function svc.step(dt: number)
     end
 
     -- overdue or worn: more fuel (fed to the fuel script's burn)
-    local extra = 0
+    local extra = tune.idle_lph * rgcMore
     if engine then
         local idle = tune.idle_lph or 5
         if h > due then extra += idle * (tune.overdue_x or 0.5) * math.min(1, (h - due) / (due * 0.5) + 0.5) end
@@ -728,6 +729,7 @@ function svc.step(dt: number)
     local held
     held = rgcSvcNow == true
     if not (wantW or wantH) then svc.toldOff = false end
+    if rgc_care(dt, engine, svc.broken, w, math.clamp((h - due) / due, 0, 1), svc.hot, svc.heat, held, wantW or wantH, svc.note) then svc.broken, w, svc.wsaid = false, 97, 1 end
     if (wantW or wantH) and still and held then
         if not svc.toldHold then
             svc.toldHold = true
@@ -741,6 +743,7 @@ function svc.step(dt: number)
             svc.log(string.format("serviced at %.1f h%s (%s)", h, if doneW then string.format(", %s replaced at %.0f%%", svc.PART, w) else "", svc.where))
             if wantH then h, svc.pm = 0, (svc.pm + 1) % 4 end
             if doneW then w, svc.broken = 0, false end
+rgc_cared(doneW)
             svc.said, svc.wsaid = 0, 0
             svc.pending = true
             svc.note(string.format("%s serviced%s.", svc.LABEL,
@@ -751,7 +754,7 @@ function svc.step(dt: number)
     end
     svc.h, svc.w = h, w
     svc.pmv:set(svc.pm + (if svc.broken then 10 else 0))
-    rgc_back(dt, svc.body, h, w + 1000 * svc.pm + (if svc.broken then 10000 else 0) + 0.001)
+    rgc_back(dt, svc.body, h, w + 1000 * svc.pm + (if svc.broken then 10000 else 0) + 0.001, svc.broken)
     machine.value("service_level_v"):set(svc.deg(h, svc.span()) + 100)
     if svc.ramW ~= nil then machine.value("wear_level_v"):set(svc.deg(w, 100) + 100) end
 
@@ -829,34 +832,39 @@ function rgc_shared()
             if tell <= 0 and read ~= nil and r ~= nil and r.machine ~= nil then
                 tell = 0.1
                 local f = read()
-                pcall(r.machine, string.format("%s|%s|%d|%.1f|%.0f|%.2f|%.0f|%.1f|%d|%d|%.1f|%.1f|%.1f|%.0f|%.0f|%d|%.3f|%.0f|%.3f", f[1], f[2], f[3], fuel, tune.tank_l,
-                    f[4], f[7], f[5], f[6] % 10, if f[6] >= 10 then 1 else 0, f[8], f[9], f[10], f[11], f[12], if machine.running() then 1 else 0, num("load"), num("rpm"), num("pump_load")))
+                pcall(r.machine, string.format("%s|%s|%d|%.1f|%.0f|%.2f|%.0f|%.1f|%d|%d|%.1f|%.1f|%.1f|%.0f|%.0f|%d|%.3f|%.0f|%.3f%s", f[1], f[2], f[3], fuel, tune.tank_l,
+                    f[4], f[7], f[5], f[6] % 10, if f[6] >= 10 then 1 else 0, f[8], f[9], f[10], f[11], f[12], if machine.running() then 1 else 0, num("load"), num("rpm"), num("pump_load"), rgc_tail()))
             end
         end
         return held or ask > 0, svc or asks > 0
     end
     -- what it had is noted every two seconds, by its name; a respawn puts every value to nothing, and gets it back from there
-    local kt, kn, kf, ku = 0.4, nil, nil, nil
-    function rgc_back(dt, b, f, u): (any, any)
-        kt -= dt
-        if kt > 0 or world == nil or store == nil or store.get == nil then return nil, nil end
-        kt = if f == nil or kn == nil then 0.2 else 2
-        if kn == nil then
-            local t, d = try((world :: any).nearest, b:position())
-            if t == nil or d == nil or d > 6 or string.find(t.name, "walker", 1, true) then return nil, nil end
-            kn = t.name
-        end
-        if f == nil then
-            local x, y = string.match(tostring((try(store.get, "rgc_fuel", "back/" .. kn))), "^(%S+) (%S+)$")
-            return tonumber(x), tonumber(y)
-        end
-        if u ~= 0 and (kf == nil or math.abs(f - kf) >= 0.1 or u ~= ku) then
-            kf, ku = f, u
-            pcall(store.set, "rgc_fuel", "back/" .. kn, string.format("%.1f %.3f", f, u))
-        end
-        return nil, nil
-    end
-    function rgc_read()
+    local kt, kn, kf, ku, ki, kx, kz = 0.4, nil, nil, nil, nil, 0, 0
+function rgc_back(dt, b, f, u, down): (any, any)
+kt -= dt
+if kt > 0 or world == nil or store == nil or store.get == nil then return nil, nil end
+kt = if f == nil or kn == nil then 0.2 else 2
+local at = b:position()
+if kn == nil then
+local t, d = try((world :: any).nearest, at)
+if t == nil or d == nil or d > 10 or string.find(t.name, "walker", 1, true) then return nil, nil end
+kn = t.name
+end
+if f == nil then
+local r = string.split(tostring((try(store.get, "rgc_fuel", "back/" .. kn))), " ")
+local x, y = tonumber(r[1]), tonumber(r[2])
+if x == nil or y == nil then return nil, nil end
+if r[6] then rgc_mem(tonumber(r[3]) or -1, math.sqrt((at.x - (tonumber(r[4]) or at.x)) ^ 2 + (at.z - (tonumber(r[5]) or at.z)) ^ 2), r[6] == "1") end
+return x, y
+end
+local i = rgc_mem()
+if u ~= 0 and (kf == nil or math.abs(f - kf) >= 0.1 or u ~= ku or i ~= ki or math.abs(at.x - kx) + math.abs(at.z - kz) > 5) then
+kf, ku, ki, kx, kz = f, u, i, at.x, at.z
+pcall(store.set, "rgc_fuel", "back/" .. kn, string.format("%.1f %.3f %d %.0f %.0f %d", f, u, i, kx, kz, if down then 1 else 0))
+end
+return nil, nil
+end
+function rgc_read()
         local h, w = (rgcJ("service_level") + 88) / 176 * tune.service_h * 2, math.clamp((rgcJ("wear_level") + 88) / 1.76, 0, 100)
         local d = machine.value("pm"):get()
         local k = math.floor(d + 0.5) % 10 + (if d > 6 then 10 else 0)
@@ -864,12 +872,101 @@ function rgc_shared()
     end
 end
 rgc_shared()
+-- RGC field care (30 Dec): grease and air filter by hand for free, a patch for a breakdown, the tow fee and the smoke.
+-- grease_h, air_h: engine hours of hard work till dry or clogged; care_s, patch_s: seconds; tow: $ when respawned over tow_m away
+function rgc_care_new()
+local K = { grease_h = 25, air_h = 35, care_s = 10, patch_s = 120, tow = 250, tow_m = 60 }
+local v = machine.value("care")
+local g, a, p, t, s, hold, left, top, got = 0, 0, 0, 0, 0, 0, nil, nil, false
+rgcHeat, rgcMore, rgcWear, rgcDrag, rgcStop = 0, 0, 1, 0, false
+local function put(): number
+local i = s + 4 * (t + 3 * (p + 4 * (math.floor(g * 0.09 + 0.5) + 10 * math.floor(a * 0.09 + 0.5))))
+v:set((i + 1) * 0.2)
+return i
+end
+local function take(i: number)
+got = true
+if i < 0 then return end
+t, p, g, a = i // 4 % 3, i // 12 % 4, i // 48 % 10 / 0.09, i // 480 / 0.09
+end
+function rgc_fee(): number return t * K.tow end
+function rgc_cared(parts)
+g, a = 0, 0
+if parts then p, t = 0, 0 end
+end
+function rgc_mem(i, far, down)
+if i == nil then return put() end
+take(i)
+if (down or p > 0) and far > K.tow_m then
+t = math.min(2, t + 1)
+machine.toast(string.format("Towed: $%d on top of its next repair", K.tow))
+end
+put()
+end
+function rgc_tail(): string return string.format("|%.0f|%.0f|%d|%d|%.0f", g, a, p, rgc_fee(), left or 0) end
+function rgc_care(dt, engine, broken, w, old, hot, heat, held, near, say): boolean
+if not got then take(math.floor(v:get() * 5 + 0.5) - 1) end
+if engine then
+local h = dt / tune.hour_s * (0.25 + 0.75 * math.clamp(machine.load(), 0, 1)) * 100
+local g0, a0 = g, a
+g, a = math.min(100, g + h / K.grease_h), math.min(100, a + h / K.air_h)
+if g0 < 60 and g >= 60 then say("Joints are running dry: stop and hold F6 to grease them, free", 1)
+elseif g0 < 100 and g >= 100 then say("Joints are DRY: parts wear 3x faster. Stop and hold F6, free", 2) end
+if a0 < 60 and a >= 60 then say("Air filter is clogging: stop and hold F6 to blow it out, free", 1)
+elseif a0 < 100 and a >= 100 then say("Air filter CLOGGED: hot and thirsty. Stop and hold F6, free", 2) end
+end
+local v0 = math.abs(machine.speed())
+local still, fixed = v0 < 0.5, false
+if broken then
+hold = 0
+if left then
+local b = left
+left -= dt
+if near then left = nil
+elseif not still then left = nil say("Patch stopped: the machine moved. Press F6 to start again", 1)
+elseif left <= 0 then
+left, p, fixed = nil, math.min(3, p + 1), true
+say("Patched up. It only limps: get it to a fuel or service truck", 1)
+elseif b // 30 ~= left // 30 then say(string.format("Patching: %d s to go", b // 30 * 30), 0) end
+elseif held and still and not near then
+left = K.patch_s * (1 + 0.5 * p)
+say(string.format("Patching it up: %d s. Stay in, leave it standing", left), 0)
+end
+else
+left = nil
+if not (held and still) or near then hold = 0
+elseif hold >= 0 then
+if g < 20 and a < 20 then hold = -1 say("Joints and air filter are fine", 0)
+else
+if hold == 0 then say(string.format("Greasing, and blowing out the filter: hold F6 (%d s)", K.care_s), 0) end
+hold += dt
+if hold >= K.care_s then hold = -1 rgc_cared(false) say("Greased, and the air filter is clean. No charge", 0) end
+end
+end
+end
+broken = broken and not fixed
+local lame = p > 0 and not broken
+rgcHeat, rgcMore, rgcWear = math.max(0, a - 60) * 0.35, math.max(0, a - 50) * 0.012, 1 + math.max(0, g - 60) * 0.05
+if top == nil then
+local ok, x = pcall(machine.top_speed)
+top = math.max(1.2, (if ok then tonumber(x) else nil) or 3) * 0.5
+end
+rgcDrag = if lame then math.clamp(v0 - top, 0, 0.5) else 0
+s = if broken then 3 elseif hot or engine and heat >= 105 then 1 elseif not engine then 0
+elseif lame or w >= 99.9 then 3 elseif w >= 90 or old >= 0.4 then 2 else 0
+put()
+return fixed
+end
+end
+rgc_care_new()
 
 local svcOriginalStep = step
 function step(dt)
     rgcHeldNow, rgcSvcNow = rgc_held(dt, fuelBody, machine.occupied() and machine.lever("refuel") > 0.5, machine.occupied() and machine.lever("rgc_service") > 0.5, fuelL or 0, rgc_read)
     svcOriginalStep(dt)
     svc.step(dt)
+rgcStop = svc.broken or (fuelL or 1) <= 0
+machine.value("fuel_lock"):set(math.max(if (fuelL or 1) <= 0 then 1 else rgcDrag, machine.lever("brake")))
 end
 
 -- RGC ModLoader (rgc_ml_patch v1): the clock rgcTrucks judges a truck's updates by

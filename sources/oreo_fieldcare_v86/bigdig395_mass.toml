@@ -1,0 +1,608 @@
+name = "Big Dig 395 CAT - Mass Excavation (fuel)"
+
+[scripts]
+render = "bigdig395_render.luau"
+cab = "bigdig395_mass_cab.luau"
+step = "bigdig395_mass_step.luau"
+
+[model]
+leave_out_named = ["bucket"]   # the bucket is a tool of its own and draws itself
+leave_out = ["bd_ladder", "cab_scr3_house", "cab_scr3_tl", "cab_scr3_tr"]
+lit = ["cab_scr", "cab_scr_rpm", "cab_scr_spd", "cab_scr_fuel", "cab_scr_temp", "cab_scr_hyd", "cab_scr_gear", "cab_scr_gnum", "cab_scr_att", "cab_scr_t1", "cab_scr_t2", "beacon_rot_1", "beacon_rot_2", "lit_ext", "cab_lit", "lamp_brake_l", "lamp_ind_l", "lamp_rev_l", "lamp_brake_r", "lamp_ind_r", "lamp_rev_r", "cab_scr2", "cab_scr2_boom", "cab_scr2_stick", "cab_scr2_bkt", "cab_scr3", "cab_dig"]
+file = "bigdig395_mass.mesh"
+axes = ["left", "up", "forward"]
+rig = "bigdig395_mass_rig.toml"
+walk = "bigdig395_mass.walk.toml"
+inside = ["cab_lock", "cab_stick_", "cab_travel_", "cab_fittings", "cab_scr", "cab_grade_needle", "bd_wiper", "cab_dig"]
+
+[[body]]
+name = "frame"
+part = "base"
+mass = 48850.5   # was 42850.5; +6000 kg from the four swing rings (one turning hinge now)
+shape = [{ box = [1.08, 0.3, 2.65], at = [0.0, 0.85, 0.0], ground = false }, { box = [0.45, 0.25, 2.6], at = [1.53, 0.65, 0.0], ground = false }, { box = [0.45, 0.25, 2.6], at = [-1.53, 0.65, 0.0], ground = false }]
+friction = 0.05
+center_of_mass = [0, 0.513489, -0.132559]   # was [0, 0.4, -0.15], with the rings' mass
+inertia = [340000, 460000, 180000]
+
+[[body]]
+name = "house"
+part = "house"
+drawn = "joint"          # drawn off its joint, as the game draws its excavator (multiplayer)
+sleeps = false
+solver = { velocity_steps = 40, position_steps = 8 }
+origin = [0.0, 1.324, -0.008]
+mass = 23500.0
+grains = true   # the house pushes loose dirt (house_grains.py)
+shape = [{ box = [0.501023, 0.587234, 0.919095], at = [-1.235997, 2.577486, -0.326677], ground = true }, { box = [0.536566, 0.381667, 0.569962], at = [-1.207673, 2.039558, 1.173446], ground = true }, { box = [0.489134, 0.975302, 1.351921], at = [-1.251525, 2.640384, -2.602829], ground = true }, { box = [1.190572, 0.149522, 1.189549], at = [0.431, 2.121153, -1.128107], ground = true }, { box = [1.181351, 0.646972, 0.20873], at = [0.447009, 2.618158, -1.010611], ground = true }, { box = [1.251817, 0.837919, 0.84088], at = [0.490603, 2.798738, -3.11473], ground = true }, { box = [0.545892, 0.969373, 0.804984], at = [1.243231, 2.622995, 1.202937], ground = true }, { box = [0.232343, 0.100879, 2.542413], at = [2.006117, 1.856115, -1.266071], ground = true }, { box = [0.23322, 0.103775, 2.198926], at = [-2.00155, 1.852806, -1.611936], ground = true }, { box = [1.76, 1.08, 0.585], at = [0.0, 2.72, -4.165], ground = true }]
+friction = 0.05
+center_of_mass = [0.0, 2.474, -2.55]
+
+[[body]]
+name = "boom"
+part = "boom"
+drawn = "joint"          # drawn off its joint, as the game draws its excavator (multiplayer)
+sleeps = false
+solver = { velocity_steps = 40, position_steps = 8 }
+origin = [0.0, 2.731, 0.240377]
+mass = 2550.0
+shape = [{ box = [0.54, 0.718258, 0.733344], at = [0.0, 3.185273, 0.70964], ground = true }, { box = [0.412492, 0.94008, 0.733344], at = [0.0, 3.88181, 2.176329], ground = true }, { box = [0.506406, 0.946367, 0.733344], at = [0.0, 4.196717, 3.643018], ground = true }, { box = [0.496033, 0.794439, 0.733344], at = [0.0, 3.786148, 5.109706], ground = true }, { box = [0.425936, 0.690808, 0.733344], at = [0.0, 3.258873, 6.576395], ground = true }, { box = [0.456661, 0.688756, 0.733344], at = [0.0, 2.672616, 8.043083], ground = true }]
+
+[[body]]
+name = "stick"
+part = "stick"
+drawn = "joint"          # drawn off its joint, as the game draws its excavator (multiplayer)
+sleeps = false
+solver = { velocity_steps = 40, position_steps = 8 }
+origin = [0.0, 2.731, 7.69276]
+mass = 1550.0
+shape = [{ box = [0.29514, 0.727069, 0.546125], at = [0.0, 3.376767, 6.899647], ground = true }, { box = [0.311388, 0.630243, 0.546125], at = [0.0, 3.106405, 7.991898], ground = true }, { box = [0.300321, 0.483245, 0.546125], at = [0.0, 2.943639, 9.084148], ground = true }, { box = [0.313412, 0.316505, 0.546125], at = [0.0, 2.817697, 10.176399], ground = true }]
+
+[[body]]
+name = "coupler"
+part = "coupler"          # the drawn quick coupler
+tool_coat = true
+origin = [0.0, 2.731, 10.58678]
+mass = 700
+inertia = [1500, 1500, 1500]   # a light body in the chain to a loaded bucket shakes (v2, 2026-12-29)
+friction = 0.2
+sleeps = false
+solver = { velocity_steps = 80, position_steps = 16 }
+shape = [{ box = [0.05, 0.05, 0.05], at = [0.0, 2.731, 10.58678], ground = false }]
+
+# What the tools hang on (tools/flip_395.py): it turns half round under the coupler, about the middle of its two seats.
+# Drawn at 0 it faces a tool forward, as a loader's bracket does; at 180 the usual way for an excavator.
+[[body]]
+name = "rotator"
+origin = [0.0, 2.99375, 11.04633]
+mass = 400
+inertia = [1500, 1500, 1500]
+friction = 0.2
+sleeps = false
+solver = { velocity_steps = 80, position_steps = 16 }
+shape = [{ box = [0.05, 0.05, 0.05], at = [0.0, 2.99375, 11.04633], ground = false }]
+
+[[body]]
+name = "rocker"
+part = "rocker"
+drawn = "joint"          # drawn off its joint, as the game draws its excavator (multiplayer)
+sleeps = false
+solver = { velocity_steps = 40, position_steps = 8 }
+origin = [0.0, 2.796295, 10.038064]
+mass = 60
+center_of_mass = [0.0, 2.796295, 10.038064]
+inertia = [150, 150, 150]
+shape = [{ ground = false, box = [0.06, 0.06, 0.06], at = [0.0, 2.796295, 10.038064] }]
+
+[[joint]]
+name = "slew_joint"
+kind = "hinge"
+parent = "frame"
+child = "house"
+at = [0.0, 1.324, -0.008]
+axis = [0, -1, 0]
+turns = true             # the game's own slew ring: turns for ever (was five chained hinges)
+
+[[joint]]
+name = "boom_joint"
+kind = "hinge"
+parent = "house"
+child = "boom"
+at = [0.0, 2.731, 0.240377]
+axis = [-1, 0, 0]
+min_deg = -45
+max_deg = 65
+start_deg = 26.0   # spawns with the stick straight down and the empty coupler 3.3 m up (coupler_395.py)
+
+[[joint]]
+name = "stick_joint"
+kind = "hinge"
+parent = "boom"
+child = "stick"
+at = [0.0, 2.731, 7.69276]
+axis = [1, 0, 0]
+min_deg = 36   # v34: the stick heel clears the boom from here out (measured on the mesh); the 12-20 build takes a stop over 0
+max_deg = 130
+start_deg = 116.0   # spawns with the stick straight down and the empty coupler 3.3 m up (coupler_395.py)
+
+[[joint]]
+name = "bucket_joint"
+kind = "hinge"
+parent = "stick"
+child = "coupler"
+at = [0.0, 2.731, 10.58678]
+axis = [1, 0, 0]
+min_deg = -50
+max_deg = 120
+start_deg = 100.0   # spawns with the stick straight down and the empty coupler 3.3 m up (coupler_395.py)
+
+[[joint]]
+name = "flip_joint"
+kind = "hinge"
+parent = "coupler"
+child = "rotator"
+at = [0.0, 2.99375, 11.04633]
+axis = [0.0, -0.1736, 0.984816]
+min_deg = 0
+max_deg = 180
+start_deg = 180   # the usual way round
+
+[[ram]]
+name = "slew_ram"
+hung_reach = 10.59478   # the pinned tool and its load carried here
+joint = "slew_joint"
+pump = "pump"
+rate_deg = 37.56   # the house's top speed: the Cat 395 spec sheet's 6.26 rpm swing (12-21)
+relief = 2000000   # swing torque: let go, the house slows at this, as before
+brake = 10000000   # the game's swing brake: holds the house where it stops
+
+[[ram]]
+name = "boom_ram"
+hung_reach = 7.452383   # the pinned tool and its load carried here
+float_relief = 20000           # boom float: no pressure either way, the arm rests on its weight
+joint = "boom_joint"
+pump = "pump"
+ask = "lift.value"
+rate_deg = 20.765   # 12-21: Cat 395: two 210 mm boom cylinders on both pumps (~14 deg/s up, faster down); video read 24 (x1.154 for the Mass arm)
+inertia = 30000
+force = 440000
+lever = 10.346402
+
+[[ram]]
+name = "stick_ram"
+hung_reach = 2.89402   # the pinned tool and its load carried here
+joint = "stick_joint"
+pump = "pump"
+ask = "reach.value"
+rate_deg = 37.972   # 12-21: Cat 395 operator's-view video (Gemini's read), checked against the 225 mm stick cylinder on both pumps (x1.187 for the Mass arm)
+inertia = 12000
+force = 394000
+lever = 5.4412
+
+[[ram]]
+name = "bucket_ram"
+hung_reach = 1.3   # the pinned tool and its load carried here
+joint = "bucket_joint"
+pump = "pump"
+ask = "tilt.value"
+rate_deg = 45.159   # 12-21: Cat 395 operator's-view video (Gemini's read), checked against the 200 mm HB2 bucket cylinder (x1.026 for the Mass arm)
+inertia = 3500.0   # the coupler and the rotator about its pin
+rise_s = 0.25
+force = 497000
+lever = 2.6599
+
+# The flip (tools/flip_395.py), worked by the step script on the Flip bucket control
+[[ram]]
+name = "flip_ram"
+hung_reach = 0.9
+joint = "flip_joint"
+pump = "pump"
+rate_deg = 50.0
+rise_s = 0.3
+inertia = 1500.0
+relief = 900000
+
+[[track_pair]]
+name = "tracks"
+x = 1.53
+axle_y = 0.37   # v45: the shoes' bottoms at +0.01 (was 0.16, the tracks stood 0.21 m off the ground)
+stations = 9
+spacing = 0.6
+radius = 0.36
+width = 0.9
+longitudinal_friction = 2.25
+lateral_friction = 0.85
+keyed = 1.0
+shear_gain = 1.5
+flat_length = 0.60
+wear = 3
+rolling_resistance = 0.04
+compact_depth = 0.30
+ground_hold = 3.0   # 12-24: raised from 2.0 (the max); 12-21: the game's excavator's: each station holds the ground as it starts to lift (no rocking onto the track ends)
+bearing_rows = true   # 12-21: the game's excavator's: the tracks answer the arm's push on the same tick (no bounce)
+
+[[seat]]
+name = "seat"
+body = "house"
+part = "cab_seat_sprung"
+spring = { hz = 1.6, damping = 0.35, travel = 0.03 }
+eye = [1.27598, 3.14, 1.066]
+fov_deg = 80
+
+# the player's own character in the seat, seen by every player (tools/add_driver.py)
+[[driver]]
+seat = "seat"
+clip = "Drive_Excavator"
+on = "cab_seat_sprung"
+hands = [{ part = "cab_stick_l", mark = "grip" }, { part = "cab_stick_r", mark = "grip" }]
+feet = [{ part = "cab_travel_l", mark = "pad" }, { part = "cab_travel_r", mark = "pad" }]
+
+[[engine]]
+name = "engine"
+seat = "seat"
+idle_rpm = 900
+rated_rpm = 1900
+power = 470000
+start_s = 1.5
+governor = { range = "range.position", range_rpm = [1500, 1500, 1900], demand = "pump.ask", load_rpm = 400, demand_free = 0.3, demand_full = 0.75 }
+
+[[pump]]
+name = "pump"
+engine = "engine"
+power = 320000   # 12-21: the Cat 395's 404 kW less ~30 kW fan and ancillaries, at ~85 % pump efficiency: the rams share it,
+                 # so two at once slow down (an empty boom raise ~190 kW fits; a loaded one ~456 kW runs at ~70 %)
+swash_s = 0.3    # 12-21: the game's excavator's new pump_s
+
+[[hydrostatic_drive]]
+name = "drive"
+brake = "park.value"           # the travel motors' spring brake, on with the levers at rest
+engine = "engine"
+tracks = "tracks"
+top_speed = 10   # the third range's 10 m/s (travel_range.py); was 3.675
+rimpull = 1230000
+pivot_speed = 0.975
+turn_speed = 0.75
+stroke_s = 0.52
+brake_rise_s = 0.1
+left = "track_l.value"
+right = "track_r.value"
+range = { share = "range.value" }
+
+[[control]]
+name = "wipers"
+label = "Wipers"
+kind = "toggle"
+key = "V"
+
+[[control]]
+name = "range"
+kind = "select"
+positions = [0.18375, 0.275625, 1]
+start = 0
+
+[[control]]
+name = "track_l"
+label = "Left track"
+kind = "axis"
+ends = ["back", "forward"]
+key = ["Up / Down", "Right / Left"]
+pad = "LT / LB"
+stick = "left button 1 / left button 2"
+
+[[control]]
+name = "track_r"
+label = "Right track"
+kind = "axis"
+ends = ["back", "forward"]
+key = ["Up / Down", "Left / Right"]
+pad = "RT / RB"
+stick = "right button 1 / right button 2"
+
+[[control]]
+name = "slew"
+label = "Swing"
+kind = "axis"
+ends = ["left", "right"]
+key = "D / A"
+pad = "LS x"
+stick = "left x"
+
+[[control]]
+name = "lift"
+label = "Boom"
+kind = "axis"
+ends = ["down", "up"]
+key = "K / I"
+pad = "RS y"
+stick = "right y"
+
+[[control]]
+name = "reach"
+label = "Stick"
+kind = "axis"
+ends = ["out", "in"]
+key = "S / W"
+pad = "LS y"
+stick = "left y"
+
+[[control]]
+name = "tilt"
+label = "Bucket"
+kind = "axis"
+ends = ["dump", "curl"]
+key = ["J / L", "LMB / RMB"]
+pad = "-RS x"
+stick = "-right x"
+
+[[engine_voice]]
+name = "moteur"
+engine = "engine"
+gain = 0.0
+load_lift = 0.45
+cylinders = 6
+samples = [{ file = "moteur_1.wav", rpm = 1000 }, { file = "moteur_2.wav", rpm = 1473, at_rpm = 1500 }, { file = "moteur_3.wav", rpm = 1745, at_rpm = 1800 }]
+sample_gain = 1.57
+sample_load_db = 3.0
+start = { file = "excavator_start.wav", gain = 1.6, fade_s = 0.5 }
+
+[[pump_voice]]
+pump = "pump"
+relief = { file = "relief_valve_hiss.wav", gain = 0.275 }
+whine = true
+
+[[track_voice]]
+speeds = { left = "drive.left_speed", right = "drive.right_speed" }
+hits = ["excavator_track_hit_1.wav", "excavator_track_hit_2.wav", "excavator_track_hit_3.wav", "excavator_track_hit_4.wav", "excavator_track_hit_5.wav", "excavator_track_hit_6.wav", "excavator_track_hit_7.wav", "excavator_track_hit_8.wav", "excavator_track_hit_9.wav", "excavator_track_hit_10.wav", "excavator_track_hit_11.wav", "excavator_track_hit_12.wav", "excavator_track_hit_13.wav", "excavator_track_hit_14.wav", "excavator_track_hit_15.wav", "excavator_track_hit_16.wav", "excavator_track_hit_17.wav", "excavator_track_hit_18.wav", "excavator_track_hit_19.wav", "excavator_track_hit_20.wav", "excavator_track_hit_21.wav", "excavator_track_hit_22.wav", "excavator_track_hit_23.wav", "excavator_track_hit_24.wav"]
+beds = [{ file = "excavator_track_bed_1.wav", speed = 1.5 }]
+hit_gain = 1.0
+bed_gain = 2.0
+bed_stretch = 1.25
+full_speed = 1.5
+pick_spread = 0.35
+pitch_spread = 0.075
+level_spread_db = 2.0
+asphalt_hz = 20000
+dirt_hz = 5000
+grass_hz = 4500
+gravel_hz = 8000
+mud_hz = 2500
+snow_hz = 3000
+asphalt_gain = 2.0
+gravel_gain = 1.4
+
+[[klonk]]
+name = "klonk"
+files = ["excavator_klonk_3.wav", "excavator_klonk_8.wav", "excavator_klonk_7.wav", "excavator_klonk_1.wav", "excavator_klonk_6.wav", "excavator_klonk_2.wav", "excavator_klonk_4.wav", "excavator_klonk_on_hard.wav", "excavator_klonk_5.wav"]
+spread = 0.35
+rattle_s = 0.12
+gain = 1.5
+pitch = 0.2
+
+[[horn]]
+file = "LockChime.wav"
+release_s = 2.0
+
+[[joint]]
+name = "rocker_joint"
+kind = "hinge"
+parent = "stick"
+child = "rocker"
+at = [0.0, 2.796295, 10.038064]
+axis = [1, 0, 0]
+min_deg = -175
+max_deg = 175
+start_deg = 66.71
+
+[[ram]]
+name = "rocker_ram"
+joint = "rocker_joint"
+pump = "pump"
+rate_deg = 200.000
+relief = 30000
+
+[[grade_hold]]
+name = "hold"
+body = "house"
+edge = "pinned"   # the lip of the tool the bracket pins; the step script works the rams
+engine = "engine"
+step = 0.02
+offset_max = 3.0
+
+[[recovery]]
+body = "rocker"
+side = "front"
+at = [0.0000, 3.8863, 10.5453]
+through = [0.0000, -0.4482, 0.8939]
+face = [0.0000, 0.8939, 0.4482]
+drawn = false
+name = "link_clevis"
+
+[[recovery]]
+body = "coupler"
+side = "front"
+at = [0.2340, 3.6888, 11.1293]
+through = [0.0000, -0.3401, 0.9404]
+face = [0.0000, 0.9404, 0.3401]
+drawn = false
+name = "coupler_clevis"
+
+[[recovery]]
+body = "frame"
+side = "front"
+at = [-0.0085, 0.9620, 1.3769]
+through = [1.0000, 0.0000, 0.0000]
+face = [0.0000, 0.0000, 1.0000]
+drawn = false
+name = "clevis"
+
+[[recovery]]
+body = "frame"
+side = "rear"
+at = [0.0099, 0.9620, -1.3823]
+through = [1.0000, 0.0000, 0.0000]
+face = [0.0000, 0.0000, -1.0000]
+drawn = false
+name = "clevis"
+
+# ---- Boom float and the travel parking brake (float_park.py) ----
+[[control]]
+name = "float"
+label = "Boom float"
+kind = "toggle"
+shows = "float.value"   # its line on the seat card
+key = "N"
+pad = "LS click"
+stick = "right button 4"
+
+# 1 while the travel brake is on: set by the step script, read by the drive's brake
+[[value]]
+name = "park"
+
+# ---- The arm held in the house's plane, as the game's excavator's (v41, tools/coupler_395.py) ----
+# ---- The dig page (tools/dig_page.py): metres the teeth must rise to the held grade, 999 with no hold; read by the cab
+[[value]]
+name = "dig_err"
+
+[[plane]]
+name = "plane_stick"
+parent = "house"
+child = "stick"
+at = [0.0, 2.731, 7.69276]
+normal = [1.0, 0.0, 0.0]
+
+[[plane]]
+name = "plane_coupler"
+parent = "house"
+child = "coupler"
+at = [0.0, 2.731, 10.58678]
+normal = [1.0, 0.0, 0.0]
+
+# ---- The quick coupler (tools/flip_395.py) ----
+[[control]]
+name = "lock"
+label = "Attachment lock"
+kind = "press"
+key = "Y"
+pad = "d-pad left"
+
+[[control]]
+name = "flip"
+label = "Flip bucket"
+kind = "press"
+key = "X"
+
+# The loaders' bracket: the game's Switch attachment lists every hook-on tool from the seat.
+[bracket]
+body = "rotator"
+bar = [0.0, 3.3276, 11.10518]
+curl = "flip_ram"
+release = { joint = "boom_joint", min_deg = -47 }
+lock = "lock.value"
+lock_reach = 0.4
+
+[tune]
+heat_stop = { value = 1, min = 0, max = 1 }          # 1: an overheated engine stops until it cools (needs the fuel_stall mod)
+crash_wear = { value = 1, min = 0, max = 10 }        # percent of wear for each m/s lost in a crash
+breakdowns = { value = 1, min = 0, max = 1 }         # 1: a neglected machine can break down; 0: never
+break_per_h = { value = 0.12, min = 0, max = 5 }     # how likely in an engine hour at a whole interval overdue, and again on worn out parts
+# ---- RGC service and wear ----
+hour_s = { value = 120, min = 10, max = 3600 }      # seconds of engine running per engine hour
+service_h = { value = 50, min = 5, max = 500 }      # engine hours between services
+service_min = { value = 0.5, min = 0, max = 1 }     # share of the interval before a service can be done
+service_s = { value = 8, min = 1, max = 60 }        # seconds holding Refuel to service
+service_price = { value = 650, min = 0, max = 20000 }  # dollars for a service
+overdue_x = { value = 0.5, min = 0, max = 5 }       # extra fuel when overdue, as a share of the idle burn
+wear_h = { value = 120, min = 1, max = 5000 }      # engine hours of hard work to wear out the bucket teeth
+parts_price = { value = 2400, min = 0, max = 100000 }  # dollars for a full set of new bucket teeth
+parts_min = { value = 25, min = 0, max = 100 }      # percent worn before the workshop will replace them
+worn_x = { value = 0.5, min = 0, max = 5 }          # extra fuel over 75 percent worn, as a share of the idle burn
+workshop_m = { value = 18, min = 5, max = 60 }      # metres from the middle of the RGC workshop that count
+# ---- RGC fuel system: change the first number of each ----
+tank_l = { value = 1100, min = 1, max = 2000 }        # litres
+idle_lph = { value = 12, min = 0, max = 500 }        # litres an hour, engine idling
+full_lph = { value = 95, min = 0, max = 2000 }       # litres an hour, engine at full load
+burn_x = { value = 8, min = 0, max = 100 }          # game burn speed-up over real
+refuel_lps = { value = 8, min = 0.1, max = 100 }    # litres a second at the pumps
+fuel_price = { value = 1.5, min = 0, max = 100 }    # dollars a litre, charged by the host
+can_l = { value = 55, min = 0, max = 500 }          # litres in the jerry can (engine stalled, fuel_stall mod)
+# ---- the machine's own ----
+# the rotator's origin in the machine, for the breaker's point (tools/breaker.py)
+breaker_y = { value = 2.9937, min = 2.9937, max = 2.9937 }
+breaker_z = { value = 11.0463, min = 11.0463, max = 11.0463 }
+
+# ---- The hydraulic breaker's sound (tools/breaker.py): 1 while a breaker it carries is on, set by its step script
+[[value]]
+name = "breaking"
+
+[[loop_voice]]
+name = "breaker"
+file = "bd395_breaker.wav"
+gain = 0.9
+ease_s = 0.05
+
+# ---- Boulders (tools/breaker.py): the kit's rock jaw, hidden, its mouth just past the chisel's point. It splits a boulder there into
+# real pieces and turns the small ones into gravel, which the belt lets fall by the point. The step script runs both, breaker on only.
+[[belt]]
+name = "rubble"
+body = "coupler"
+loop = "rubble"
+speed = 1.5
+area = 0.10
+rider_lift = 0.0
+hood = { front = 0.10, foot = -0.10 }
+drop = 0.05
+
+[[jaw]]
+name = "splitter"
+body = "coupler"
+onto = "rubble"
+at = [0.0, 2.1865, 15.6257]
+half = [0.60, 0.75]
+reach = 0.25
+lift = 1.0
+chamber = 1.0
+fit = [0.40, 0.55]
+whole_m3 = 0.05
+break_s = 0.90
+break_lift = 1.0
+break_throw = 0.05
+rate_lps = 150
+yield = 1.4
+draw = { fixed_top = [2.4280, 14.8364], fixed_foot = [2.3480, 15.0864], swing_top = [2.1880, 14.8364], swing_foot = [2.2680, 15.0864] }
+
+# ---- RGC fuel system (rgc_tanks_patch v2): Refuel, the litres in the tank, and the brake that an empty tank sets ----
+[[control]]
+name = "refuel"
+label = "Refuel (hold)"
+kind = "hold"
+key = "F5"
+pad = "Y"
+
+[[control]]
+name = "rgc_service"
+label = "Service (hold)"
+kind = "hold"
+key = "F6"
+
+[[value]]
+name = "fuel_l"
+
+[[value]]
+name = "fuel_lock"
+
+[[value]]
+name = "upkeep"
+
+# ---- low fuel sounds ----
+[[loop_voice]]
+name = "fuel_beep"
+file = "rgc_fuel_beep.wav"
+gain = 0.55
+
+[[loop_voice]]
+name = "fuel_cough"
+file = "rgc_fuel_cough.wav"
+gain = 1.1
+
+# ---- RGC field care: grease, air filter, patch, tow fee and smoke in one ----
+[[value]]
+name = "care"

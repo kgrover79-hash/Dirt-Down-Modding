@@ -174,7 +174,7 @@ function rgcFuelScreen()   -- its own function: Luau allows 200 locals in one
         if up_a >= 0 then
             local cost, jobs = 0, 0
             if k == (up_k + 1) % 4 then cost, jobs = math.floor(tune.service_price * (if up_k == 1 then 1.6 elseif up_k == 3 then 2.5 else 1) + 0.5), 1 end
-            if w < up_w - 8 then cost, jobs = cost + math.floor(tune.parts_price * (math.min(100, up_w) - w) / 100 + 0.5), jobs + 1 end
+            if w < up_w - 8 then cost, jobs = cost + math.floor(tune.parts_price * (math.min(100, up_w) - w) / 100 + 0.5) + rgc_towed(), jobs + 1 end
             if jobs > 0 then
                 if loader ~= nil and loader.is_host ~= nil and loader.is_host() and world ~= nil and world.add_money ~= nil then pcall(world.add_money, -cost) end
                 if store ~= nil and store.get ~= nil and store.set ~= nil then
@@ -271,3 +271,32 @@ function rgcFuelScreen()   -- its own function: Luau allows 200 locals in one
     end
 end
 rgcFuelScreen()
+-- RGC field care (30 Dec): the smoke of a machine that needs care, on every player's game, and the tow fee for the host's bill
+function rgc_smoke_new()
+local b, v = machine.body("rear"), machine.value("care")
+local before = render
+local was, clear, last, calm = 0, 0, -9, 0
+function rgc_towed(): number
+local n = was
+was = 0
+return n * 250
+end
+function render(dt)
+before(dt)
+local x = v:get()
+calm = if math.abs(x - last) < 0.05 then calm + dt else 0
+last = x
+local i = math.floor(x * 5 + 0.5) - 1
+if calm < 0.3 or i < 0 then return end
+if i // 4 % 3 > 0 then was, clear = i // 4 % 3, 4 elseif was > 0 then
+clear -= dt
+if clear <= 0 then was = 0 end
+end
+local r = rgc_diagnostics
+if i % 4 > 0 and r ~= nil and r.smoke ~= nil then
+local q = b:position() - b:right() * (-0.5) + b:up() * 3.4 + b:forward() * (-3.7)
+pcall(r.smoke, q.x, q.y, q.z, i % 4)
+end
+end
+end
+rgc_smoke_new()

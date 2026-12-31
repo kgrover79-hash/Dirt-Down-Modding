@@ -688,10 +688,6 @@ engine = "engine"
 step = 0.02
 offset_max = 1.0
 
-# v61: 1 while the drum follows a held grade or level, for the dashboard's blue lamp
-[[value]]
-name = "grade_on"
-
 [[engine]]
 name = "engine"
 seat = "cab"
@@ -707,7 +703,8 @@ engine = "engine"
 
 # v63: the drive's law is the step script's: a speed hold that pushes the tracks up to the range's speed and holds them
 # back again, with the engine's 900 kW shared out over the speed, and a brake that keeps the machine standing.
-# v62: 1 while cruise drives, for its line on the seat card
+# v62: 1 while cruise drives, for its line on the seat card. v86: and in the same one, as the game takes 32 of these, whether
+# the drum follows a held grade or level, for the dashboard's blue lamp: -1 the lamp alone, 2 both
 [[value]]
 name = "cruise_on"
 
@@ -1053,3 +1050,7 @@ gain = 0.55
 name = "fuel_cough"
 file = "rgc_fuel_cough.wav"
 gain = 1.1
+
+# ---- RGC field care: grease, air filter, patch, tow fee and smoke in one ----
+[[value]]
+name = "care"
