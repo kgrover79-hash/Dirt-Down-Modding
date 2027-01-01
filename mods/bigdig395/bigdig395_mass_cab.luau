@@ -168,10 +168,13 @@ local function digPage()
     local ground, gy, gd, gon = {}, {}, {}, {}      -- the strips, their heights as read, as drawn, and whether they show
     for i = 1, NG do ground[i], gy[i], gd[i], gon[i] = p("g" .. i), 0, 0, true end
     local seen: { [any]: boolean } = {}
+    -- Hidden is slid back behind the screen, never Part:show: each change in how many parts are drawn makes the whole cab twitch
+    -- for a frame, and the figures change all the time while the machine moves (shake tests of 1 January 2027).
+    local HERE, AWAY = vector.create(0, 0, 0), N * -0.010
     local function show(part: any, on: boolean)
         if seen[part] ~= on then
             seen[part] = on
-            part:show(on)
+            part:slide(if on then HERE else AWAY)
         end
     end
     local tools = {}
@@ -286,9 +289,10 @@ local function digPage()
             local y = gd[i]
             local slack = if gon[i] then 0.15 else -0.15
             local on = y + pan > LOW + 0.45 - slack and y + pan < TOP - 0.1 + slack
+            local back = on and not gon[i]
             gon[i] = on
             show(ground[i], on)
-            if on then
+            if on and (fresh or back or i % 2 == tick % 2) then      -- half of them a tick, for the game's limit of work
                 local a, z = if i > 1 then i - 1 else 1, if i < NG then i + 1 else NG
                 ground[i]:slide(U * (y * S))
                 ground[i]:spin(math.clamp(math.deg(math.atan2(gd[z] - gd[a], (z - a) * DZ)), -60, 60), N)

@@ -890,7 +890,8 @@ key = "J"
 
 [[control]]
 name = "hammer_off"
-label = "Hammer teeth off"
+label = "Hammer teeth"
+shows = "not hammer_off.value"
 kind = "toggle"
 key = "H"
 

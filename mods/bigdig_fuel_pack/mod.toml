@@ -2,7 +2,7 @@ format = 2
 id = "bigdig_fuel_pack"
 name = "Big Dig Fuel Pack"
 author = "Big Dig; Roughneck Modding Crew; RGC; fuel by Oreo"
-version = 88
+version = 96
 
 [[item]]
 id = "bigdig395_fuel"
@@ -101,8 +101,20 @@ id = "bigdig_cold_planer_fuel"
 file = "bigdig_cold_planer.toml"
 
 [[item]]
+id = "bigdig_cold_planer_sell_fuel"
+file = "bigdig_cold_planer_sell.toml"
+
+[[item]]
 id = "concrete_paver_fuel"
 file = "concrete_paver.toml"
+
+[[item]]
+id = "concrete_paver_narrow_fuel"
+file = "concrete_paver_narrow.toml"
+
+[[item]]
+id = "concrete_wall_paver_fuel"
+file = "concrete_wall_paver.toml"
 
 [[item]]
 id = "bigdig_d8_root_rake"

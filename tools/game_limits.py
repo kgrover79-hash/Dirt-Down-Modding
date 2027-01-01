@@ -30,6 +30,15 @@ def model_faults(mod, name, t):
         with open(path, "rb") as f:
             if fnv1a64(f.read()) != code:
                 out.append("%s: %s was made from another mesh (stale)" % (name, m["coarse"]))
+    # a paint row whose area the model lacks (the refusal of pack v93: burlap)
+    if m.get("paint"):
+        have = mesh_io.area_names(path)
+        out += ["%s: [model.paint] %s names no paint area of %s" % (name, n, m["file"]) for n in m["paint"] if n not in have]
+    # a driver on another part than the seat's own (the refusal of shake test 4)
+    sits = {s.get("name"): s.get("part") for s in t.get("seat", []) if isinstance(s, dict)}
+    for d in t.get("driver", []):
+        if d.get("on") is not None and sits.get(d.get("seat")) != d["on"]:
+            out.append("%s: [[driver]] on = %r is not [[seat]] %r's part" % (name, d["on"], d.get("seat")))
     for d in t.get("driver", []):
         parts = mesh_io.read_mesh(path)["parts"]
         up = {p[0]: p[1] for p in parts}

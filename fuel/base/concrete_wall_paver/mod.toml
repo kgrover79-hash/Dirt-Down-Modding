@@ -1,0 +1,9 @@
+format = 2
+id = "concrete_wall_paver"
+name = "Concrete Wall Paver"
+author = "Realistic Gaming Crew"
+version = 3
+
+[[item]]
+id = "concrete_wall_paver"
+file = "concrete_wall_paver.toml"

@@ -14,7 +14,7 @@
 
 [bigdig395_fuel]
 base = "repo/mods/bigdig395"
-version = 40
+version = 41
 name = "Big Dig 395 with fuel"
 author = "Model by Roughneck Modding Crew, with permission; Big Dig rig"
 label = "Big Dig 395"
@@ -30,7 +30,7 @@ tune = { tank_l = 1100, idle_lph = 12, full_lph = 95, refuel_lps = 8, can_l = 55
 
 [bigdig352_fuel]
 base = "repo/mods/bigdig352"
-version = 15
+version = 16
 name = "Big Dig 352 with fuel"
 author = "Big Dig; inspired by Roughneck Modding Crew's CAT 395"
 label = "Big Dig 352"
@@ -61,7 +61,7 @@ step_before = "The Z bar (tools/coupler_988.py"      # its last step block, whic
 tune = { tank_l = 700, idle_lph = 10, full_lph = 75, refuel_lps = 8, can_l = 35, service_price = 650, wear_h = 120, parts_price = 2400 }
 
 [bigdig_planer_fuel]
-base = "mods_track1/bigdig_planer"
+base = "repo/mods/bigdig_planer"         # build_pack.sh wants v67 (commit 618a3a7): it adds what v68 and v69 changed itself
 version = 10
 name = "Big Dig Cold Planer with fuel"
 author = "Big Dig (model and setup); fuel by Oreo"
@@ -112,7 +112,7 @@ tune = { tank_l = 1600, idle_lph = 15, full_lph = 130, refuel_lps = 10, can_l = 
 
 [concrete_paver_fuel]
 base = "repo/fuel/base/concrete_paver"         # tools/paver_tracks.py on the version before it
-version = 33
+version = 34
 name = "Concrete Paver with fuel"
 author = "Realistic Gaming Crew; fuel by Oreo"
 label = "Concrete Paver"
@@ -123,6 +123,64 @@ key = "F5"
 power = true
 brake = true
 tune = { tank_l = 680, idle_lph = 6, full_lph = 50, refuel_lps = 8, can_l = 34, service_price = 600, wear_h = 100, parts_price = 3500 }
+# v36: the script is the drive, so the engine's work is read off the push times the speed; the kit's own work while it paves
+work = '''
+    local function work(): number
+        local drive = math.abs(machine.value("pedal"):get() * machine.forward_speed()) / 1.25
+        return math.clamp(math.max(machine.pump_load(), drive) + (if machine.value("kit_work"):get() > 0.5 and math.abs(machine.forward_speed()) > 0.02 then 0.25 else 0), 0, 1)
+    end
+'''
+locals = '''
+    local pedal = machine.value("pedal")
+'''
+empty = '''
+        if locked then              -- no drive on an empty tank
+            pedal:set(0)
+        end
+'''
+
+[concrete_paver_narrow_fuel]
+base = "repo/fuel/base/concrete_paver_narrow"         # tools/paver_narrow.py, on the fuel paver's base
+version = 2
+name = "Concrete Paver 2.7 m with fuel"
+author = "Realistic Gaming Crew; fuel by Oreo"
+label = "Concrete Paver 2.7 m"
+part = "Pan and vibrators"
+body = "hull"
+rams = ["mould_ram"]
+key = "F5"
+power = true
+brake = true
+tune = { tank_l = 400, idle_lph = 4, full_lph = 24, refuel_lps = 8, can_l = 20, service_price = 450, wear_h = 100, parts_price = 2500 }
+# v36: the script is the drive, so the engine's work is read off the push times the speed; the kit's own work while it paves
+work = '''
+    local function work(): number
+        local drive = math.abs(machine.value("pedal"):get() * machine.forward_speed()) / 1.25
+        return math.clamp(math.max(machine.pump_load(), drive) + (if machine.value("kit_work"):get() > 0.5 and math.abs(machine.forward_speed()) > 0.02 then 0.25 else 0), 0, 1)
+    end
+'''
+locals = '''
+    local pedal = machine.value("pedal")
+'''
+empty = '''
+        if locked then              -- no drive on an empty tank
+            pedal:set(0)
+        end
+'''
+
+[concrete_wall_paver_fuel]
+base = "repo/fuel/base/concrete_wall_paver"         # tools/paver_narrow.py then paver_wall.py, on the fuel paver's base
+version = 3
+name = "Concrete Wall Paver with fuel"
+author = "Realistic Gaming Crew; fuel by Oreo"
+label = "Concrete Wall Paver"
+part = "Mould and vibrators"
+body = "hull"
+rams = []
+key = "F5"
+power = true
+brake = true
+tune = { tank_l = 400, idle_lph = 4, full_lph = 24, refuel_lps = 8, can_l = 20, service_price = 450, wear_h = 100, parts_price = 2500 }
 # v36: the script is the drive, so the engine's work is read off the push times the speed; the kit's own work while it paves
 work = '''
     local function work(): number

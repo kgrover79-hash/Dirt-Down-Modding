@@ -1,0 +1,50 @@
+# v36: the road wheels are tiny pins at the crawlers' hubs, so the game draws no wheels or belts of its own: the crawlers
+# are drawn by the render script.
+
+[[road_wheel]]
+part = "hubpin_0"
+wheel = 0
+
+[[road_wheel]]
+part = "hubpin_1"
+wheel = 1
+
+[[road_wheel]]
+part = "hubpin_2"
+wheel = 2
+
+[[road_wheel]]
+part = "hubpin_3"
+wheel = 3
+
+[[road_wheel]]
+part = "hubpin_4"
+wheel = 4
+
+[[road_wheel]]
+part = "hubpin_5"
+wheel = 5
+
+[[road_wheel]]
+part = "hubpin_6"
+wheel = 6
+
+[[road_wheel]]
+part = "hubpin_7"
+wheel = 7
+
+[[road_wheel]]
+part = "hubpin_8"
+wheel = 8
+
+[[road_wheel]]
+part = "hubpin_9"
+wheel = 9
+
+[[road_wheel]]
+part = "hubpin_10"
+wheel = 10
+
+[[road_wheel]]
+part = "hubpin_11"
+wheel = 11

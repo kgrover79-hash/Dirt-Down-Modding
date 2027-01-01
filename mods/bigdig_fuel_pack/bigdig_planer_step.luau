@@ -526,6 +526,7 @@ else
 liftF=nil
 end
 if cutDepth==nil then cutDepth=math.clamp(tune.cut_depth,0,DEPTH_MAX)end
+    if level.keep ~= nil then cutDepth = math.clamp(level.keep, 0, DEPTH_MAX) level.keep = nil end
 local adj=machine.lever("drum_height")
 if math.abs(adj)>.05 then
 cutDepth=math.clamp((cutDepth::number)-adj*DEPTH_RATE*dt,0,DEPTH_MAX)
@@ -541,6 +542,12 @@ if not machine.running()then
 feedState="engine off"
 return
 end
+    level.target = cutDepth
+    if level.parked then
+        feedState = "left down"
+        drumRam:ask(0)
+        return
+    end
 if not cutMode then
 feedState="up"
 drumRam:ask(math.clamp((.30-lift)/.02,0,1))
@@ -627,6 +634,8 @@ noseF=if noseF==nil then nowPitch else(noseF::number)+(nowPitch-(noseF::number))
 level.full=false
 if not machine.running()then
 level.state="engine off"
+    elseif level.parked then
+        level.state = "left as it stood"
 elseif not cutMode then
 level.pitch,level.lean=nil,nil
 level.nose,level.tilt=home(level.nose,HOME*dt),home(level.tilt,HOME*dt)
@@ -790,6 +799,23 @@ local on=machine.lever("mill")>=.5
 local lift=machine.joint("drum_lift")
 local host=loader==nil or loader.is_host==nil or loader.is_host()
 if hasTerrain then calibrate()end
+    -- the seat left with the drum down: it stays there (tools/planer_keep_depth.py)
+    local seated = machine.occupied()
+    level.off = if on then 0 else (level.off or 1) + dt
+    if on or transport or seated and math.abs(machine.forward_speed()) > 0.3 then
+        level.parked = false
+    elseif not level.parked and lift < (if level.target == nil then -0.02 else -0.005) and (level.seen == nil or not (seated and machine.running()) and not level.raising) then
+        level.parked, level.told = true, false
+        if level.target == nil or grade.err ~= nil then level.target = -lift end
+        level.keep = level.target
+        log(string.format("drum left down: %.3f m, goes on at %.3f m", -lift, level.target))
+    end
+    level.seen = true
+    if on then level.raising = false elseif seated and machine.running() and level.off >= 0.3 and not level.parked then level.raising = true end   -- up by hand
+    if level.parked and seated and not level.told and machine.running() then
+        level.told = true
+        machine.toast(string.format("Drum still at %.2f m: N cuts on, drive off lifts it", -lift))
+    end
 grade.follow(dt,on and not transport)
 local cutTop=if grade.err~=nil then .20 else .05
 if on and not wasOn then
@@ -812,6 +838,11 @@ if cutting and-lift>.03 then
 local cutRate=1.3*2*HALF_CUT*(-lift)*math.max(0,machine.forward_speed())
 if cutRate>takeRate()*tune.belt_fill then tooFast=1.0 end
 end
+    if machine.occupied() and machine.running() then
+        local off = machine.lever("hammer_off") >= 0.5
+        if level.hammer ~= nil and level.hammer ~= off then machine.toast(if off then "Hammer teeth off" else "Hammer teeth on") end
+        level.hammer = off
+    end
 pulse(dt,cutting and machine.lever("hammer_off")<.5)
 local vy=hull:velocity().y
 bounceMax=math.max(bounceMax,math.abs(vy))
@@ -871,7 +902,7 @@ state="TRANSPORT (Y for work)"
 elseif tooFast>0 and on then
 state="SLOW DOWN: the conveyor can't keep up (low range)"
 elseif not on then
-state="Cut off, drum up (N cuts)"
+state=if level.parked then "Drum left down in the cut (N cuts on)" else "Cut off, drum up (N cuts)"
 elseif not hasTerrain then
 state="Milling needs the mod loader"
 elseif held>=tune.buffer then

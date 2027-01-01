@@ -7,8 +7,10 @@ Machine mods for the Steam game Dirt Town (mod format 2). The main ones:
 | Big Dig 395 (CAT Yellow) | `mods/bigdig395` | GP Bucket, Mass Excavation |
 | Big Dig D11 (CAT Yellow) | `mods/bigdig_d11` | U Blade, U Blade with 915 mm Tracks, CD Carrydozer Blade |
 | Big Dig 988 (CAT Yellow) | `mods/bigdig988` | Rock Bucket, High Capacity Bucket |
-| Big Dig Fuel Pack | `mods/bigdig_fuel_pack` | 395, 352, 988, cold planer, concrete paver and D8 root rake, all with fuel |
+| Big Dig Fuel Pack | `mods/bigdig_fuel_pack` | 395, 352, 988, cold planer (also one that sells what it cuts), three concrete pavers and D8 root rake, all with fuel |
 | Concrete Paver | `mods/concrete_paver` | Slipform paver without fuel. The fuel one is in the fuel pack |
+| Concrete Paver 2.7 m | `mods/concrete_paver_narrow` | 2.7 m wide, tracks inside the slab |
+| Concrete Wall Paver | `mods/concrete_wall_paver` | Walls 0.25 to 1 m wide and up to 3 m high, off either side |
 | RGC Skip Hoist Hopper | `mods/bigdig_storage_bin` | Retired (Oreo is making a new one). Sell point that also loads trucks. Needs the mod loader and the tracked_crusher_rocks code mod |
 | Big Dig D8 Root Rake | `mods/bigdig_d8_rake` | D8 with a root rake. Also in the fuel pack: use one or the other |
 
@@ -49,3 +51,10 @@ source files that are not in this repo: the original mod packages and the game's
 - `fuel_build.py` puts the fuel system in `fuel/` into the machines. `--pack` makes the fuel pack from `fuel/pack.toml`.
 - `merge_pack.py` then lays Oreo's field care on the pack. From v88 on: base = the v84 pack in commit `e28b857`, theirs = that pack with `sources/oreo_fieldcare_v86` copied over it.
   It expects this repo in a folder named `repo`, with `tools/`, `fuel/` and the modding kit beside it.
+- `build_pavers.sh` makes the 2.7 m and wall pavers and gives all three their lifting legs (`paver_narrow.py`, `paver_wall.py`, `paver_legs.py`). Its
+  two inputs are the big paver v44 and its fuel base, both in commit `618a3a7`. `paver_walk.sh` refits the walk surfaces after it.
+- `build_pack.sh` is how v96 was built, step by step. Its folder names are those of the work folder.
+- **Cab shake:** each `Part:show` that changes how many parts are drawn makes the whole cab twitch for a frame (proven 1 January 2027,
+  `shake_test6.py`). In anything seen from a cab, slide unused parts behind a face instead, as `dig_page.py` does.
+- **Ground:** a square holds 4 layers at most. A fill on a full one only thickens what is on top, so concrete on dumped ground needs the
+  ground dug out and filled in the same tick (`paver_wall.py`, `swap`).

@@ -1,4 +1,4 @@
-"""The 352's cab roof in glass: python tools/roof_352.py <bigdig352 folder>   (in place, once, on a test copy)
+"""The excavators' cab roof in glass: python tools/roof_352.py <folder> [bigdig352 | bigdig395 | bigdig395_mass]   (in place, once, on a test copy)
 
 The roof is two skins over the seat. Both are cut open between the side rails, the opening's edge is closed, and a pane
 that follows the top skin is laid in it, in the cab's own window glass. The dome light moves back off the opening.
@@ -9,11 +9,15 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import game_limits, mesh_io
 
-X0, X1, Z0, Z1 = 0.76, 1.36, 0.74, 1.53      # the opening, metres in the item's frame: x to the left, z forward
-Y0, Y1 = 3.07, 3.165                         # the two skins lie between these
-DROP = 0.012                                 # the pane's face under the top skin
-LAMP = (0.98, 3.07, 1.01, 1.18, 3.13, 1.11)  # the dome light
-LAMP_BACK = -0.41
+# the opening (metres in the item's frame: x to the left, z forward), the heights the two skins lie between, how far the
+# pane's face is under the top skin, the box round the dome light, how far back the light goes
+CABS = {
+    "bigdig352": ((0.76, 1.36, 0.74, 1.53), (3.07, 3.165), 0.012, (0.98, 3.07, 1.01, 1.18, 3.13, 1.11), -0.41),
+    "bigdig395": ((0.88, 1.56, 0.84, 1.735), (3.55, 3.645), 0.014, (1.13, 3.54, 1.146, 1.363, 3.61, 1.262), -0.47),
+}
+CABS["bigdig395_mass"] = CABS["bigdig395"]
+ITEM = sys.argv[2] if len(sys.argv) > 2 else "bigdig352"
+(X0, X1, Z0, Z1), (Y0, Y1), DROP, LAMP, LAMP_BACK = CABS[ITEM]
 DT = np.dtype([("p", "<3f4"), ("n", "<3f4"), ("c", "u1", 4)])
 
 
@@ -65,7 +69,7 @@ def height(tris, x, z, top):
 
 
 def main(d):
-    path = os.path.join(d, "bigdig352.mesh")
+    path = os.path.join(d, ITEM + ".mesh")
     m = mesh_io.read_mesh(path)
     world = []
     for _, parent, o, _ in m["parts"]:
@@ -139,7 +143,7 @@ def main(d):
         m["verts"][k] += pack(add, world[house])
         m["idx"][k] = list(m["idx"][k]) + list(range(n, n + len(add)))
     mesh_io.write_mesh(path, m)
-    walk = os.path.join(d, "bigdig352.walk.toml")
+    walk = os.path.join(d, ITEM + ".walk.toml")
     t = open(walk, encoding="utf-8").read()
     t, n = re.subn(r'mesh_hash = "[0-9a-f]+"', 'mesh_hash = "%016x"' % game_limits.fnv1a64(open(path, "rb").read()), t, count=1)
     assert n == 1

@@ -220,7 +220,8 @@ do
             local lift = AL_RISE * math.max(0, 2 * ease - 1)
             return (if boom > 0 then math.max(boom, lift) else math.max(boom, -down) * keep + lift), stick * keep, bucket * keep
         end
-        return (if boom > 0 then boom * keep else boom), stick * keep, bucket * keep
+        if boom > 0.05 then return boom, stick, bucket end            -- lifting out of the ground: full strength, or it stays stuck
+        return boom, stick * keep, bucket * keep
     end
 end
 

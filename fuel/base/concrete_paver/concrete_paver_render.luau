@@ -26,10 +26,10 @@ local IDLERS = {
 local left = machine.part("auger_l")
 local right = machine.part("auger_r")
 local pods = {
-    { part = machine.part("pod_fl"), steer = machine.value("crawler_fl"), x = 4.30, z = 2.70, lie = 0, pitch = 0, at = 0, was = 0, pace = 0 },
-    { part = machine.part("pod_fr"), steer = machine.value("crawler_fr"), x = -4.30, z = 2.70, lie = 0, pitch = 0, at = 0, was = 0, pace = 0 },
-    { part = machine.part("pod_rl"), steer = machine.value("crawler_rl"), x = 4.30, z = -2.70, lie = 0, pitch = 0, at = 0, was = 0, pace = 0 },
-    { part = machine.part("pod_rr"), steer = machine.value("crawler_rr"), x = -4.30, z = -2.70, lie = 0, pitch = 0, at = 0, was = 0, pace = 0 },
+    { part = machine.part("pod_fl"), steer = machine.value("crawler_fl"), leg = machine.value("leg_fl"), up = 0, x = 4.30, z = 2.70, lie = 0, pitch = 0, at = 0, was = 0, pace = 0 },
+    { part = machine.part("pod_fr"), steer = machine.value("crawler_fr"), leg = machine.value("leg_fr"), up = 0, x = -4.30, z = 2.70, lie = 0, pitch = 0, at = 0, was = 0, pace = 0 },
+    { part = machine.part("pod_rl"), steer = machine.value("crawler_rl"), leg = machine.value("leg_rl"), up = 0, x = 4.30, z = -2.70, lie = 0, pitch = 0, at = 0, was = 0, pace = 0 },
+    { part = machine.part("pod_rr"), steer = machine.value("crawler_rr"), leg = machine.value("leg_rr"), up = 0, x = -4.30, z = -2.70, lie = 0, pitch = 0, at = 0, was = 0, pace = 0 },
 }
 local crawl = { hull = machine.body("hull"), next = 0, pedal = machine.value("pedal") }
 local angle = 0
@@ -111,9 +111,24 @@ do
         for _, p in list do put(p, if on then 0 else 180) end
     end
 end
-local function bits(joint: string): number
-    return math.clamp(math.floor((machine.joint(joint) + 2) / 4), 0, 15)
+-- Several switches in one number. On other players' games it passes through the numbers between, so a new one counts once it has
+-- stood still for three frames
+local function settled(read: () -> number): () -> number
+    local new, n, code = 0, 0, 0
+    return function(): number
+        local c = read()
+        if c ~= new then new, n = c, 0 elseif c ~= code then
+            n += 1
+            if n >= 2 then code = c end
+        end
+        return code
+    end
 end
+local sw = { code = 0, kit = 0, v = machine.value("sw"), work = machine.value("kit_work") }
+sw.read = settled(function(): number return math.round(sw.v:get() * 8) % 8192 end)
+local function bit(k: number): boolean return math.floor(sw.code / k) % 2 == 1 end
+sw.readKit = settled(function(): number return math.round(sw.work:get()) end)
+sw.guides = { { part = machine.part("guide_arm_l"), s = 1, at = 0 }, { part = machine.part("guide_arm_r"), s = -1, at = 0 } }
 local function bar(list, share: number)
     local lit = math.floor(share * BAR_N + 0.5)
     if list.lit == lit then return end
@@ -299,6 +314,7 @@ do
             local id = CANDIDATES[probeNext]
             local lx = -3.375 + (probeNext - 1) * 0.45      -- each candidate its own spot across the pan, none shared
             local x, _, z = toWorld(lx, panY(), LAY_Z + 0.4)
+            x, z = (x // tune.cell + 0.5) * tune.cell, (z // tune.cell + 0.5) * tune.cell
             local h = terrain.height(x, z)
             if h ~= nil then
                 terrain.fill(x, z, 0.15, 0.05 + 0.05 * probeRound, id)
@@ -319,8 +335,8 @@ do
 
     local PROBE_Z = 2.40
     local kit = { mode = 0, slope = 0, s = 0, looks = {}, side = 0, m = 0, seed = nil, prime = nil, joint = 0,
-        tried = -1e9, was = {}, wasOld = {}, wasN = 0, t = { table.create(20), table.create(20), table.create(20), table.create(20) }, say = 0, work = machine.value("kit_work"), cutTo = nil, gap = nil }
-    local modeValue, slopeValue = machine.value("kit_mode"), machine.value("kit_slope")
+        tried = -1e9, was = {}, wasOld = {}, wasN = 0, t = { table.create(20), table.create(20), table.create(20), table.create(20) }, say = 0, cutTo = nil, gap = nil }
+    local slopeValue = machine.value("kit_slope")
 
     function kit.clear()
         kit.looks, kit.s, kit.side, kit.seed, kit.prime, kit.tried = {}, 0, 0, 0, 0.5, -1e9
@@ -834,10 +850,6 @@ do
     local function isHost(): boolean
         return hasTerrain and loader ~= nil and loader.is_host ~= nil and loader.is_host()
     end
-    local function dialBits(joint: string): number
-        return math.clamp(math.floor((machine.joint(joint) + 2) / 4), 0, 15)
-    end
-
     local function onConcrete(): boolean
         for k = -2, 2 do
             local x, _, z = toWorld(k * 1.5, panY(), LAY_Z)
@@ -850,11 +862,11 @@ do
     groundWork = function(dt: number)
         if not isHost() then return end
         clock += dt * 60
-        local sb = dialBits("switch_b")
-        local work_ = kit.work:get()          -- the driver's: 0 not paving (or transport, e-stop), 1 finishing, 2 paving
+        local code = if sw.kit > 0 then sw.kit - 1 else -sw.kit       -- the driver's: tools/paver_legs.py
+        local work_ = if sw.kit <= 0 then 0 elseif code >= 12 then 2 else 1
         local paveOn = work_ > 1.5
         kit.fin = not paveOn and work_ > 0.5
-        local grooves = math.floor(sb / 8) % 2 == 1
+        local grooves = math.floor(code / 3) % 2 == 1
         local lift = machine.joint("mould_lift")
         local speed = machine.forward_speed()
         local paving = (paveOn or kit.fin) and machine.running() and speed > 0.01 and lift < (if wasPaving then 0.25 else 0.22)
@@ -866,7 +878,7 @@ do
         local fwd = hull:forward()
         kit.s += (at.x - lastX) * fwd.x + (at.z - lastZ) * fwd.z
         lastX, lastZ = at.x, at.z
-        local mode = math.clamp(math.floor(modeValue:get() + 0.5), 0, 2)
+        local mode = code % 3
         kit.slope = slopeValue:get()
         local changed = mode ~= kit.mode and (mode == 2 or kit.mode == 2)
         kit.mode = mode
@@ -1044,6 +1056,16 @@ function render(dt)
     roleWait -= dt
     if roleWait <= 0 then roleWait = 1 sayRole() end
     small.busy = false
+    sw.code, sw.kit = sw.read(), sw.readKit()
+    sw.mist = math.floor((if sw.kit > 0 then sw.kit - 1 else -sw.kit) / 6) % 2 == 1
+    for i, g in sw.guides do
+        local out = math.floor(sw.code / 2048)
+        local want = if out == 1 or out == i + 1 then 90 else 0
+        if g.at ~= want then
+            g.at += math.clamp(want - g.at, -45 * dt, 45 * dt)
+            g.part:turn(g.at * g.s)
+        end
+    end
     local okGround, why = pcall(groundWork, dt)   -- v21: the host's game lays the slab, whoever drives
     if not okGround and not groundFailed then
         groundFailed = true
@@ -1071,7 +1093,7 @@ function render(dt)
         right:turn(-angle)
     end
 
-    local mode = math.clamp(math.floor((machine.joint("steer_mode") + 15) / 30), 0, 3)
+    local mode = sw.code % 4
     -- v36: each crawler steers at its frame's rate, lies on the ground under its two ends (one is measured a frame) and
     -- runs its shoes at the pace it moves over the ground there
     local vel, spin = crawl.hull:velocity(), crawl.hull:spin()
@@ -1090,6 +1112,12 @@ function render(dt)
         if math.abs(cur[i] - pod.at) + math.abs(pod.pitch - pod.was) > 0.03 then
             pod.at, pod.was = cur[i], pod.pitch
             pod.part:turn(cur[i], pod.pitch)
+        end
+        local up = pod.leg:get()
+        up *= if up > 0 then 0.20 else 0.65
+        if math.abs(up - pod.up) > 0.002 then
+            pod.up = up
+            pod.part:slide(vector.create(0, up, 0))
         end
         local pace = vector.dot(vel + vector.cross(spin, across * pod.x + ahead * pod.z), ahead * cs + across * sn)
         pod.pace = if pace == pace and math.abs(pace) < 50 then pace else 0
@@ -1132,12 +1160,10 @@ function render(dt)
 
     needle("trk_l", math.abs(l) / 1.5, dt, vib * 0.004)
     needle("trk_r", math.abs(r) / 1.5, dt, vib * 0.004)
-    local sa, sb = bits("switch_a"), bits("switch_b")
-    local swLights, swBeacon, swWork, vibrOn = sa % 2 == 1, math.floor(sa / 2) % 2 == 1, math.floor(sa / 4) % 2 == 1, math.floor(sa / 8) % 2 == 1
-    local swMist, estop, stringOn = sb % 2 == 1, math.floor(sb / 2) % 2 == 1, math.floor(sb / 4) % 2 == 1
-    local st0 = math.clamp(math.floor((machine.joint("status") + 2) / 4), 0, 15)
+    local swLights, swBeacon, swWork, vibrOn = bit(16), bit(32), bit(64), bit(128)
+    local swMist, estop, stringOn = sw.mist == true, bit(256), math.floor(sw.code / 4) % 4 > 0
     local fwd = machine.forward_speed()
-    local paving = st0 % 2 == 1 and running and mouldDown and fwd > 0.01 and not estop
+    local paving = sw.kit > 0 and running and mouldDown and fwd > 0.01 and not estop
     local vibrating = paving and vibrOn
 
     local hot = 0.06
@@ -1176,11 +1202,11 @@ function render(dt)
     local blinkFast = (t % 0.5) < 0.28
     put(estopLed, if estop and blinkFast then 0 else 180)
     local warnOn = { temp.coolant > 0.80 and (temp.coolant <= 0.92 or blinkFast), temp.hydoil > 0.85, lugFor > 8,
-        st0 % 2 == 1 and running and not vibrOn, estop and blinkFast }
+        sw.kit > 0 and running and not vibrOn, estop and blinkFast }
     for i, p in warnLeds do put(p, if warnOn[i] then 0 else 180) end
     local off = 0
-    if stringOn then off = (machine.joint("string_off") - 30) / 100 end
     local tol = tune.string_tol or 0.04
+    if stringOn then off = ({ 0, 2 * tol, -2 * tol })[math.floor(sw.code / 4) % 4] end
     put(lineLeds[1], if stringOn and off > tol then 0 else 180)
     put(lineLeds[2], if stringOn and math.abs(off) <= tol then 0 else 180)
     put(lineLeds[3], if stringOn and off < -tol then 0 else 180)
@@ -1228,12 +1254,11 @@ function render(dt)
 
     needle("tab_speed", math.abs(machine.speed()), dt, 0)          -- full scale 1 m/s, i.e. 60 m/min
     needle("tab_mould", (machine.joint("mould_lift") + 0.60) / 1.15, dt, 0)
-    local st = math.clamp(math.floor((machine.joint("status") + 2) / 4), 0, 15)
     local blink = (t % 0.8) < 0.45
-    lampOn.pave = st % 2 == 1
-    lampOn.lock = math.floor(st / 2) % 2 == 1
-    lampOn.travel = math.floor(st / 4) % 2 == 1
-    lampOn.warn = math.floor(st / 8) % 2 == 1 and blink
+    lampOn.pave = sw.kit > 0
+    lampOn.lock = bit(512)
+    lampOn.travel = machine.joint("mould_lift") > 0.5
+    lampOn.warn = bit(1024) and blink
     lampOn.engine = running
     lampOn.all, lampOn.front, lampOn.rear = mode == 0, mode == 1 or mode == 3, mode == 2 or mode == 3     -- crab lights both
     for _, n in LAMPS do

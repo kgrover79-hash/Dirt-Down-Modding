@@ -3,16 +3,18 @@
 id = "bigdig_fuel_pack"
 name = "Big Dig Fuel Pack"
 author = "Big Dig; Roughneck Modding Crew; RGC; fuel by Oreo"
-version = 88
+version = 96
 mods = [
     "bigdig395_fuel",
     "bigdig352_fuel",
     "bigdig988_fuel",
     "bigdig_planer_fuel",
     "concrete_paver_fuel",
+    "concrete_paver_narrow_fuel",
+    "concrete_wall_paver_fuel",
 ]
 # Finished mods taken in as they are, with a fuel script of their own (folders under C:\AI Work).
 # The D8 root rake is Oreo's D8, with his permission (26 December 2026).
 ready = [
-    "repo/mods/bigdig_d8_rake",
+    "mods_rake7/bigdig_d8_rake",
 ]

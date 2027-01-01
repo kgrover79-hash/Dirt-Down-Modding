@@ -1,4 +1,3 @@
--- Concrete Paver: drawn motion (render script, on every game that has the machine).
 local PITCH = 0.189678
 local IDLER_R = 0.3600
 local SHOES = {}
@@ -26,10 +25,10 @@ local IDLERS = {
 local left = machine.part("auger_l")
 local right = machine.part("auger_r")
 local pods = {
-    { part = machine.part("pod_fl"), steer = machine.value("crawler_fl"), x = 4.30, z = 2.70, lie = 0, pitch = 0, at = 0, was = 0, pace = 0 },
-    { part = machine.part("pod_fr"), steer = machine.value("crawler_fr"), x = -4.30, z = 2.70, lie = 0, pitch = 0, at = 0, was = 0, pace = 0 },
-    { part = machine.part("pod_rl"), steer = machine.value("crawler_rl"), x = 4.30, z = -2.70, lie = 0, pitch = 0, at = 0, was = 0, pace = 0 },
-    { part = machine.part("pod_rr"), steer = machine.value("crawler_rr"), x = -4.30, z = -2.70, lie = 0, pitch = 0, at = 0, was = 0, pace = 0 },
+    { part = machine.part("pod_fl"), steer = machine.value("crawler_fl"), leg = machine.value("leg_fl"), up = 0, x = 4.30, z = 2.70, lie = 0, pitch = 0, at = 0, was = 0, pace = 0 },
+    { part = machine.part("pod_fr"), steer = machine.value("crawler_fr"), leg = machine.value("leg_fr"), up = 0, x = -4.30, z = 2.70, lie = 0, pitch = 0, at = 0, was = 0, pace = 0 },
+    { part = machine.part("pod_rl"), steer = machine.value("crawler_rl"), leg = machine.value("leg_rl"), up = 0, x = 4.30, z = -2.70, lie = 0, pitch = 0, at = 0, was = 0, pace = 0 },
+    { part = machine.part("pod_rr"), steer = machine.value("crawler_rr"), leg = machine.value("leg_rr"), up = 0, x = -4.30, z = -2.70, lie = 0, pitch = 0, at = 0, was = 0, pace = 0 },
 }
 local crawl = { hull = machine.body("hull"), next = 0, pedal = machine.value("pedal") }
 local angle = 0
@@ -111,9 +110,22 @@ do
         for _, p in list do put(p, if on then 0 else 180) end
     end
 end
-local function bits(joint: string): number
-    return math.clamp(math.floor((machine.joint(joint) + 2) / 4), 0, 15)
+local function settled(read: () -> number): () -> number
+    local new, n, code = 0, 0, 0
+    return function(): number
+        local c = read()
+        if c ~= new then new, n = c, 0 elseif c ~= code then
+            n += 1
+            if n >= 2 then code = c end
+        end
+        return code
+    end
 end
+local sw = { code = 0, kit = 0, v = machine.value("sw"), work = machine.value("kit_work") }
+sw.read = settled(function(): number return math.round(sw.v:get() * 8) % 8192 end)
+local function bit(k: number): boolean return math.floor(sw.code / k) % 2 == 1 end
+sw.readKit = settled(function(): number return math.round(sw.work:get()) end)
+sw.guides = { { part = machine.part("guide_arm_l"), s = 1, at = 0 }, { part = machine.part("guide_arm_r"), s = -1, at = 0 } }
 local function bar(list, share: number)
     local lit = math.floor(share * BAR_N + 0.5)
     if list.lit == lit then return end
@@ -152,13 +164,6 @@ local function engineLoad(): number
 end
 
 
--- v21: the ground work (multiplayer). The step script runs on the game of whoever drives the machine, and only the
--- host's game may edit the site, so the digging, the concrete and the grooves are done here, in the render script
--- every game runs, and only on the host's: it follows the machine as every game sees it (the frame's pose, the mould
--- lift, the speed) and the step script's hidden dials (paving on, transport, e-stop, the grooves switch). Whoever
--- drives, host or guest, the host's game lays the slab, and every player sees it. Without the loader's extended Luau
--- (no terrain) nothing is edited.
--- ======================================================================
 local groundWork: (number) -> () = function(_dt: number) end
 do
     local PAN_Y = -1.30
@@ -191,7 +196,6 @@ do
     local wasPaveOn, lastX, lastZ = false, 0, 0
     local budgetLeft = 0
     local EDITS_A_FRAME = 12                            -- at most: some 3 m/s of road, and no backlog in one frame
-    -- the poured cells' second look: head and tail of the queue, how many were poured again, how many never took
     local again = { q = table.create(RING, false), head = 1, tail = 0, n = 0, took = 0, lost = 0, said = 0, notes = 0 }
     local lines = { front = { x = 0, z = 0, fx = 0, fz = 0 }, rear = { x = 0, z = 0, fx = 0, fz = 0 } }
     local logWait = 0
@@ -227,7 +231,6 @@ do
         return string.format("%d:%02d", math.floor(s / 60), s % 60)
     end
 
-    -- A point of the item frame (+x left, +y up, +z forward) to the site, by the tractor frame.
     local function toWorld(lx: number, ly: number, lz: number)
         local p = hull:position()
         local u = hull:up()
@@ -238,7 +241,6 @@ do
                p.z - r.z * lx + u.z * ly + f.z * lz
     end
 
-    -- The machine's slope along and across, in percent (+ climbing, + left side up).
     local function slopes(): (number, number)
         local f = hull:forward()
         local r = hull:right()
@@ -278,7 +280,6 @@ do
         local keep = table.create(16)
         for _, pb in probes do
             if clock - pb.at >= 20 then
-                -- read the dab where its top is now, not where it was meant to come to
                 local h2 = terrain.height(pb.x, pb.z) or pb.y
                 local name, id = materialAt(pb.x, h2 - 0.02, pb.z)
                 if name == nil then name, id = materialAt(pb.x, pb.y, pb.z) end
@@ -309,6 +310,7 @@ do
             local id = CANDIDATES[probeNext]
             local lx = -3.375 + (probeNext - 1) * 0.45      -- each candidate its own spot across the pan, none shared
             local x, _, z = toWorld(lx, panY(), LAY_Z + 0.4)
+            x, z = (x // tune.cell + 0.5) * tune.cell, (z // tune.cell + 0.5) * tune.cell
             local h = terrain.height(x, z)
             if h ~= nil then
                 terrain.fill(x, z, 0.15, 0.05 + 0.05 * probeRound, id)
@@ -327,15 +329,10 @@ do
         return false
     end
 
-    -- Following the game's grade hold, and widening an existing slab level with it. The step script says which on a
-    -- [[value]]; the old slab is read here, on the host's game. Looks across the kit at PROBE_Z, ahead of the plow, every
-    -- 0.25 m find the slab under one side; each keeps the plane of its last 2 m before the joint. The new slab's top
-    -- at a line is those planes' height there, by a straight fit along the road through the looks within 1.25 m of it,
-    -- those that fell in one of the old slab's grooves left out.
     local PROBE_Z = 2.40
     local kit = { mode = 0, slope = 0, s = 0, looks = {}, side = 0, m = 0, seed = nil, prime = nil, joint = 0,
-        tried = -1e9, was = {}, wasOld = {}, wasN = 0, t = { table.create(20), table.create(20), table.create(20), table.create(20) }, say = 0, work = machine.value("kit_work"), cutTo = nil, gap = nil }
-    local modeValue, slopeValue = machine.value("kit_mode"), machine.value("kit_slope")
+        tried = -1e9, was = {}, wasOld = {}, wasN = 0, t = { table.create(20), table.create(20), table.create(20), table.create(20) }, say = 0, cutTo = nil, gap = nil }
+    local slopeValue = machine.value("kit_slope")
 
     function kit.clear()
         kit.looks, kit.s, kit.side, kit.seed, kit.prime, kit.tried = {}, 0, 0, 0, 0.5, -1e9
@@ -355,7 +352,6 @@ do
         for i = 1, n do
             local s = (i - 1) / (n - 1)
             local x, z = x0 + (x1 - x0) * s, z0 + (z1 - z0) * s
-            -- read at its ground cell's middle, and brought back to this line by the machine's own climb
             x, z = (x // cell + 0.5) * cell, (z // cell + 0.5) * cell
             local y = terrain.height(x, z)
             at[i] = (x - x0) * ux + (z - z0) * uz - 3.4
@@ -370,7 +366,6 @@ do
         local run = if side > 0 then left else right
         if run < 2 or (run == n and kit.side == 0) then return end
         kit.side = side
-        -- the run's points next to the joint, the outermost left out: it may stand on the slab's edge
         local last = if run >= 3 and run < n then run - 1 else run
         local first = math.max(1, last - 5)
         local sl, sh, sll, slh, c = 0, 0, 0, 0, 0
@@ -397,7 +392,6 @@ do
         table.insert(kit.looks, { s = kit.s + lz, x = (x0 + x1) / 2, z = (z0 + z1) / 2, y = mid, m = m, raw = raw,
             ux = ux, uz = uz })
         if #kit.looks > 28 then table.remove(kit.looks, 1) end
-        -- the ground's heights by the joint before the plow comes near: its digging draws the old slab's edge down a little
         if kit.wasN > 480 then kit.was, kit.wasOld, kit.wasN = {}, kit.was, 0 end
         for row = 0, 1 do
             local px, _, pz = toWorld(kit.joint, panY(), lz + row * 0.125)
@@ -412,7 +406,6 @@ do
         end
     end
 
-    -- A straight line through v against the looks' places along the road, read at 0; low ones (grooves) dropped once.
     local function along(p, v): number
         local skipLow = kit.t[4]
         table.clear(skipLow)
@@ -438,7 +431,6 @@ do
         return out
     end
 
-    -- The heights at the two ends of a line across the kit, and the crown to shape between them; nil: nothing to go by.
     local function lineTops(lz: number, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, crown: number): (number?, number, number)
         if kit.mode == 1 then
             local d = math.sqrt((x1 - x0) ^ 2 + (z1 - z0) ^ 2) * kit.slope / 200
@@ -463,7 +455,6 @@ do
         return y0, y1, crown
     end
 
-    -- What the front line found at a cell: 1 clear for the new slab, 10000 + its height where the old one stands.
     local function markAt(x: number, z: number): any
         local c = tune.cell
         local ix, iz = x // c, z // c
@@ -477,11 +468,6 @@ do
         return v
     end
 
-    -- Queues the cells under one line across the kit at lz; the slab's top there is the pan's height (or the lock's),
-    -- shaped by the crown (it falls away each side) and the edge lip (it stands up along both edges).
-    -- The game allows a render 2000 loops, calls and 64-byte steps of memory, so the frame and the tunes are read once a
-    -- line and a cell already done costs no call. The done cells are kept by blocks of 8 x 8: one big table would
-    -- spend the whole budget each time it doubled.
     local function sample(lz: number, rear: boolean)
         local c = tune.cell
         local half = tune.slab_width / 2
@@ -527,7 +513,6 @@ do
                 mark = markAt(x, z)
                 if finish and not widen and mark == true then mark = 1 end
                 if type(mark) == "number" and mark > 1 then
-                    -- the old slab: left as it is; by the joint its height is put right after, the edits beside it are soft
                     block[k] = true
                     if math.abs(-half + step + wide * s - kit.joint) < 0.8 then
                         seam = seam or table.create(16)
@@ -545,7 +530,6 @@ do
                 local keep = widen or rear
                 local cell: any = { (ix + 0.5) * c, (iz + 0.5) * c, top, if keep then block else nil, if keep then k else nil, 0, 0, if lost then true else nil, nil, nil }
                 if widen and rear and math.abs(-half + step + wide * s - kit.joint) < 0.8 then
-                    -- a new cell by the joint has new neighbours on one side only and comes up short: put right after too
                     seam = seam or table.create(16)
                     table.insert(seam, { cell[1], cell[2], top, 0, 0 })
                 end
@@ -561,9 +545,6 @@ do
         if seam ~= nil then table.insert(jointLines, { pts = seam, due = clock + 60, seam = true }) end
     end
 
-    -- A groove at a slant to the site's grid. One row of cells would be a staircase, so each cell near the line is cut by
-    -- how near it is, full depth on the line down to nothing at SLANT_R: the ground drawn between them is a smooth, wider
-    -- groove at any heading. The line is walked along the grid axis it runs nearer to, a few cells across at each step.
     local SLANT_R = 0.375
     local function slantJoint(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, lx0: number, crown: number)
         local c = tune.cell
@@ -598,8 +579,6 @@ do
         if n > 0 then table.insert(jointLines, { pts = pts, due = clock + JOINT_DELAY }) end
     end
 
-    -- Marks a groove across the slab at the pan's trailing edge, to be cut once the concrete has landed. Within 12 degrees
-    -- of the site's grid it is one row of the ground's cells, straight and narrow; at any other heading it is slantJoint's.
     local function markJoint()
         local f = hull:forward()
         local len = math.sqrt(f.x * f.x + f.z * f.z)
@@ -654,7 +633,6 @@ do
         end
     end
 
-    -- Moves the joints whose time has come into the cutting queue.
     local function releaseJoints()
         if #jointLines == 0 then return end
         local kept = 0
@@ -737,7 +715,6 @@ do
             end
             budget -= 1
         end
-        -- the joints last, with what the slab leaves of the budget
         local jr = tuneOr("joint_radius", 0.15)
         local depth = tuneOr("joint_depth", 0.06)
         while budget >= 1 and jointHead <= jointTail do
@@ -746,7 +723,6 @@ do
             jointHead += 1
             local h = terrain.height(q[1], q[2])
             if h ~= nil and q[5] == 0 then
-                -- by the joint: the old slab back to the height it had, the new one up to its own
                 local off = h - q[3]
                 if off > 0.004 then
                     terrain.dig(q[1], q[2], 0.12, math.min(0.3, off / gain))
@@ -759,7 +735,6 @@ do
                 end
             elseif h ~= nil and (kit.mode ~= 2 or markAt(q[1], q[2]) == 1) then
                 if h < q[3] - 0.08 then
-                    -- the concrete has not come up here yet: wait a little more, twice at most
                     if q[4] < 2 then
                         q[4] += 1
                         table.insert(jointLines, { pts = { q }, due = clock + 90 })
@@ -773,8 +748,6 @@ do
         if jointHead > jointTail then jointHead, jointTail = 1, 0 end
     end
 
-    -- 1.5 s after a sampled cell was filled (its neighbours filled too), how far did the ground rise per metre asked?
-    -- The samples stand in the order they were filled: one a frame, the oldest.
     local function measure()
         local c = samples[1]
         if c == nil or clock - c.at < 90 then return end
@@ -793,7 +766,6 @@ do
     end
 
 
-    -- What stands under a cell that did not take, down to under the slab, for the log.
     local function under(q, h: number, what: string)
         if tune.log < 0.5 or clock < again.said or again.notes >= 80 then return end
         again.said = clock + 90
@@ -805,8 +777,6 @@ do
         log(string.format("%s at (%.2f, %.2f), try %d: top %.3f, ground %.3f, under it%s", what, q[1], q[2], q[7], q[3], h, s))
     end
 
-    -- The poured cells' second look, 0.75 s on: one that shows no concrete is skimmed (all the slab's depth the second time)
-    -- and, once that has landed, poured again by itself. After two tries it is given up, and forgotten as never poured.
     local function secondLook()
         local visits = (if small.busy then 4 else 10) + math.min(8, (again.tail - again.head) // 50)
         for _ = 1, math.min(40, again.tail - again.head + 1) do
@@ -817,7 +787,6 @@ do
             local h = if more then nil else terrain.height(q[1], q[2])
             if h ~= nil then visits -= 1 end
             if h ~= nil and q[9] then
-                -- dug: if the same layer is still on top, deeper, down to 0.9 m under the slab's top; else poured again
                 local name = materialAt(q[1], h - 0.03, q[2])
                 if q[10] ~= nil and name == q[10] and q[3] - h < 0.88 then
                     terrain.dig(q[1], q[2], 0.12, math.min(0.35, 0.9 - (q[3] - h)))
@@ -876,11 +845,6 @@ do
     local function isHost(): boolean
         return hasTerrain and loader ~= nil and loader.is_host ~= nil and loader.is_host()
     end
-    local function dialBits(joint: string): number
-        return math.clamp(math.floor((machine.joint(joint) + 2) / 4), 0, 15)
-    end
-
-    -- Whether any of five points under the pan is concrete already.
     local function onConcrete(): boolean
         for k = -2, 2 do
             local x, _, z = toWorld(k * 1.5, panY(), LAY_Z)
@@ -893,31 +857,26 @@ do
     groundWork = function(dt: number)
         if not isHost() then return end
         clock += dt * 60
-        local sb = dialBits("switch_b")
-        local work_ = kit.work:get()          -- the driver's: 0 not paving (or transport, e-stop), 1 finishing, 2 paving
+        local code = if sw.kit > 0 then sw.kit - 1 else -sw.kit       -- the driver's: tools/paver_legs.py
+        local work_ = if sw.kit <= 0 then 0 elseif code >= 12 then 2 else 1
         local paveOn = work_ > 1.5
         kit.fin = not paveOn and work_ > 0.5
-        local grooves = math.floor(sb / 8) % 2 == 1
+        local grooves = math.floor(code / 3) % 2 == 1
         local lift = machine.joint("mould_lift")
         local speed = machine.forward_speed()
         local paving = (paveOn or kit.fin) and machine.running() and speed > 0.01 and lift < (if wasPaving then 0.25 else 0.22)
-        -- a bounce is not a stop: it goes on for a third of a second, unless the pan is really up
         if paving then small.on = clock
         elseif wasPaving and clock - small.on < 20 and lift < 0.32 then paving = (paveOn or kit.fin) and machine.running() end
-        -- The cells already done are forgotten when the machine has been moved (sent back to the station), and when Pave is
-        -- switched on with no concrete under the pan: this script goes on through both, and ground it had laid once was
-        -- never laid again. On its own slab they are kept, so going on along it does not lay a second one on top.
         local at = hull:position()
         local moved = math.abs(at.x - lastX) + math.abs(at.z - lastZ) > 3
         local fwd = hull:forward()
         kit.s += (at.x - lastX) * fwd.x + (at.z - lastZ) * fwd.z
         lastX, lastZ = at.x, at.z
-        local mode = math.clamp(math.floor(modeValue:get() + 0.5), 0, 2)
+        local mode = code % 3
         kit.slope = slopeValue:get()
         local changed = mode ~= kit.mode and (mode == 2 or kit.mode == 2)
         kit.mode = mode
         if moved or changed then kit.clear() kit.cutTo, kit.gap = nil, nil end
-        -- cutting again after a stop: first the ground the plow passed over meanwhile
         if wasPaveOn and not paveOn then
             kit.cutTo = kit.s + CUT_Z
         elseif paveOn and not wasPaveOn and kit.cutTo ~= nil then
@@ -961,7 +920,6 @@ do
                 end
             end
             if not marked and mode == 2 then
-                -- first the old slab under the kit as it stands, then the ground from there to the plow, a line a frame
                 local looks = kit.looks
                 if kit.seed ~= nil then
                     marked = true
@@ -990,7 +948,6 @@ do
                 if kit.gap >= CUT_Z then kit.gap = nil end
             end
             if not marked then           -- a groove's row has its frame to itself
-                -- 5 cm on since this line's last look, or as much at its ends by turning
                 if kit.fin then rearTurn = true end
                 local f, line = hull:forward(), if rearTurn then lines.rear else lines.front
                 if math.abs(at.x - line.x) + math.abs(at.z - line.z) + 5 * (math.abs(f.x - line.fx) + math.abs(f.z - line.fz)) >= 0.05 then
@@ -1038,8 +995,6 @@ do
     end
 end
 
--- v24: each game says once (and on every change) what it is in a session, so a session's logs show which game
--- should lay the slab and whether it can; and an error in the paving is logged instead of passing unseen.
 local roleSaid = ""
 local roleWait = 0
 local groundFailed = false
@@ -1065,8 +1020,6 @@ local function sayRole()
     end
 end
 
--- The game stops a script whose calls take over 150 ms in a second, and a stuttering game makes them slow. After a frame
--- much longer than usual this one rests: a quarter second or 10 cm of road at most, then half a second's work at least.
 local ease = { usual = 1 / 60, rest = 0, work = 1, n = 0, said = 0 }
 function ease.resting(dt: number): boolean
     local slow = dt > 0.026 and dt > ease.usual * 1.6
@@ -1097,6 +1050,16 @@ function render(dt)
     roleWait -= dt
     if roleWait <= 0 then roleWait = 1 sayRole() end
     small.busy = false
+    sw.code, sw.kit = sw.read(), sw.readKit()
+    sw.mist = math.floor((if sw.kit > 0 then sw.kit - 1 else -sw.kit) / 6) % 2 == 1
+    for i, g in sw.guides do
+        local out = math.floor(sw.code / 2048)
+        local want = if out == 1 or out == i + 1 then 90 else 0
+        if g.at ~= want then
+            g.at += math.clamp(want - g.at, -45 * dt, 45 * dt)
+            g.part:turn(g.at * g.s)
+        end
+    end
     local okGround, why = pcall(groundWork, dt)   -- v21: the host's game lays the slab, whoever drives
     if not okGround and not groundFailed then
         groundFailed = true
@@ -1112,7 +1075,6 @@ function render(dt)
         if sweep > SWEEP_S then sweep = -1 end
     end
 
-    -- augers: idle turn with the revs, more with the creep; spin up in about 1.5 s, run down in about 3 s
     local target = 0
     if running and mouldDown then
         target = 120 + 140 * math.clamp(machine.rpm() / 2100, 0, 1) + 90 * math.clamp(math.abs(machine.speed()) / 0.5, 0, 1)
@@ -1125,9 +1087,7 @@ function render(dt)
         right:turn(-angle)
     end
 
-    local mode = math.clamp(math.floor((machine.joint("steer_mode") + 15) / 30), 0, 3)
-    -- v36: each crawler steers at its frame's rate, lies on the ground under its two ends (one is measured a frame) and
-    -- runs its shoes at the pace it moves over the ground there
+    local mode = sw.code % 4
     local vel, spin = crawl.hull:velocity(), crawl.hull:spin()
     local ahead, across = crawl.hull:forward(), -crawl.hull:right()
     crawl.next = crawl.next % 4 + 1
@@ -1144,6 +1104,12 @@ function render(dt)
         if math.abs(cur[i] - pod.at) + math.abs(pod.pitch - pod.was) > 0.03 then
             pod.at, pod.was = cur[i], pod.pitch
             pod.part:turn(cur[i], pod.pitch)
+        end
+        local up = pod.leg:get()
+        up *= if up > 0 then 0.20 else 0.65
+        if math.abs(up - pod.up) > 0.002 then
+            pod.up = up
+            pod.part:slide(vector.create(0, up, 0))
         end
         local pace = vector.dot(vel + vector.cross(spin, across * pod.x + ahead * pod.z), ahead * cs + across * sn)
         pod.pace = if pace == pace and math.abs(pace) < 50 then pace else 0
@@ -1174,31 +1140,24 @@ function render(dt)
     cartWheels[2]:turn(roll)
     end
 
-    -- 2. all the small things after this, every third frame
     small.wait += 1
     if small.wait < 3 or ((turned or small.busy) and small.wait < 6) then return end
     small.wait = 0
     dt, small.dt = small.dt, 0
 
-    -- the vibrators shake the dash while the mould is down; the load needle shakes most, harder under load
     local vib = (running and mouldDown) and 1 or 0
     local load = engineLoad()
     needle("rpm", machine.rpm() / 2500, dt, vib * (0.006 + 0.010 * load))
     needle("load", load, dt, vib * (0.010 + 0.020 * load))
 
-    -- the console's track gauges and temperature bars
     needle("trk_l", math.abs(l) / 1.5, dt, vib * 0.004)
     needle("trk_r", math.abs(r) / 1.5, dt, vib * 0.004)
-    -- the switches (step script's dials): lights 1, beacon 2, work 4, vibrators 8; mist 1, e-stop 2, stringline 4
-    local sa, sb = bits("switch_a"), bits("switch_b")
-    local swLights, swBeacon, swWork, vibrOn = sa % 2 == 1, math.floor(sa / 2) % 2 == 1, math.floor(sa / 4) % 2 == 1, math.floor(sa / 8) % 2 == 1
-    local swMist, estop, stringOn = sb % 2 == 1, math.floor(sb / 2) % 2 == 1, math.floor(sb / 4) % 2 == 1
-    local st0 = math.clamp(math.floor((machine.joint("status") + 2) / 4), 0, 15)
+    local swLights, swBeacon, swWork, vibrOn = bit(16), bit(32), bit(64), bit(128)
+    local swMist, estop, stringOn = sw.mist == true, bit(256), math.floor(sw.code / 4) % 4 > 0
     local fwd = machine.forward_speed()
-    local paving = st0 % 2 == 1 and running and mouldDown and fwd > 0.01 and not estop
+    local paving = sw.kit > 0 and running and mouldDown and fwd > 0.01 and not estop
     local vibrating = paving and vibrOn
 
-    -- the coolant and the oil: the step script's sums, so the bars and its warnings agree
     local hot = 0.06
     if running then
         hot = 0.48 + 0.25 * load + 0.35 * math.max(0, load - 0.8) / 0.2 + (vibrating and 0.03 or 0)
@@ -1215,12 +1174,10 @@ function render(dt)
         lugFor = 0
     end
 
-    -- lamps: the LIGHTS switch's, WORK's, and the reversing lamps whenever it backs up
     show(lightsLamps, swLights)
     show(workLamps, swWork)
     local reversing = running and fwd < -0.05
     show(backupLamps, reversing)
-    -- beacons: three lenses of eight lit, round about twice a second
     local lead = math.floor(t * 16) % 8
     for _, ring in beacons do
         for k, p in ring do
@@ -1228,7 +1185,6 @@ function render(dt)
             put(p, if swBeacon and d < 3 then 0 else 180)
         end
     end
-    -- the console: rockers up or down, their LEDs, the key turned while the engine runs, the e-stop's lamp
     local states = { swLights, swBeacon, swWork, vibrOn, swMist }
     for i, p in rockers do
         put(p, if states[i] then 14 else -14)
@@ -1237,14 +1193,12 @@ function render(dt)
     put(keyTurn, if running then -45 else 0)
     local blinkFast = (t % 0.5) < 0.28
     put(estopLed, if estop and blinkFast then 0 else 180)
-    -- the warnings' row, the step script's limits
     local warnOn = { temp.coolant > 0.80 and (temp.coolant <= 0.92 or blinkFast), temp.hydoil > 0.85, lugFor > 8,
-        st0 % 2 == 1 and running and not vibrOn, estop and blinkFast }
+        sw.kit > 0 and running and not vibrOn, estop and blinkFast }
     for i, p in warnLeds do put(p, if warnOn[i] then 0 else 180) end
-    -- the stringline: its offset (+ right of the line) on its dial, a degree a centimetre about 30
     local off = 0
-    if stringOn then off = (machine.joint("string_off") - 30) / 100 end
     local tol = tune.string_tol or 0.04
+    if stringOn then off = ({ 0, 2 * tol, -2 * tol })[math.floor(sw.code / 4) % 4] end
     put(lineLeds[1], if stringOn and off > tol then 0 else 180)
     put(lineLeds[2], if stringOn and math.abs(off) <= tol then 0 else 180)
     put(lineLeds[3], if stringOn and off < -tol then 0 else 180)
@@ -1254,12 +1208,10 @@ function render(dt)
         put(w, a)
     end
 
-    -- the paving kit's motion: the vibrators buzz and the tamper strokes while paving with the vibrators on
     for i, p in vibs do
         put(p, if vibrating then 0.9 * math.sin(t * 157 + i * 1.7) else 0)
     end
     put(tamper, if paving then 0.55 * math.sin(t * 2 * math.pi * 2.2) else 0)
-    -- the spray fans: the mist bar with MIST and the engine running, the cure cart's while paving
     local mistOn, cureOn = swMist and running, paving
     if mistOn ~= fansOn.mist then
         fansOn.mist = mistOn
@@ -1269,18 +1221,15 @@ function render(dt)
         fansOn.cure = cureOn
         for _, p in cureFans do p:turn(if cureOn then 0 else 180) end
     end
-    -- the cure cart: its wheels roll with the machine, the tine rake comes down onto the slab while paving
     local want = if paving then 1 else 0
     tineDown += math.clamp(want - tineDown, -dt * 0.6, dt * 0.6)
     put(tines, (1 - tineDown) * 50 + (paving and 0.6 * math.sin(t * 9.0) or 0))
-    -- the rain cap: blown open by the exhaust with the revs and the load, fluttering; shut with the engine off
     local capWant = 0
     if running then capWant = 8 + 30 * math.clamp(machine.rpm() / 2100, 0, 1) + 25 * load end
     if sweep >= 0 then capWant = 70 end                  -- the start's puff
     capOpen += (capWant - capOpen) * math.min(1, dt * 5)
     put(rainCap, capOpen + (running and 2.5 * math.sin(t * 31) * (0.4 + load) or 0))
 
-    -- sounds: the engine labours with the drive, the paving kit and the vibrators; the backup alarm once a second
     if engineVoice ~= nil then
         local work = engineLoad() + (paving and 0.15 or 0) + (vibrating and 0.10 or 0)
         pcall(function() engineVoice:load(math.clamp(work, 0, 1)) end)
@@ -1295,15 +1244,13 @@ function render(dt)
         beepT = 0
     end
 
-    -- the tablet: its needles, and its lamps from the step script's status dial (4 degrees a step) and the steering
     needle("tab_speed", math.abs(machine.speed()), dt, 0)          -- full scale 1 m/s, i.e. 60 m/min
     needle("tab_mould", (machine.joint("mould_lift") + 0.60) / 1.15, dt, 0)
-    local st = math.clamp(math.floor((machine.joint("status") + 2) / 4), 0, 15)
     local blink = (t % 0.8) < 0.45
-    lampOn.pave = st % 2 == 1
-    lampOn.lock = math.floor(st / 2) % 2 == 1
-    lampOn.travel = math.floor(st / 4) % 2 == 1
-    lampOn.warn = math.floor(st / 8) % 2 == 1 and blink
+    lampOn.pave = sw.kit > 0
+    lampOn.lock = bit(512)
+    lampOn.travel = machine.joint("mould_lift") > 0.5
+    lampOn.warn = bit(1024) and blink
     lampOn.engine = running
     lampOn.all, lampOn.front, lampOn.rear = mode == 0, mode == 1 or mode == 3, mode == 2 or mode == 3     -- crab lights both
     for _, n in LAMPS do

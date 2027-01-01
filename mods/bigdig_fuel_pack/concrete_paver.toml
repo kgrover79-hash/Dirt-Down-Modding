@@ -165,177 +165,20 @@ relief = 600000
 
 # A hidden dial the render script reads, as the game saves and sends every hinge: the steering mode (0 all-steer,
 # 30 front, 60 rear, 90 crab). A tiny box inside the frame; the step script drives it.
-[[body]]
-name = "steer_dial"
-mass = 5
-inertia = [0.05, 0.05, 0.05]
-shape = [{ box = [0.02, 0.02, 0.02], at = [0.0, 0.30, -0.6], ground = false }]
+[[value]]
+name = "leg_fl"        # where the leg is, 1 up, -1 down
 
-[[joint]]
-name = "steer_mode"
-kind = "hinge"
+[[frame]]
+name = "lift_fl"
 parent = "hull"
-child = "steer_dial"
-at = [0.0, 0.30, -0.6]
-axis = [0.0, 1.0, 0.0]
-min_deg = -5
-max_deg = 95
-
-[[ram]]
-name = "steer_mode_ram"
-joint = "steer_mode"
-pump = "pump"
-rate_deg = 120
-
-# v16: a second hidden dial for the cab tablet's lamps: the step script turns it to 4 degrees a status step (paving
-# on 1, grade lock 2, transport 4, a warning 8), the render script reads it on every game.
-[[body]]
-name = "status_dial"
-mass = 5
-inertia = [0.05, 0.05, 0.05]
-shape = [{ box = [0.02, 0.02, 0.02], at = [0.0, 0.30, -0.4], ground = false }]
-
-[[joint]]
-name = "status"
-kind = "hinge"
-parent = "hull"
-child = "status_dial"
-at = [0.0, 0.30, -0.4]
-axis = [0.0, 1.0, 0.0]
-min_deg = -2
-max_deg = 64
-
-[[ram]]
-name = "status_ram"
-joint = "status"
-pump = "pump"
-rate_deg = 240
-
-# v19: three more hidden dials, 4 degrees a step: the console's switches (lights 1, beacon 2, work lights 4,
-# vibrators 8), and (mist bar 1, emergency stop 2, stringline 4, an engine or oil temperature warning 8); and the
-# stringline's offset, 30 degrees on the line, a degree a centimetre either way.
-[[body]]
-name = "switch_a_dial"
-mass = 5
-inertia = [0.05, 0.05, 0.05]
-shape = [{ box = [0.02, 0.02, 0.02], at = [0.0, 0.30, -0.2], ground = false }]
-
-[[joint]]
-name = "switch_a"
-kind = "hinge"
-parent = "hull"
-child = "switch_a_dial"
-at = [0.0, 0.30, -0.2]
-axis = [0.0, 1.0, 0.0]
-min_deg = -2
-max_deg = 64
-
-[[ram]]
-name = "switch_a_ram"
-joint = "switch_a"
-pump = "pump"
-rate_deg = 240
-
-[[body]]
-name = "switch_b_dial"
-mass = 5
-inertia = [0.05, 0.05, 0.05]
-shape = [{ box = [0.02, 0.02, 0.02], at = [0.0, 0.30, 0.0], ground = false }]
-
-[[joint]]
-name = "switch_b"
-kind = "hinge"
-parent = "hull"
-child = "switch_b_dial"
-at = [0.0, 0.30, 0.0]
-axis = [0.0, 1.0, 0.0]
-min_deg = -2
-max_deg = 64
-
-[[ram]]
-name = "switch_b_ram"
-joint = "switch_b"
-pump = "pump"
-rate_deg = 240
-
-[[body]]
-name = "string_dial"
-mass = 5
-inertia = [0.05, 0.05, 0.05]
-shape = [{ box = [0.02, 0.02, 0.02], at = [0.0, 0.30, 0.2], ground = false }]
-
-[[joint]]
-name = "string_off"
-kind = "hinge"
-parent = "hull"
-child = "string_dial"
-at = [0.0, 0.30, 0.2]
-axis = [0.0, 1.0, 0.0]
-min_deg = -2
-max_deg = 62
-
-[[ram]]
-name = "string_ram"
-joint = "string_off"
-pump = "pump"
-rate_deg = 120
-
-# The left guide arm: folded along the front beam at 0, straight ahead at 90; the step script swings it out while Widen is on.
-[[body]]
-name = "guide_arm_l"
-part = "guide_arm_l"
-origin = [1.650, 0.860, 2.760]
-mass = 40
-inertia = [12.0, 12.0, 2.0]
-shape = [{ box = [0.03, 0.03, 0.03], at = [1.650, 0.860, 2.760], ground = false }]
-
-[[joint]]
-name = "guide_l"
-kind = "hinge"
-parent = "hull"
-child = "guide_arm_l"
-at = [1.650, 0.860, 2.760]
-axis = [0.0, 1.0, 0.0]
-min_deg = -2
-max_deg = 92
-
-[[ram]]
-name = "guide_ram_l"
-joint = "guide_l"
-pump = "pump"
-rate_deg = 45
-
-# The right guide arm: folded along the front beam at 0, straight ahead at 90; the step script swings it out while Widen is on.
-[[body]]
-name = "guide_arm_r"
-part = "guide_arm_r"
-origin = [-1.650, 0.700, 2.760]
-mass = 40
-inertia = [12.0, 12.0, 2.0]
-shape = [{ box = [0.03, 0.03, 0.03], at = [-1.650, 0.700, 2.760], ground = false }]
-
-[[joint]]
-name = "guide_r"
-kind = "hinge"
-parent = "hull"
-child = "guide_arm_r"
-at = [-1.650, 0.700, 2.760]
-axis = [0.0, -1.0, 0.0]
-min_deg = -2
-max_deg = 92
-
-[[ram]]
-name = "guide_ram_r"
-joint = "guide_r"
-pump = "pump"
-rate_deg = 45
-
-# v36: four crawlers, each on its own: a steering pivot, a pitch pin and a track on three wheels. What each pair makes of the
-# Steer control is the step script's, by the steering mode (all, front, rear, crab). Made by tools/paver_tracks.py.
+at = [4.300, -0.900, 2.700]
+slide = { axis = [0, 1, 0], min = -0.65, max = 0.20 }
+ask = "leg_fl.value"
+rate = 0.5
 
 [[frame]]
 name = "steer_fl"
-parent = "hull"
+parent = "lift_fl"
 at = [4.300, -0.900, 2.700]
 turn = { axis = [0, 1, 0], min_deg = -60, max_deg = 60 }
 ask = "crawler_fl.value"
@@ -348,9 +191,20 @@ at = [4.300, -1.200, 2.700]
 turn = { axis = [1, 0, 0], min_deg = -12, max_deg = 12 }
 free = { rate = 1.0, friction = 0.03 }
 
+[[value]]
+name = "leg_fr"        # where the leg is, 1 up, -1 down
+
+[[frame]]
+name = "lift_fr"
+parent = "hull"
+at = [-4.300, -0.900, 2.700]
+slide = { axis = [0, 1, 0], min = -0.65, max = 0.20 }
+ask = "leg_fr.value"
+rate = 0.5
+
 [[frame]]
 name = "steer_fr"
-parent = "hull"
+parent = "lift_fr"
 at = [-4.300, -0.900, 2.700]
 turn = { axis = [0, 1, 0], min_deg = -60, max_deg = 60 }
 ask = "crawler_fr.value"
@@ -363,9 +217,20 @@ at = [-4.300, -1.200, 2.700]
 turn = { axis = [1, 0, 0], min_deg = -12, max_deg = 12 }
 free = { rate = 1.0, friction = 0.03 }
 
+[[value]]
+name = "leg_rl"        # where the leg is, 1 up, -1 down
+
+[[frame]]
+name = "lift_rl"
+parent = "hull"
+at = [4.300, -0.900, -2.700]
+slide = { axis = [0, 1, 0], min = -0.65, max = 0.20 }
+ask = "leg_rl.value"
+rate = 0.5
+
 [[frame]]
 name = "steer_rl"
-parent = "hull"
+parent = "lift_rl"
 at = [4.300, -0.900, -2.700]
 turn = { axis = [0, 1, 0], min_deg = -60, max_deg = 60 }
 ask = "crawler_rl.value"
@@ -378,9 +243,20 @@ at = [4.300, -1.200, -2.700]
 turn = { axis = [1, 0, 0], min_deg = -12, max_deg = 12 }
 free = { rate = 1.0, friction = 0.03 }
 
+[[value]]
+name = "leg_rr"        # where the leg is, 1 up, -1 down
+
+[[frame]]
+name = "lift_rr"
+parent = "hull"
+at = [-4.300, -0.900, -2.700]
+slide = { axis = [0, 1, 0], min = -0.65, max = 0.20 }
+ask = "leg_rr.value"
+rate = 0.5
+
 [[frame]]
 name = "steer_rr"
-parent = "hull"
+parent = "lift_rr"
 at = [-4.300, -0.900, -2.700]
 turn = { axis = [0, 1, 0], min_deg = -60, max_deg = 60 }
 ask = "crawler_rr.value"
@@ -701,9 +577,14 @@ kind = "toggle"
 key = "U"
 
 [[control]]
+name = "auto_level"
+label = "Auto level off / on (on to start)"
+kind = "toggle"
+key = "I"
+
+[[control]]
 name = "cruise"
 label = "Cruise"
-shows = "cruise_on.value"
 kind = "press"
 key = "X"
 
@@ -724,16 +605,13 @@ step = 0.02
 offset_max = 1.0
 
 [[value]]
-name = "kit_mode"      # 0 the pan as it stands, 1 on the grade hold, 2 widening an existing slab
-
-[[value]]
 name = "kit_slope"     # the held grade's cross slope, percent, + up to the left
 
 [[value]]
-name = "kit_work"      # 0 not paving, 1 finishing (no more cutting, the hole behind the plow is filled), 2 paving
+name = "sw"            # the switches and lamps, packed: tools/paver_legs.py
 
 [[value]]
-name = "cruise_on"     # 1 while cruise drives, for its line on the seat card
+name = "kit_work"      # over 0 while it pours; the rest packed in it: tools/paver_legs.py
 
 [[value]]
 name = "pedal"         # v36: the drive's push, -1 to 1 (step script)

@@ -1,0 +1,9 @@
+format = 2
+id = "concrete_paver_narrow"
+name = "Concrete Paver 2.7 m"
+author = "Realistic Gaming Crew"
+version = 2
+
+[[item]]
+id = "concrete_paver_narrow"
+file = "concrete_paver_narrow.toml"

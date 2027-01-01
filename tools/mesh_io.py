@@ -43,6 +43,15 @@ def read_mesh(path):
     return dict(parts=parts, prims=prims, verts=verts, idx=idx)
 
 
+def area_names(path):
+    """The paint areas a .mesh lists, used by a shape or not: what the game holds [model.paint] against."""
+    data = open(path, "rb").read()
+    _, version, nparts, nprims, nverts, nidx = struct.unpack_from("<4sIIIII", data, 0)
+    end = 24 + nparts * 64 + nprims * 20 + nverts * 28 + nidx * 4
+    n = struct.unpack_from("<I", data, end)[0] if version == 4 else 0
+    return {data[end + 4 + 32 * i:end + 36 + 32 * i].split(b"\0")[0].decode("utf-8") for i in range(n)}
+
+
 def write_mesh(path, mesh):
     parts, prims = mesh["parts"], mesh["prims"]
     areas = [p[2] for p in prims]

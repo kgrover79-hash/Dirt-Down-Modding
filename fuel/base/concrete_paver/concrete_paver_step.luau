@@ -54,13 +54,8 @@ local JOINT_DELAY = 180                              -- ticks after the pan pass
 local CANDIDATES = { 7, 8, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15, 0 }
 
 local hull = machine.body("hull")
-local steerRam = machine.ram("steer_mode_ram")
-local statusRam = machine.ram("status_ram")
 local mouldRam = machine.ram("mould_ram")
-local switchARam = machine.ram("switch_a_ram")
-local switchBRam = machine.ram("switch_b_ram")
-local stringRam = machine.ram("string_ram")
-local steerMode = 0          -- 0 all-steer, 1 front, 2 rear, 3 crab: kept on the hidden steer_mode dial (0 / 30 / 60 / 90 degrees)
+local steerMode = 0
 local MODE_NAMES = { "Steering: all pods", "Steering: front pods", "Steering: rear pods", "Steering: crab" }
 local hasTerrain = terrain ~= nil and terrain.fill ~= nil and terrain.dig ~= nil and terrain.height ~= nil
 
@@ -112,11 +107,11 @@ local strRX, strRZ = 1, 0    -- the line's right, across it, flat
 local strOff = 0             -- metres right of the line (+): steer left
 
 -- the grade hold and widening: one table, the script is near Luau's limit of 200 locals
-local kit = { hold = machine.grade("hold"), mode = machine.value("kit_mode"), slope = machine.value("kit_slope"),
+local kit = { hold = machine.grade("hold"), sw = machine.value("sw"), slope = machine.value("kit_slope"),
     engaged = false, widen = false, side = 0, new = 0, err = 0, look = 0, logged = 0,
-    cruiseOn = machine.value("cruise_on"), cruise = false, lost = 0, lapLook = 0, lapRow = 0, laps = {}, lapLogged = 0,
+    mode = 0, lean = 0, working = 0, guide = 0, owed = 0, lastMean = 0, lastLift = 0, cruise = false, lost = 0, lapLook = 0, lapRow = 0, laps = {}, lapLogged = 0,
     work = machine.value("kit_work"), fin = nil :: number?, ended = false, wasOn = false, bare = 0, none = false,
-    why = "no concrete going down", arms = {}, armSide = 0, armLost = 0 }
+    why = "no concrete going down", armSide = 0, armLost = 0 }
 
 local function log(...)
     if tune.log >= 0.5 and loader ~= nil and loader.log ~= nil then
@@ -289,6 +284,22 @@ function kit.findSlab(dt: number)
         if not kit.slabAt(side * (3.6 - old), 1.0) then break end
         old += 0.4
     end
+    if old >= 1.8 then
+        -- between the middles of the two squares of ground it reads
+        local function spot(at: number): (number?, number)
+            local x, _, z = toWorld(side * at, panY(), 2.40)
+            x, z = (x // tune.cell + 0.5) * tune.cell, (z // tune.cell + 0.5) * tune.cell
+            local top, p, r = terrain.height(x, z), hull:position(), hull:right()
+            if top == nil or materialAt(x, top - 0.05, z) ~= "concrete" then return nil, 0 end
+            return top, -((x - p.x) * r.x + (z - p.z) * r.z)
+        end
+        local h1, l1 = spot(3.4)
+        local h2, l2 = spot(3.6 - old + 0.6)
+        if h1 ~= nil and h2 ~= nil and math.abs(l1 - l2) > 0.3 then
+            local now_ = math.clamp(100 * (h1 - h2) / (l1 - l2), -8, 8)
+            kit.lapLean = if kit.lapLean == nil then now_ else kit.lapLean + (now_ - kit.lapLean) * 0.1
+        end
+    end
     kit.new = math.max(0, 7.3 - old)
     if side ~= kit.side and not all then
         kit.side = side
@@ -322,7 +333,7 @@ function kit.follow(dt: number, transport: boolean): number?
                 kit.hold:error(), cross, kit.hold:cross_error(), slope))
         end
     end
-    kit.mode:set(mode)
+    kit.mode, kit.lean = mode, slope
     kit.slope:set(slope)
     if byHand or transport then return nil end
     if mode == 2 then return if kit.side ~= 0 then kit.err else nil end
@@ -356,7 +367,7 @@ function kit.finish(dt: number, paveOn: boolean, transport: boolean, estop: bool
             log("finished: the hole is filled")
         end
     end
-    kit.work:set(if paveOn and not transport then 2 elseif kit.fin ~= nil then 1 else 0)
+    kit.working = if paveOn and not transport then 2 elseif kit.fin ~= nil then 1 else 0
     return paveOn or kit.fin ~= nil
 end
 
@@ -628,7 +639,6 @@ function kit.travel(dt: number, paveOn: boolean, laying: boolean, estop: boolean
     end
     local ask = if kit.cruise then 1 elseif math.abs(throttle) < 0.03 then 0 else math.clamp(throttle, -1, 1)
     kit.go(ask * share * TOP_SPEED, range, laying, dt)
-    kit.cruiseOn:set(if kit.cruise then 1 else 0)
 end
 
 -- How far the old slab reaches in under the pan from one end of it (side 1 left, -1 right) on a line lz ahead, in
@@ -766,7 +776,81 @@ local function autoGrade(lift: number, rise: number?)
     end
 end
 
-local TOGGLES = { "lights", "beacon", "work_lights", "vibrators", "mist", "estop", "stringline", "grooves", "widen" }
+-- The four legs. Auto level holds the machine level across (or at the held grade's slope) and smooths the ground out along it; off,
+-- in transport or over 2 m/s they go home. On a slab being widened it lies as the old one does.
+kit.legs = { machine.value("leg_fl"), machine.value("leg_fr"), machine.value("leg_rl"), machine.value("leg_rr") }
+kit.lev = { front = 0, rear = 0, nose = 0, mean = 0, state = "legs home", roll = nil :: number?, pitch = nil :: number?, slope = nil :: number?, known = false, full = false }
+function kit.level(dt: number, on: boolean, lean: number, world: boolean)
+    local L, UP, DOWN, ZC = kit.lev, 0.20, 0.65, 2.7
+    if not L.known then                       -- loaded or taken over: as the legs stand
+        L.known = true
+        local at = {}
+        for i, v in kit.legs do
+            local x = v:get()
+            at[i] = if x > 0 then x * UP else x * DOWN
+        end
+        L.front, L.rear, L.nose = (at[1] - at[2]) / 2, (at[3] - at[4]) / 2, (at[3] + at[4] - at[1] - at[2]) / 2
+        L.mean = (at[1] + at[2] + at[3] + at[4]) / 4
+    end
+    local roll, pitch = -math.deg(math.asin(math.clamp(hull:right().y, -1, 1))), math.deg(math.asin(math.clamp(hull:forward().y, -1, 1)))
+    L.roll = if L.roll == nil then roll else L.roll + (roll - L.roll) * math.min(1, dt / 0.1)
+    L.pitch = if L.pitch == nil then pitch else L.pitch + (pitch - L.pitch) * math.min(1, dt / 0.2)
+    local v = machine.forward_speed()
+    local ground = L.pitch - math.deg(math.atan(L.nose / (2 * ZC)))
+    L.slope = if L.slope == nil then ground else L.slope + (ground - L.slope) * math.min(1, math.abs(v) * dt / 5.4)
+    L.full = false
+    if not machine.running() then
+        L.state = "legs as they stand"
+        return
+    end
+    local span = (UP + DOWN) / 2 - 0.005
+    if on and math.abs(v) < 2 then
+        local err, nose = L.roll - lean, L.pitch - (if world then 0 else L.slope)
+        if math.abs(nose) > 0.05 then L.nose -= math.clamp(nose * 0.106, -0.2, 0.2) * dt end
+        if math.abs(err) > 0.05 then
+            local by = math.clamp(err * 0.180, -0.30, 0.30) * dt
+            L.full = math.abs(L.rear + by) > span
+            L.front += by
+            L.rear += by
+        end
+        local l, r = machine.signal("track_fl.load"), machine.signal("track_fr.load")      -- the front pair shares its load
+        local off = if l + r > 20000 then (l - r) / (l + r) else 0
+        if math.abs(off) > 0.04 then L.front += off * 0.14 * dt end
+        if world and math.abs(nose) > 0.5 and L.stuck then L.full = true end
+        L.state = if L.full then "LEGS AT THEIR END" elseif math.abs(err) > 0.3 then "levelling" else "level"
+    else
+        for _, n in { "front", "rear", "nose" } do L[n] -= math.clamp(L[n], -0.05 * dt, 0.05 * dt) end
+        L.state = if L.front == 0 and L.rear == 0 and L.nose == 0 then "legs home" else "legs going home"
+    end
+    L.front, L.rear = math.clamp(L.front, -span, span), math.clamp(L.rear, -span, span)
+    local most = 2 * (span - math.max(math.abs(L.front), math.abs(L.rear)))
+    L.stuck = math.abs(L.nose) >= most
+    L.nose = math.clamp(L.nose, -most, most)
+    L.mean = math.min(0, UP - math.max(math.abs(L.front) - L.nose / 2, math.abs(L.rear) + L.nose / 2))
+    local a, b = L.mean - L.nose / 2, L.mean + L.nose / 2
+    for i, x in { a + L.front, a - L.front, b + L.rear, b - L.rear } do kit.legs[i]:set(math.clamp(x / (if x > 0 then UP else DOWN), -1, 1)) end
+end
+
+-- A line in the driver's window, four times a second
+kit.showWait = 0
+function kit.tell(id: string, text: string)
+    if loader ~= nil then pcall(rgc_diagnostics and rgc_diagnostics.note or loader.show, id, text, 0.5) end
+end
+function kit.levelText(on: boolean): string
+    local L = kit.lev
+    return string.format("%s, side %+.1f%%, climb %+.1f%%", if on then L.state else "auto level OFF (I)", 100 * math.tan(math.rad(L.roll or 0)), 100 * math.tan(math.rad(L.pitch or 0)))
+end
+function kit.driveText(): string
+    local share = machine.lever("range")
+    return string.format("range %d%s, %.1f m/min, %s", if share < 0.05 then 1 elseif share < 0.13 then 2 elseif share < 0.5 then 3 else 4,
+        if kit.cruise then ", CRUISE" else "", machine.forward_speed() * 60, ({ "all steer", "front steer", "rear steer", "CRAB" })[steerMode + 1])
+end
+-- The switches and lamps for every game's drawing, one number
+function kit.pack(code: number)
+    kit.sw:set((if code >= 4096 then code - 8192 else code) / 8)
+end
+
+local TOGGLES = { "auto_level", "lights", "beacon", "work_lights", "vibrators", "mist", "estop", "stringline", "grooves", "widen" }
 
 local function lever(name: string): boolean
     local ok, v = pcall(machine.lever, name)
@@ -779,21 +863,12 @@ local function engineLoad(): number
 end
 
 function start()
-    steerMode = math.clamp(math.floor((machine.joint("steer_mode") + 15) / 30), 0, 3)
+    steerMode = math.round(kit.sw:get() * 8) % 4
     for _, n in TOGGLES do was[n] = lever(n) end
-end
-
--- Drives a hidden dial's ram toward its angle.
-local function dial(ram, joint: string, target: number)
-    local d = target - machine.joint(joint)
-    if math.abs(d) > 0.5 then
-        ram:ask(math.clamp(d / 10, -1, 1), 1)
-    end
 end
 
 -- The guide arms: both swing out when Widen goes on; once the old slab is found only the one over its edge stays out. A slab
 -- lost for less than 4 s changes nothing. The chain hangs where the pan's overlap is 2 m.
-kit.arms = { { s = 1, joint = "guide_l", ram = machine.ram("guide_ram_l") }, { s = -1, joint = "guide_r", ram = machine.ram("guide_ram_r") } }
 function kit.guides(dt: number, transport: boolean)
     if kit.side ~= 0 then
         kit.armSide, kit.armLost = kit.side, 0
@@ -802,9 +877,7 @@ function kit.guides(dt: number, transport: boolean)
         if kit.armLost > 4 or not kit.widen then kit.armSide = 0 end
     end
     local out = kit.widen and not transport
-    for _, a in kit.arms do
-        dial(a.ram, a.joint, if out and kit.armSide ~= -a.s then 90 else 0)
-    end
+    kit.guide = if not out then 0 elseif kit.armSide == 0 then 1 elseif kit.armSide > 0 then 2 else 3
 end
 
 function step(dt)
@@ -831,12 +904,14 @@ function step(dt)
             steerMode = (steerMode + 1) % 4
             machine.toast(MODE_NAMES[steerMode + 1])
         end
-        dial(steerRam, "steer_mode", steerMode * 30)
         if transport and machine.joint("mould_lift") < 0.54 then
             mouldRam:ask(1, 1)      -- transport carries the mould right up
         end
     end
     local paveOn = machine.lever("pave") >= 0.5 and not estop
+    if sw.auto_level ~= was.auto_level then machine.toast(sw.auto_level and "Auto level off: legs going home" or "Auto level on") end
+    if not sw.widen or kit.side == 0 then kit.lapLean = nil end
+    kit.level(dt, not sw.auto_level and not transport, math.deg(math.atan((if kit.widen then kit.lapLean or 0 elseif kit.engaged then kit.lean else 0) / 100)), false)
     local lockLever = machine.lever("grade_lock") >= 0.5
     local lift = machine.joint("mould_lift")
     if estop then
@@ -902,6 +977,16 @@ function step(dt)
     if machine.occupied() and not transport and machine.running() and not estop and (laying or (rise ~= nil and not kit.widen)) then
         if rise ~= nil then autoGrade(lift, rise) elseif not kit.widen and not kit.engaged then autoGrade(lift) end
     end
+
+    -- all four legs going down together lift the pan: it is brought back by as much
+    local hand = math.abs(machine.lever("kit_lift")) > 0.1
+    if laying and lift < 0.25 and rise == nil and not lockOn and not hand and not estop then
+        kit.owed = math.clamp(kit.owed + kit.lev.mean - kit.lastMean - (lift - kit.lastLift), -0.5, 0.5)
+        if math.abs(kit.owed) > 0.005 then mouldRam:ask(math.clamp(kit.owed / 0.06, -1, 1), 1) end
+    else
+        kit.owed = 0
+    end
+    kit.lastMean, kit.lastLift = kit.lev.mean, lift
 
     local speed = machine.forward_speed()
     local paving = laying and not transport and machine.running() and speed > 0.01 and lift < 0.25
@@ -1007,19 +1092,32 @@ function step(dt)
     end
     if estop then lastWarnAt = now end
 
-    -- the switches and the stringline's offset, on their hidden dials for the render script
-    local a = (sw.lights and 1 or 0) + (sw.beacon and 2 or 0) + (sw.work_lights and 4 or 0) + (vibrOn and 8 or 0)
-    local bsw = (sw.mist and 1 or 0) + (estop and 2 or 0) + (stringOn and 4 or 0) + (sw.grooves and 8 or 0)
-    dial(switchARam, "switch_a", a * 4)
-    dial(switchBRam, "switch_b", bsw * 4)
-    dial(stringRam, "string_off", 30 + math.clamp(strOff * 100, -30, 30))
+    kit.showWait -= dt
+    if kit.showWait <= 0 and machine.occupied() then
+        kit.showWait = 0.25
+        local _, y, _ = toWorld(0, panY(), LAY_Z)
+        local lift = machine.joint("mould_lift")
+        local state = if estop then "EMERGENCY STOP (P)" elseif transport then "TRANSPORT (V)" elseif not hasTerrain then "No paving: Extended Luau is off"
+            elseif kit.none and laying then "NO CONCRETE GOING DOWN" elseif kit.fin ~= nil then string.format("FINISHING: %.1f m to go", math.max(0, FINISH_M - kit.fin))
+            elseif laying and lift >= 0.25 then "Lower the pan to pave" elseif paving then "PAVING" elseif laying then "Paving on: drive forward" else "Paving off (N)"
+        if kit.widen then state ..= if kit.side ~= 0 then string.format(", widening, old slab %s, %.1f m new", kit.side > 0 and "left" or "right", kit.new) else ", widen: no old slab" end
+        local set = if kit.widen and kit.side ~= 0 then y + kit.err elseif kit.engaged then y + kit.hold:error() elseif lockOn then lockY else nil
+        local off = if set ~= nil then set - y else 0
+        kit.tell("concrete_paver", string.format("%s | %s | slab %.2f m wide, %.2f m thick%s | %.1f m, %.1f m3", state,
+            if set ~= nil then string.format("grade set %.2f m%s, pan %s", set, if stringOn then " (stringline)" else "", if math.abs(off) < 0.005 then "on it" else string.format("%.1f cm %s", math.abs(off) * 100, off > 0 and "low" or "high"))
+                else string.format("no grade set (G), pan at %.2f m", y),
+            tune.slab_width, tune.slab_thickness, if math.abs(tuneOr("crown", 0)) > 0.01 then string.format(", crown %.1f%%", tuneOr("crown", 0)) else "", pour.dist, pour.m3))
+        kit.tell("concrete_paver_2", string.format("%s | pan %.2f m over the tracks | %s | vibrators %s, mist %s, grooves %s", kit.levelText(not sw.auto_level),
+            PAN_Y + lift + 1.60 - kit.lev.mean, kit.driveText(), vibrOn and "on" or "OFF", sw.mist and "on" or "off", sw.grooves and "on" or "off"))
+    end
     for _, n in TOGGLES do was[n] = sw[n] end
 
-    -- the cab tablet's lamps (render script): paving on, grade lock, transport and a warning, as bits on the
-    -- hidden status dial, 4 degrees a step, the way the steering mode rides its own dial
-    local warnLit = now - lastWarnAt < 3
-    local bits = (laying and 1 or 0) + (lockOn and 2 or 0) + (transport and 4 or 0) + ((warnLit or behind) and 8 or 0)
-    dial(statusRam, "status", bits * 4)
+    -- for every game's drawing, and the host's paving: see tools/paver_legs.py
+    local tol = tuneOr("string_tol", 0.04)
+    kit.pack(steerMode + 4 * (if not stringOn then 0 elseif strOff > tol then 2 elseif strOff < -tol then 3 else 1) + (sw.lights and 16 or 0) + (sw.beacon and 32 or 0)
+        + (sw.work_lights and 64 or 0) + (vibrOn and 128 or 0) + (estop and 256 or 0) + (lockOn and 512 or 0) + ((now - lastWarnAt < 3 or behind) and 1024 or 0) + 2048 * kit.guide)
+    local code = kit.mode + (sw.grooves and 3 or 0) + (sw.mist and 6 or 0)
+    kit.work:set(if kit.working > 0 then 1 + code + (if kit.working == 2 then 12 else 0) else -code)
 
     logWait -= dt
     if logWait <= 0 then
